@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Mirrors a stack's page in the CloudFormation console: Info (status,
-/// termination protection, parameters, tags), Events (the deployment
-/// timeline), Resources (physical resources managed by the stack),
-/// Outputs, and the raw Template.
+/// Mirrors a stack's page in the CloudFormation console: Info (status, termination protection, parameters, tags).
 struct CloudFormationStackDetailView: View {
     let stackName: String
     var onDeleted: () -> Void

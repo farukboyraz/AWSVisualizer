@@ -1,15 +1,10 @@
 import SwiftUI
 
-/// The commit table + row selection + "View Changes"/"Compare Selected
-/// Commits" actions - shared between the branch-wide Commits tab and any
-/// path-scoped commit history (same interaction, just a different list of
-/// commits feeding it).
+/// The commit table + row selection + "View Changes"/"Compare Selected Commits" actions.
 struct CodeCommitCommitTable: View {
     let repositoryName: String
     let commits: [CodeCommitCommit]
-    /// Draw the branch / merge graph from `parents` (the Commits tab, whose
-    /// list follows every parent). Path-scoped histories skip commits, so
-    /// lanes there would never close - they keep the simple rail.
+    /// Draw the branch / merge graph from `parents` (the Commits tab, whose list follows every parent).
     var showsGraph = false
 
     @State private var selectedCommitIDs: Set<String> = []
@@ -47,13 +42,6 @@ struct CodeCommitCommitTable: View {
 
     private var table: some View {
         Table(commits, selection: $selectedCommitIDs) {
-            // The graph rail - `getCommits` walks only each commit's first
-            // parent (a single branch's linear history), so this can't draw
-            // real multi-lane merge topology the way `git log --graph`
-            // does across all branches. What it *can* show honestly: one
-            // continuous lane connecting every commit in the list, with
-            // merge commits (more than one parent) marked distinctly rather
-            // than fabricating a second lane for a branch we never fetched.
             TableColumn("") { c in
                 if showsGraph, let row = graph?.rows[c.commitId] {
                     CommitGraphCell(row: row, isSelected: selectedCommitIDs.contains(c.commitId))
@@ -122,9 +110,7 @@ struct CodeCommitCommitTable: View {
     }
 
 
-    /// "Go to Parent" / "Go to Child": one item when there's a single
-    /// target, a submenu when there are several (merge parents, branch
-    /// points). Commits outside the loaded list show disabled.
+    /// "Go to Parent" / "Go to Child": one item when there's a single target, a submenu when there are several.
     @ViewBuilder
     private func relationMenu(title: String, ids: [String], labels: @escaping (Int) -> String?) -> some View {
         if ids.isEmpty {
@@ -201,7 +187,6 @@ struct CodeCommitCommitTable: View {
     private func compareSelected() {
         let selectedWithIndex = commits.enumerated().filter { selectedCommitIDs.contains($0.element.id) }
         guard selectedWithIndex.count == 2 else { return }
-        // Commits are listed newest-first; the one with the larger index is older ("before").
         let sorted = selectedWithIndex.sorted { $0.offset < $1.offset }
         let after = sorted[0].element
         let before = sorted[1].element

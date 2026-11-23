@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Screen for every service on the shared ResourcePage model
-/// (`ResourcePage`): grouped list on the left, the backend-built console tabs on
-/// the right. Per-service differences live in the backend adapters
-/// (packages/api/src/infrastructure/aws/*), not here.
+/// Screen for every service on the shared ResourcePage model (`ResourcePage`): grouped list on the left.
 struct ResourcePageServiceView: View {
     let service: String
     let title: String
@@ -16,7 +13,7 @@ struct ResourcePageServiceView: View {
     @State private var state: LoadState<[PageSummary]> = .loading
     @State private var selectedId: String?
     @State private var filter = ""
-    /// List-level "New ..." forms (G1); empty for most services.
+    /// List-level "New ..." forms (G1).
     @State private var createForms: [PageAction] = []
     @State private var openForm: PageAction?
 
@@ -30,7 +27,6 @@ struct ResourcePageServiceView: View {
             MasterDetailView(initialWidth: 320, minWidth: 230, maxWidth: 500, isDetailActive: selectedId != nil, onBack: { selectedId = nil }, backTitle: title, detailTitle: selectedName) {
                 VStack(alignment: .leading, spacing: 0) {
                     ScreenTitle(title)
-                    // A dashboard card's search lands here.
                     ScreenFilterField(text: $filter)
                     LoadableContent(state, retry: { Task { await loadData() } }, emptyMessage: emptyMessage) { rows in
                         List(selection: $selectedId) {
@@ -85,7 +81,6 @@ struct ResourcePageServiceView: View {
 
     /// Keeps the backend's order; rows without a group come first.
     private func groups(_ rows: [PageSummary]) -> [Group] {
-        // Every word must appear in the name, status, info or group (same rule as the other lists).
         let shown = rows.matching(filter)
         var order: [String?] = []
         var byGroup: [String?: [PageSummary]] = [:]
@@ -116,7 +111,6 @@ struct ResourcePageServiceView: View {
         do {
             let rows = try await api.getPageList(service: service, profile: appState.currentProfile, region: appState.currentRegion)
             state = rows.isEmpty ? .empty : .loaded(rows)
-            // A dashboard card asked for one resource.
             if let link = appState.takeDeepLink(for: service), let id = link.resource, rows.contains(where: { $0.id == id }) {
                 selectedId = id
             }
@@ -126,8 +120,7 @@ struct ResourcePageServiceView: View {
     }
 }
 
-/// Renders one `ResourcePage`: header, action buttons, tabs from the backend plus
-/// a Tags tab when the resource is taggable.
+/// Renders one `ResourcePage`: header, action buttons, tabs from the backend plus a Tags tab when the resource is taggable.
 struct ResourcePageView: View {
     let service: String
     let id: String
@@ -154,7 +147,6 @@ struct ResourcePageView: View {
                 DetailActionBar(error: actionError, onRefresh: { Task { await load() } }) {
                     ForEach(page.actions) { a in
                         if a.hasForm {
-                            // The sheet shows the confirm text with the fields.
                             AppButton(a.title, kind: a.destructive ? .warning : .confirm, systemImage: a.systemImage, showIcon: true, isLoading: pending == a.id, isDisabled: pending != nil) {
                                 formAction = a
                             }
@@ -287,8 +279,7 @@ private struct PageTabView: View {
     }
 }
 
-/// A backend table with any number of columns. Column widths follow the
-/// longest cell (capped), rows are lazy, and wide tables scroll sideways.
+/// A backend table with any number of columns.
 private struct PageTableView: View {
     let table: PageTable
 

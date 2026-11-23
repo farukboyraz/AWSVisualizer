@@ -98,7 +98,7 @@ export async function getQueueDetail(profile: string, region: string, queueUrl: 
   };
 }
 
-/** RedrivePolicy is a JSON string; maxReceiveCount may arrive as a string or number. */
+/** RedrivePolicy is a JSON string. */
 function parseRedrivePolicy(raw: string | undefined): { deadLetterTargetArn?: string; maxReceiveCount?: number } | undefined {
   if (!raw) return undefined;
   try {

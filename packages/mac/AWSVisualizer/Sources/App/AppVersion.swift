@@ -1,7 +1,6 @@
 import Foundation
 
-/// The app's version - Info.plist's CFBundleShortVersionString (kept equal
-/// to packages/api/package.json and the root package.json).
+/// The app's version - Info.plist's CFBundleShortVersionString.
 enum AppVersion {
     static var short: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev" }
     static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "" }

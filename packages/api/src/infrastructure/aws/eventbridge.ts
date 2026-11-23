@@ -148,7 +148,6 @@ export const eventBridgeAdapter: PageServiceAdapter = {
       };
     }
     if (kind === 'conn') {
-      // Credentials live in the connection's Secrets Manager secret; only names / types are shown.
       const x = await c.send(new DescribeConnectionCommand({ Name: rest }));
       const a = x.AuthParameters;
       const extra = [

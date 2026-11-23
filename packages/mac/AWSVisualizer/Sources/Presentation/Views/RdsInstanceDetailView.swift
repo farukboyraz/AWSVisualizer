@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Mirrors a DB instance's console page - same tab names and order:
-/// Connectivity & security, Monitoring, Logs & events, Configuration,
-/// Maintenance & backups, Tags - plus the console's Start/Stop/Reboot
-/// actions above the tabs.
+/// Mirrors a DB instance's console page.
 struct RdsInstanceDetailView: View {
     let dbInstanceId: String
 
@@ -68,7 +65,6 @@ struct RdsInstanceDetailView: View {
     private func actionBar(_ detail: RdsInstanceDetail) -> some View {
         let isAvailable = detail.status == "available"
         let isStopped = detail.status == "stopped"
-        // Aurora instances are started/stopped through their cluster.
         let isClusterMember = detail.dbClusterIdentifier != nil
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {

@@ -16,10 +16,7 @@ private struct PathSegment {
     let depth: Int
 }
 
-/// Files the browser opens like a folder instead of previewing - zip and
-/// everything built on it, gzip / tar. The server recognizes the real
-/// format from the bytes; a `.dat` that turns out not to be an archive is
-/// previewed as a file instead.
+/// Files the browser opens like a folder instead of previewing.
 private func isArchiveLike(_ name: String) -> Bool {
     let lower = name.lowercased()
     if lower.hasSuffix(".tar.gz") { return true }
@@ -31,9 +28,7 @@ private func isImageFile(_ name: String) -> Bool {
     FileKind(name: name, isFolder: false) == .image && !name.lowercased().hasSuffix(".svg")
 }
 
-/// An archive opened like a folder. Level 0 is the S3 object itself; each
-/// deeper level is an archive entry inside the previous one (e.g. a .dat
-/// inside a .eff). `folder` is the folder inside this level's archive.
+/// An archive opened like a folder.
 private struct ArchiveLevel {
     let name: String
     let chain: [String]
@@ -55,11 +50,7 @@ private enum SelectedFile: Equatable {
     }
 }
 
-/// S3 browser: one location row on top - `Buckets / bucket / folder /
-/// plan.eff / x.dat / file.xml`, every part clickable, Back and search on
-/// the right - then one list (buckets, a folder, or the inside of an
-/// archive) and the preview. Archives open in the list like folders, in
-/// both layouts.
+/// S3 browser: one location row on top.
 struct S3View: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -171,7 +162,6 @@ struct S3View: View {
         if let selectedFile {
             list.append(PathCrumb(title: selectedFile.name, icon: AnyView(FileIcon(name: selectedFile.name))))
         }
-        // The last part is where we are - not a link.
         if selectedFile == nil, !list.isEmpty { list[list.count - 1].action = nil }
         return list
     }
@@ -197,9 +187,7 @@ struct S3View: View {
         }
     }
 
-    /// Search: a field with This Folder / Whole Bucket icons when the row
-    /// has room, otherwise a magnifier that expands to the left on click.
-    /// Inside an archive it filters the archive's current folder.
+    /// Search: a field with This Folder / Whole Bucket icons when the row has room.
     private var searchControl: some View {
         let roomy = locationBarWidth > 820
         let open = roomy || searchExpanded || !searchQuery.isEmpty
@@ -399,8 +387,7 @@ struct S3View: View {
 
     // MARK: - Archives
 
-    /// What's directly inside the current archive folder: sub-folders
-    /// (from the entry paths - tar files don't always list them) and files.
+    /// What's directly inside the current archive folder: sub-folders.
     private func archiveChildren(_ level: ArchiveLevel) -> (folders: [String], files: [ZipEntry]) {
         var folders = Set<String>()
         var files: [ZipEntry] = []
@@ -479,7 +466,6 @@ struct S3View: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 if key.lowercased().hasSuffix(".dat") {
-                    // A .dat that isn't an archive: preview it as a file.
                     closeArchive()
                     preview(.object(key: key))
                 } else {
@@ -504,7 +490,6 @@ struct S3View: View {
                 archiveOpening = .empty
             } catch {
                 guard !Task.isCancelled else { return }
-                // Not an archive after all (a plain .dat) - just show it.
                 archiveOpening = .empty
                 preview(.entry(chain: chain))
             }
@@ -588,7 +573,6 @@ struct S3View: View {
     }
 
     private func startSearch(debounced: Bool) {
-        // Inside an archive the list filters itself (`archiveChildren`).
         guard archiveKey == nil else { return }
         switch searchScope {
         case .wholeBucket: startBucketSearch(debounced: debounced)
@@ -596,8 +580,7 @@ struct S3View: View {
         }
     }
 
-    /// `debounced: true` waits briefly for more typing before calling the
-    /// API; `false` runs immediately (Return, or switching scope).
+    /// `debounced: true` waits briefly for more typing before calling the API.
     private func startBucketSearch(debounced: Bool) {
         guard let bucket = selectedBucket?.name, !searchQuery.isEmpty else { return }
         bucketSearchTask?.cancel()
@@ -619,8 +602,7 @@ struct S3View: View {
         }
     }
 
-    /// "This Folder" - paginates the whole folder server-side, so a folder
-    /// with more than one page (1000 keys) is searched in full.
+    /// "This Folder" - paginates the whole folder server-side, so a folder with more than one page.
     private func startFolderSearch(debounced: Bool) {
         guard let bucket = selectedBucket?.name, !searchQuery.isEmpty else { return }
         folderSearchTask?.cancel()
@@ -646,6 +628,11 @@ struct S3View: View {
 
     private func openSearchResult(_ obj: S3Object) {
         guard let key = obj.key else { return }
+        openObject(key)
+    }
+
+    /// Opens the folder that holds `key` (any depth) and previews the file.
+    private func openObject(_ key: String) {
         let parentPrefix: String
         if let slashRange = key.range(of: "/", options: .backwards) {
             parentPrefix = String(key[..<slashRange.upperBound])
@@ -779,11 +766,13 @@ struct S3View: View {
         do {
             let buckets = try await api.getS3Buckets(profile: appState.currentProfile, region: appState.currentRegion)
             bucketsState = buckets.isEmpty ? .empty : .loaded(buckets)
-            // A dashboard card asked for one bucket.
             if let link = appState.takeDeepLink(for: "s3"), let bucket = buckets.first(where: { $0.name == link.resource }) {
                 selectedBucket = bucket
+                if let key = link.key, !key.isEmpty, !key.hasSuffix("/") {
+                    openObject(key)
+                    return
+                }
                 go(to: link.prefix ?? "")
-                // The card's "name contains" goes into the search field and runs in that folder.
                 if let text = appState.takePendingFilter() {
                     searchScope = .currentFolder
                     searchQuery = text

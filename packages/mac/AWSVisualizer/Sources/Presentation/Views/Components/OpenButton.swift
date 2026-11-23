@@ -1,13 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Open" action button - a thin, fixed-`.open` wrapper
-/// around the shared `AppButton` engine (color/style config lives there,
-/// see `AppButton.swift`), broken out into its own type/file for the same
-/// reason as `EditButton`/`DeleteButton`/etc. **Icon-only by design** (no
-/// `title` parameter at all, unlike the other typed buttons) - "Open" reads
-/// fine from the icon alone in the row-action contexts this is used in
-/// (e.g. `OpenInIDEControl`), and a label would just add width without
-/// adding clarity.
+/// The app's standard "Open" action button.
 struct OpenButton: View {
     /// Optional label - icon-only (the original Lambda Code-tab use) when nil.
     var title: String?

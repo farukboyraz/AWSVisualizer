@@ -8,13 +8,6 @@ const AUTH_ERROR_CODES = new Set([
   'InvalidClientTokenId',
   'SignatureDoesNotMatch',
   'CredentialsError',
-  // The AWS SDK's own error when a profile's cached SSO role credentials
-  // are missing or stale (e.g. `aws sso login` was never run for that
-  // specific profile, or its session token aged out) - its message reads
-  // "SSO session token ... was not found or is invalid", which doesn't
-  // contain any of the substrings matched below, so without this it fell
-  // through as a generic 500 instead of the "Not Authorized" the frontend
-  // is built to show for auth problems.
   'CredentialsProviderError',
   'NoSuchTokenException',
   'TokenExpiredException',
@@ -30,19 +23,12 @@ const ACCESS_DENIED_CODES = [
   'OptInRequired',
 ];
 
-/**
- * Throttling / network trouble while resolving credentials or calling AWS -
- * not an expired session. The SSO portal throttles `GetRoleCredentials`
- * and the SDK wraps that in a CredentialsProviderError, which used to be
- * reported as "session expired" (see `credential-cache.ts`).
- */
+/** Throttling / network trouble while resolving credentials or calling AWS. */
 export function isTransientError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const error = err as { name?: string; Code?: string; code?: string; message?: string; $metadata?: { httpStatusCode?: number } };
   const code = error.name || error.Code || error.code || '';
   if (['TooManyRequestsException', 'ThrottlingException', 'Throttling', 'TimeoutError', 'RequestTimeout', 'RequestTimeoutException'].includes(code)) return true;
-  // A 4xx answer from AWS itself (validation, not found…) isn't transient
-  // even if its text mentions e.g. a "Timeout" setting.
   const status = error.$metadata?.httpStatusCode;
   if (status && status >= 400 && status < 500 && status !== 429) return false;
   const message = (error.message || '').toLowerCase();
@@ -123,7 +109,6 @@ export function handleApiError(err: unknown): ApiError {
   const code = error.name || error.Code || error.code || 'Unknown';
   const message = error.message || 'An unexpected error occurred';
 
-  // A form value broke a field rule (infrastructure/form-fields.ts).
   if (error.name === 'CardInputError') {
     const input = err as { text?: { en: string; tr: string } };
     return { error: message, type: 'CardInput', code, status: 400, text: input.text };
@@ -137,7 +122,6 @@ export function handleApiError(err: unknown): ApiError {
   if (isTransientError(err)) {
     return { error: message, type: 'TransientError', code, status: 503 };
   }
-  // Missing IAM permission - the session itself is fine.
   if (isAccessDenied(err)) {
     return { error: message, type: 'AccessDenied', code, status: 403 };
   }
@@ -160,9 +144,7 @@ export function handleApiError(err: unknown): ApiError {
   };
 }
 
-/**
- * Creates an AWS SDK client with the shared per-profile credentials (`cachedCredentials`).
- */
+/** Creates an AWS SDK client with the shared per-profile credentials (`cachedCredentials`). */
 export function createClient<T>(
   ClientClass: new (config: { region: string; credentials: ReturnType<typeof cachedCredentials> }) => T,
   profile: string,

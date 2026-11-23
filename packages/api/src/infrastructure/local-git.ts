@@ -8,14 +8,6 @@ import type { CodeCommitFileDiff } from '../domain/entities/index.js';
 
 const execFileAsync = promisify(execFile);
 
-/**
- * Real `git` operating on a real local clone - unlike everything else in
- * this app, this never touches the CodeCommit API. It exists because
- * CodeCommit's REST API has no concept of push/pull/merge-into-a-working-
- * copy; those are git-protocol operations that only make sense against an
- * actual local checkout.
- */
-
 export type GitOutcome = 'success' | 'conflict' | 'rejectedNonFastForward' | 'uncommittedChanges' | 'nothingToPush' | 'error';
 
 export interface GitCommandResult {
@@ -37,8 +29,7 @@ export interface WorkspaceStatus {
 
 export interface MatchResult {
   success: boolean;
-  /** Non-fatal - e.g. the folder's remote doesn't obviously look like this
-   * repo. Still saved; the user picked this folder on purpose. */
+  /** Non-fatal - e.g. the folder's remote doesn't obviously look like this repo. */
   warning?: string;
 }
 
@@ -54,15 +45,7 @@ function isValidProfileName(profile: string): boolean {
   return /^[\w.@-]+$/.test(profile);
 }
 
-/**
- * Every command gets these `-c` overrides, not just the ones that obviously
- * talk to the remote - harmless for purely-local commands (status, diff),
- * and means auth is never dependent on the user's own global git config or
- * on this app writing a permanent credential helper into their repo.
- * `aws codecommit credential-helper` is the AWS CLI's own subcommand for
- * this - no extra dependency beyond the AWS CLI this app already requires
- * for SSO.
- */
+/** Every command gets these `-c` overrides, not just the ones that obviously talk to the remote. */
 function credentialConfigArgs(profile: string): string[] {
   if (!isValidProfileName(profile)) throw new Error(`Invalid AWS profile name: ${profile}`);
   return [
@@ -90,9 +73,7 @@ async function runGit(args: string[], cwd: string, timeoutMs = 180_000): Promise
   }
 }
 
-/** Actual conflicted paths, read from git itself rather than parsed out of
- * free-text output - `git diff --diff-filter=U` lists exactly the paths
- * still in the "unmerged" state, regardless of which command caused it. */
+/** Actual conflicted paths, read from git itself rather than parsed out of free-text output. */
 async function detectConflictedFiles(localPath: string): Promise<string[]> {
   const result = await runGit(['diff', '--name-only', '--diff-filter=U'], localPath);
   return result.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -171,18 +152,12 @@ export async function cloneWorkspace(profile: string, repositoryName: string, cl
   return { outcome: 'error', stdout: result.stdout, stderr: result.stderr, conflictedFiles: [] };
 }
 
-/** Every repo -> local path association currently saved (Settings' "which
- * projects have a workspace" list, and app-startup preloading). */
+/** Every repo -> local path association currently saved. */
 export function listAllWorkspaces(): { repositoryName: string; localPath: string }[] {
   return listWorkspaces();
 }
 
-/** Links an *already-existing* local clone to this repo, without running
- * `git clone` - for the common case where the user cloned it themselves (or
- * years ago) and just wants the app to know where it is. Only validates
- * that it's a real git repo; doesn't require the remote to match, since a
- * fork/mirror/differently-configured-remote local checkout of the same
- * codebase is still a legitimate thing to point at. */
+/** Links an *already-existing* local clone to this repo, without running `git clone`. */
 export async function matchWorkspace(repositoryName: string, cloneUrlHttp: string | undefined, localPath: string): Promise<MatchResult> {
   if (!existsSync(join(localPath, '.git'))) {
     throw new Error(`"${localPath}" doesn't look like a git repository - no .git folder found there.`);
@@ -216,8 +191,7 @@ export async function pushWorkspace(profile: string, repositoryName: string): Pr
   return classify(result, localPath, 'push');
 }
 
-/** Merges `branchName` (fetched fresh from origin first) into whatever
- * branch the local workspace currently has checked out. */
+/** Merges `branchName` (fetched fresh from origin first) into whatever branch the local workspace currently has checked. */
 export async function mergeBranchIntoWorkspace(profile: string, repositoryName: string, branchName: string): Promise<GitCommandResult> {
   const localPath = requireWorkspace(repositoryName);
   const fetchResult = await runGit([...credentialConfigArgs(profile), 'fetch', 'origin', branchName], localPath);
@@ -250,11 +224,7 @@ function parseNameStatus(output: string): Map<string, 'A' | 'M' | 'D'> {
   return map;
 }
 
-/** Fetches `branch` fresh from origin, then diffs the workspace's current
- * state (working tree + any uncommitted edits, not just its last commit -
- * same as a plain `git diff <ref>`) against it. This is deliberately about
- * "what's different between what's on my disk right now and this branch",
- * not a commit-to-commit comparison like CodeCommit's own diff views. */
+/** Fetches `branch` fresh from origin, then diffs the workspace's current state. */
 export async function getLocalDiffSummary(profile: string, repositoryName: string, branch: string): Promise<LocalDiffFile[]> {
   const localPath = requireWorkspace(repositoryName);
   const fetchResult = await runGit([...credentialConfigArgs(profile), 'fetch', 'origin', branch], localPath);
@@ -278,11 +248,7 @@ export async function getLocalDiffSummary(profile: string, repositoryName: strin
   }));
 }
 
-/** Same "workspace vs. fetched branch" comparison as `getLocalDiffSummary`,
- * but for one file's full text - reuses the exact same `structuredPatch`
- * pipeline CodeCommit's own diff view uses (`diff-utils.ts`), so the result
- * is the same `CodeCommitFileDiff` shape and can be rendered by the same
- * Swift view regardless of which source it came from. */
+/** Same "workspace vs. fetched branch" comparison as `getLocalDiffSummary`, but for one file's full text. */
 export async function getLocalFileDiff(profile: string, repositoryName: string, branch: string, path: string, fullFile = false): Promise<CodeCommitFileDiff> {
   const localPath = requireWorkspace(repositoryName);
   const fetchResult = await runGit([...credentialConfigArgs(profile), 'fetch', 'origin', branch], localPath);

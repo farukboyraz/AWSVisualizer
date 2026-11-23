@@ -117,7 +117,6 @@ async function groupPage(c: XRayClient, id: string, name: string): Promise<Resou
       insights: g.InsightsConfiguration?.InsightsEnabled
         ? c.send(new GetInsightSummariesCommand({ GroupName: name, StartTime: new Date(Date.now() - 24 * HOUR), EndTime: new Date() }))
         : Promise.resolve(undefined),
-      // The Default group has no taggable ARN.
       tags: g.GroupARN && name !== 'Default' ? c.send(new ListTagsForResourceCommand({ ResourceARN: g.GroupARN })) : Promise.resolve(undefined),
     },
     errors,

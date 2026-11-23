@@ -1,13 +1,6 @@
 import AppKit
 
-/// Builds NSAttributedString directly with NSColor, never through SwiftUI's
-/// Color/AttributedString bridging. That bridging resolves semantic colors
-/// (.primary, .secondary) at conversion time rather than at draw time, and
-/// this runs inside a detached background Task - off the main thread, with
-/// no window/appearance context - so it was silently baking in light-mode
-/// black instead of tracking the current NSAppearance. NSColor.labelColor
-/// et al. are true dynamic colors that AppKit re-resolves whenever the text
-/// view actually draws, regardless of which thread created them.
+/// Builds NSAttributedString directly with NSColor, never through SwiftUI's Color/AttributedString bridging.
 enum SyntaxHighlighter {
     private static let keyColor = NSColor(red: 0.45, green: 0.62, blue: 1.0, alpha: 1)
     private static let stringColor = NSColor(red: 0.45, green: 0.8, blue: 0.5, alpha: 1)

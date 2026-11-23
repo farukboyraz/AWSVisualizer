@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS IoT Analytics: shut down by AWS on 15 December 2025 - information page only. */
+/** AWS IoT Analytics: shut down by AWS on 15 December 2025. */
 export const iotAnalyticsAdapter = infoPageAdapter({
   title: "AWS IoT Analytics",
   subtitle: "Analytics for IoT device data",

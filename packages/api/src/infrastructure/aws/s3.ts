@@ -58,19 +58,10 @@ export async function listObjects(
 }
 
 const SEARCH_MAX_RESULTS = 500;
-// A page-count cap (e.g. "stop after 20k keys") silently missed anything
-// alphabetically past that point in a large bucket - a real bucket with
-// hundreds of thousands of keys would never reach a file sorted near the
-// end. A wall-clock budget instead scans as far as it can in the time
-// given, regardless of how the bucket is laid out.
-const SEARCH_TIME_BUDGET_MS = 20000; // stays under the Swift client's 30s request timeout
+/** A page-count cap (e.g. "stop after 20k keys") silently missed anything alphabetically past that point in a large bucket. */
+const SEARCH_TIME_BUDGET_MS = 20000;
 
-/**
- * Flat (no delimiter) recursive listing under `prefix`, filtered by
- * substring match on the full key - covers both "search this folder" (call
- * with the current prefix) and "search the whole bucket" (call with no
- * prefix) since S3 doesn't have real folders, just key paths.
- */
+/** Flat (no delimiter) recursive listing under `prefix`, filtered by substring match on the full key. */
 export async function searchObjects(
   profile: string,
   region: string,
@@ -113,16 +104,7 @@ export async function searchObjects(
   return results;
 }
 
-/**
- * Delimiter-scoped search: matches only against items directly inside
- * `prefix` (files, and subfolder names) rather than recursing into
- * subfolders - the "This Folder" counterpart to `searchObjects`'s whole-
- * bucket recursive search. Unlike the plain `listObjects` call the folder
- * view normally loads (capped at one 1000-key page), this paginates through
- * *every* page of the folder within the time budget, so a folder with more
- * than 1000 entries is actually searched in full instead of silently only
- * covering whatever page happened to load first.
- */
+/** Delimiter-scoped search: matches only against items directly inside `prefix`. */
 export async function searchFolderObjects(
   profile: string,
   region: string,
@@ -194,7 +176,7 @@ const TEXT_CONTENT_TYPES = new Set([
   'application/yaml',
 ]);
 
-const MAX_PREVIEW_SIZE = 1024 * 1024; // 1MB
+const MAX_PREVIEW_SIZE = 1024 * 1024;
 
 function isTextContentType(contentType: string): boolean {
   if (TEXT_CONTENT_TYPES.has(contentType)) return true;
@@ -257,12 +239,7 @@ export async function getObjectBytes(
   return { bytes, contentType: response.ContentType || 'application/octet-stream' };
 }
 
-/**
- * The archive found by descending through a chain of nested archive
- * entries (e.g. a .dat entry inside a .eff file that is itself a zip). An
- * empty pathChain is the outer archive at `key` itself. Any zip / gzip /
- * tar works at every level (see `openArchive`).
- */
+/** The archive found by descending through a chain of nested archive entries. */
 async function resolveArchiveAtPath(
   profile: string,
   region: string,
@@ -291,7 +268,7 @@ export async function listZipEntries(
   return { entries };
 }
 
-/** Raw bytes of one entry (images, downloads) - `pathChain` ends with the entry. */
+/** Raw bytes of one entry (images, downloads). */
 export async function getZipEntryBytes(
   profile: string,
   region: string,
@@ -305,7 +282,7 @@ export async function getZipEntryBytes(
   return { bytes: await archive.read(entryPath), contentType: imageMimeType(entryPath) || 'application/octet-stream' };
 }
 
-const MAX_ZIP_ENTRY_PREVIEW_SIZE = 1024 * 1024; // 1MB
+const MAX_ZIP_ENTRY_PREVIEW_SIZE = 1024 * 1024;
 
 export async function getZipEntryContent(
   profile: string,

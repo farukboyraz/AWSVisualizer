@@ -2,12 +2,7 @@ import SwiftUI
 
 // MARK: - Entry point
 
-/// Picks the viewer for a file from its extension (`CodeLanguage.detect`)
-/// and shows it. Each language has its own small viewer component below so
-/// a screen can also call one directly (e.g. `CSharpFileViewer(text:)`);
-/// they all share `CodeFileViewer` (highlighted code, line numbers, word
-/// wrap) and add their own extra modes where the format has one
-/// (JSON/XML tree, Markdown preview).
+/// Picks the viewer for a file from its extension (`CodeLanguage.detect`) and shows it.
 struct FileContentViewer: View {
     let path: String
     let text: String
@@ -52,8 +47,7 @@ struct YamlFileViewer: View {
     var body: some View { CodeFileViewer(text: text, language: .yaml) }
 }
 
-/// JSON: the file as written (highlighted, line numbers) or as a
-/// collapsible tree.
+/// JSON: the file as written (highlighted, line numbers) or as a collapsible tree.
 struct JsonFileViewer: View {
     let text: String
     private enum Mode: String, CaseIterable { case code = "Code", tree = "Tree" }
@@ -133,10 +127,7 @@ struct MarkdownFileViewer: View {
 
 // MARK: - Shared code viewer
 
-/// Highlighted code with a line-number gutter and a toolbar: language,
-/// line count and the viewer's own mode switch (if any). Word wrap follows
-/// the app-wide setting (Settings default, View → Word Wrap ⌥Z to flip it)
-/// instead of a toggle in every viewer.
+/// Highlighted code with a line-number gutter and a toolbar: language, line count and the viewer's own mode switch.
 struct CodeFileViewer<Modes: View>: View {
     let text: String
     let language: CodeLanguage
@@ -148,6 +139,7 @@ struct CodeFileViewer<Modes: View>: View {
     @Environment(\.wordWrap) private var wordWrap
     @Environment(\.codeViewerShowsLanguage) private var showsLanguage
     @Environment(\.codeTheme) private var theme
+    @Environment(\.codeFocus) private var focus
     @State private var highlighted: NSAttributedString?
 
     init(text: String, language: CodeLanguage, @ViewBuilder modes: @escaping () -> Modes, alternate: AnyView? = nil, showsWrapToggle: Bool = true) {
@@ -185,13 +177,12 @@ struct CodeFileViewer<Modes: View>: View {
             if let alternate {
                 alternate
             } else if let highlighted {
-                CodeTextView(attributedText: highlighted, wordWrap: wordWrap, theme: theme)
+                CodeTextView(attributedText: highlighted, wordWrap: wordWrap, theme: theme, focus: focus)
             } else {
                 BrandedLoader(message: "Highlighting…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // Re-highlight when the file or the Settings theme changes.
         .task(id: "\(theme.id.rawValue)|\(text.hashValue)") {
             let source = text
             let lang = language
@@ -219,13 +210,30 @@ private struct SendableText: @unchecked Sendable {
     let value: NSAttributedString
 }
 
+/// Where a code view should open: a line to scroll to and a text to mark (a search result shown in a preview).
+struct CodeFocus: Equatable {
+    /// 1-based; nil = the first place `text` appears.
+    var line: Int?
+    var text: String?
+    var matchCase = false
+}
+
+private struct CodeFocusKey: EnvironmentKey {
+    static let defaultValue: CodeFocus? = nil
+}
+
 private struct CodeViewerShowsLanguageKey: EnvironmentKey {
     static let defaultValue = true
 }
 
 extension EnvironmentValues {
-    /// Off where the screen already shows the file type next to the file
-    /// name (CodeCommit's preview toolbar), so the viewer doesn't repeat it.
+    /// Set by a search result's preview: the code view scrolls there and marks it.
+    var codeFocus: CodeFocus? {
+        get { self[CodeFocusKey.self] }
+        set { self[CodeFocusKey.self] = newValue }
+    }
+
+    /// Off where the screen already shows the file type next to the file name (CodeCommit's preview toolbar).
     var codeViewerShowsLanguage: Bool {
         get { self[CodeViewerShowsLanguageKey.self] }
         set { self[CodeViewerShowsLanguageKey.self] = newValue }

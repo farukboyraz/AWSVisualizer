@@ -3,6 +3,7 @@ import SwiftUI
 struct CodeCommitBranchesView: View {
     let repositoryName: String
     let defaultBranch: String
+    var refreshToken = 0
     var onOpenCommits: (String) -> Void = { _ in }
 
     @Environment(AppState.self) private var appState
@@ -21,7 +22,6 @@ struct CodeCommitBranchesView: View {
         VStack(alignment: .leading, spacing: 0) {
             LoadableContent(branchesState, retry: { Task { await loadBranches() } }, emptyMessage: "No branches") { branches in
                 VStack(alignment: .leading, spacing: 0) {
-                    header
                     compareBar(branches)
                     if let deleteError {
                         Text(deleteError).font(.caption).foregroundStyle(.red).padding(.horizontal)
@@ -38,7 +38,7 @@ struct CodeCommitBranchesView: View {
                 }
             }
         }
-        .task {
+        .task(id: refreshToken) {
             await loadBranches()
         }
         .sheet(isPresented: $showCompare) {
@@ -76,19 +76,6 @@ struct CodeCommitBranchesView: View {
         }
     }
 
-    private var header: some View {
-        HStack {
-            Text("Branches")
-                .font(.headline)
-            Spacer()
-            NewButton("New Branch") {
-                showNewBranch = true
-            }
-        }
-        .padding([.horizontal, .top])
-        .padding(.bottom, 4)
-    }
-
     @ViewBuilder
     private func compareBar(_ branches: [CodeCommitBranch]) -> some View {
         HStack(spacing: 16) {
@@ -97,7 +84,7 @@ struct CodeCommitBranchesView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 BranchPickerField(branches: branches, defaultBranch: defaultBranch, selection: $baseBranch)
-                    .frame(width: 180)
+                    .frame(minWidth: 120, maxWidth: 180)
             }
             Image(systemName: "arrow.left.arrow.right")
                 .foregroundStyle(.secondary)
@@ -106,7 +93,7 @@ struct CodeCommitBranchesView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 BranchPickerField(branches: branches, defaultBranch: defaultBranch, selection: $compareBranch)
-                    .frame(width: 180)
+                    .frame(minWidth: 120, maxWidth: 180)
             }
             Spacer()
             ConfirmButton("Merge…", isDisabled: baseBranch.isEmpty || compareBranch.isEmpty || baseBranch == compareBranch) {
@@ -116,6 +103,9 @@ struct CodeCommitBranchesView: View {
                 showCompare = true
             }
             .disabled(baseBranch.isEmpty || compareBranch.isEmpty || baseBranch == compareBranch)
+            NewButton("New Branch") {
+                showNewBranch = true
+            }
         }
         .padding()
     }
@@ -223,11 +213,7 @@ private struct NewBranchSheet: View {
     }
 }
 
-/// Merges two branches directly - the console's "Compare and merge"
-/// action outside a pull request. Same strategy picker + conflict pre-check
-/// UX as the PR merge panel (`CodeCommitPullRequestDetailView`'s
-/// `MergePanel`), just standalone since there's no PR/diff already on
-/// screen to attach to.
+/// Merges two branches directly.
 private struct BranchMergeSheet: View {
     let repositoryName: String
     let sourceBranch: String

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Live warning under a tag key/value form, in the app's language
-/// (`TagRules` + `AppLanguage.validationMessage`). Shows nothing while the
-/// input is fine.
+/// Live warning under a tag key/value form, in the app's language (`TagRules` + `AppLanguage.validationMessage`).
 struct TagInputWarning: View {
     let key: String
     let value: String

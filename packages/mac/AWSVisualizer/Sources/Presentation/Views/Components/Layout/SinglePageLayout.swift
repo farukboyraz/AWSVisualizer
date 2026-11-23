@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// One page at a time (Settings → Layout → Single page, see
-/// `MasterDetailView`): the list fills the window; once something is
-/// selected its detail takes the whole page. Above it, one compact path
-/// row - `‹  Tables / Orders` - where ‹ and "Tables" both go back. The list
-/// stays alive underneath (hidden), so Back lands on the same scroll
-/// position and search text.
+/// One page at a time (Settings → Layout → Single page, see `MasterDetailView`): the list fills the window.
 struct SinglePageLayout<Master: View, Detail: View>: View {
     var isDetailActive: Bool
     var onBack: () -> Void
@@ -41,8 +36,7 @@ struct SinglePageLayout<Master: View, Detail: View>: View {
     }
 }
 
-/// One step of a `PathBar`. `action == nil` = the current place (bold,
-/// not clickable).
+/// One step of a `PathBar`.
 struct PathCrumb: Identifiable {
     let id = UUID()
     var title: String
@@ -56,9 +50,7 @@ struct PathCrumb: Identifiable {
     }
 }
 
-/// `‹  Buckets / my-bucket / logs / app.log` - Back (⌘[) plus a path whose
-/// every earlier part is clickable, so several levels can be skipped at
-/// once. Shared by single-page screens and S3's location row.
+/// `‹ Buckets / my-bucket / logs / app.log`.
 struct PathBar<Trailing: View>: View {
     var onBack: (() -> Void)?
     /// Back sits before the path (default) or after it (S3, next to search).
@@ -84,7 +76,6 @@ struct PathBar<Trailing: View>: View {
                     }
                 }
                 .onChange(of: crumbs.map(\.title)) { _, _ in
-                    // Keep the current (last) part in view on deep paths.
                     if let last = crumbs.last { proxy.scrollTo(last.id, anchor: .trailing) }
                 }
             }

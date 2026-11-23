@@ -1,16 +1,11 @@
 import Foundation
 
 extension Notification.Name {
-    /// Posted (on the main queue) when the AWS CLI's sign-in caches change -
-    /// e.g. `aws sso login` / `aws login` was run in a terminal.
+    /// Posted (on the main queue) when the AWS CLI's sign-in caches change.
     static let awsSignInFilesChanged = Notification.Name("awsSignInFilesChanged")
 }
 
-/// Watches the folders the AWS CLI writes sign-ins to (~/.aws/sso/cache,
-/// ~/.aws/login/cache, ~/.aws/cli/cache, and ~/.aws itself for a changed
-/// config), so a login made outside the app is picked up right away
-/// instead of the profile staying "expired" until the next check.
-/// Changes are coalesced: one notification ~1.5 s after the last write.
+/// Watches the folders the AWS CLI writes sign-ins to.
 final class AWSSignInWatcher {
     static let shared = AWSSignInWatcher()
 
@@ -25,8 +20,7 @@ final class AWSSignInWatcher {
         return [aws, aws.appendingPathComponent("sso/cache"), aws.appendingPathComponent("login/cache"), aws.appendingPathComponent("cli/cache")]
     }
 
-    /// Starts watching (again): folders created since the last start are
-    /// picked up too. Safe to call more than once.
+    /// Starts watching (again): folders created since the last start are picked up too.
     func start() {
         queue.async { [weak self] in
             guard let self else { return }
@@ -48,7 +42,6 @@ final class AWSSignInWatcher {
     private func changed() {
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            // A cache folder may have just been created: watch it too.
             self?.start()
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .awsSignInFilesChanged, object: nil)

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// How long a query/search has taken - running time across Resume clicks
-/// (paused time between Stop and Resume doesn't count).
+/// How long a query/search has taken.
 struct QueryStopwatch: Equatable {
     private(set) var accumulated: TimeInterval = 0
     private(set) var runningSince: Date?
@@ -29,7 +28,7 @@ struct QueryStopwatch: Equatable {
     }
 }
 
-/// "⏱ 1.4 s" next to a result count - ticks live while running.
+/// "⏱ 1.4 s" next to a result count.
 struct ElapsedTimeLabel: View {
     let stopwatch: QueryStopwatch
 

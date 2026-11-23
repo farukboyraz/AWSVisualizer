@@ -2,14 +2,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, tab, httpError } from './page-common.js';
 import type { PageServiceAdapter } from './page-adapter.js';
 
-/**
- * Services the app can't list with an AWS profile get one information page
- * instead of a "coming soon" screen: services without a public API
- * (CloudShell, Q Developer…) and services AWS has shut down (`discontinued`
- * set - the date comes from the AWS General Reference "Services in Full
- * Shutdown" list). No SDK packages, no AWS calls, no dashboard count. Each
- * service has its own file that calls `infoPageAdapter`.
- */
+/** Services the app can't list with an AWS profile get one information page instead of a "coming soon" screen: services. */
 export interface InfoService {
   title: string;
   subtitle: string;
@@ -20,7 +13,7 @@ export interface InfoService {
   /** Console (or replacement console) link for a region. */
   console: (region: string) => string;
   extra?: [string, string][];
-  /** End-of-support date, e.g. "13 November 2025" - marks the page DISCONTINUED. */
+  /** End-of-support date, e.g. "13 November 2025". */
   discontinued?: string;
   /** What AWS recommends instead (discontinued services). */
   replacement?: string;

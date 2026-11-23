@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS RoboMaker: shut down by AWS on 10 September 2025 - information page only. */
+/** AWS RoboMaker: shut down by AWS on 10 September 2025. */
 export const roboMakerAdapter = infoPageAdapter({
   title: "AWS RoboMaker",
   subtitle: "Robotics simulation",

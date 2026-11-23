@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// The list of the user's cards with add / edit / delete and drag-and-drop
-/// order - shared by Settings › Display › Dashboard and the dashboard's
-/// "Edit cards" window. Edits go through `cards`; the owner decides when
-/// they are saved (the Settings draft, or right away on the dashboard).
+/// The list of the user's cards with add / edit / delete and drag-and-drop order.
 struct DashboardCardList: View {
     @Binding var cards: [DashboardCard]
     let language: AppLanguage
@@ -64,7 +61,6 @@ struct DashboardCardList: View {
             Text(card.title).lineLimit(1)
             Text(language.cardKindLabel(card.kind)).font(.caption).foregroundStyle(.secondary)
             Spacer()
-            // Which dashboards it is on.
             Label(scope(card), systemImage: card.allProfiles ? "person.3" : card.profiles.count > 1 ? "person.2" : "person.crop.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)

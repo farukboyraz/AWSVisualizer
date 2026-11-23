@@ -1,7 +1,6 @@
 import Foundation
 
-/// How a condition combines with whatever precedes it - `nil` on a
-/// condition means it's the first one, with nothing to combine with yet.
+/// How a condition combines with whatever precedes it.
 enum FilterLogicalOperator: String, CaseIterable, Identifiable {
     case and = "AND"
     case or = "OR"
@@ -9,8 +8,7 @@ enum FilterLogicalOperator: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// The SQL-ish comparison a single filter condition applies to one column's
-/// value.
+/// The SQL-ish comparison a single filter condition applies to one column's value.
 enum FilterMatchOperator: String, CaseIterable, Identifiable {
     case equal = "Equal"
     case notEqual = "Not Equal"
@@ -37,12 +35,9 @@ enum FilterMatchOperator: String, CaseIterable, Identifiable {
     }
 }
 
-/// One row in the filter builder popup - a single column comparison, plus
-/// (for every condition after the first) the operator that connects it to
-/// the running result of everything before it.
+/// One row in the filter builder popup.
 struct FilterCondition: Identifiable, Equatable {
-    /// Matches the SQL `IN (...)` cap the spec calls for - the 11th box
-    /// never appears.
+    /// Matches the SQL `IN (...)` cap the spec calls for.
     static let maxInValues = 10
     /// Matches the "at most 5 criteria" cap on the whole filter.
     static let maxConditions = 5
@@ -52,9 +47,7 @@ struct FilterCondition: Identifiable, Equatable {
     var logicalOperator: FilterLogicalOperator?
     var columnID: String
     var matchOperator: FilterMatchOperator
-    /// Single element for `.equal`/`.notEqual`/`.contains`, empty for the
-    /// two BNN operators, up to `maxInValues` elements for `.isIn` (with a
-    /// trailing blank slot kept open for typing the next one, up to the cap).
+    /// Single element for `.equal`/`.notEqual`/`.contains`, empty for the two BNN operators.
     var values: [String]
 
     init(
@@ -72,10 +65,7 @@ struct FilterCondition: Identifiable, Equatable {
     }
 }
 
-/// True if `raw` counts as "blank/null/none" for the BNN operators - blank
-/// (after trimming), or the literal text "null"/"none". That's all there is
-/// to go on once a cell's value has already been rendered down to a plain
-/// display string by the caller.
+/// True if `raw` counts as "blank/null/none" for the BNN operators.
 private func isBlankNullNone(_ raw: String?) -> Bool {
     guard let raw else { return true }
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -109,11 +99,7 @@ private func matchesSingle(_ condition: FilterCondition, value raw: String?) -> 
     }
 }
 
-/// Folds every condition left-to-right the way a flat SQL `WHERE a AND b OR
-/// c` clause would - no operator precedence/grouping, each condition just
-/// combines with the running result using its own connector. `valueForColumn`
-/// is how the caller's row type exposes a cell's raw text for a given
-/// column id, keeping this function generic over any row shape.
+/// Folds every condition left-to-right the way a flat SQL `WHERE a AND b OR c` clause would.
 func evaluateFilterConditions<Row>(
     _ conditions: [FilterCondition],
     row: Row,
@@ -132,8 +118,7 @@ func evaluateFilterConditions<Row>(
 }
 
 extension FilterCondition {
-    /// The shape the backend's whole-table search expects - same fields,
-    /// operators as stable codes instead of display labels.
+    /// The shape the backend's whole-table search expects.
     var apiPayload: [String: Any] {
         var payload: [String: Any] = [
             "columnID": columnID,

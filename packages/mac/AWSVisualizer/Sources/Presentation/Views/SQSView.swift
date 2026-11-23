@@ -66,7 +66,6 @@ struct SQSView: View {
         do {
             let response = try await api.getSQSQueues(profile: appState.currentProfile, region: appState.currentRegion)
             state = response.loadState()
-            // A dashboard card asked for one queue.
             if let link = appState.takeDeepLink(for: "sqs"), case .loaded(let queues) = state {
                 selectedQueue = queues.first { $0.queueUrl == link.resource }
             }

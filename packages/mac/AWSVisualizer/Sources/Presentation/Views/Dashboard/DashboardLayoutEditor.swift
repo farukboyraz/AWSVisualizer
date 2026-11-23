@@ -1,20 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// The dashboard's "Arrange layout" mode: every section (also the hidden
-/// ones) as a tile in its row, drawn at its real width (small ¼ row,
-/// medium ½, large the whole row) and in proportion to its real height.
-/// Each tile shows / hides its section (eye) and switches its size
-/// (S / M / L, like macOS widgets); a section whose packages are missing
-/// has an Install button instead of the eye.
-///
-/// While dragging, the tile follows the pointer and the layout underneath
-/// is already the result: a dashed "Drop here" placeholder sits where the
-/// tile would land, the other tiles in that row narrow to make room, or the
-/// rows below move down for a new row. Dropping beside a tile puts the
-/// section in that row (while the row's minimum widths fit in 4 columns,
-/// `DashboardLayout.fits`); the top / bottom quarter of a tile gives it a
-/// row of its own. Each drop / resize calls `onChange` (saved right away).
+/// The dashboard's "Arrange layout" mode: every section (also the hidden ones) as a tile in its row.
 struct DashboardLayoutEditor: View {
     typealias Widget = DashboardPrefs.Widget
 
@@ -256,10 +243,7 @@ struct DashboardLayoutEditor: View {
             .onEnded { _ in finish() }
     }
 
-    /// Over a tile: its left / right half = into its row (when it fits),
-    /// its top / bottom quarter = a new row above / below. Over the
-    /// placeholder or a gap the target stays; above / below everything =
-    /// first / last row.
+    /// Over a tile: its left / right half = into its row (when it fits), its top / bottom quarter = a new row above / below.
     private func updateTarget(at point: CGPoint) {
         guard let dragging else { return }
         if let own = frames[dragging], own.contains(point) { return }

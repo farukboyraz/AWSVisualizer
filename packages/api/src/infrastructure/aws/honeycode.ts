@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** Amazon Honeycode: shut down by AWS on 29 February 2024 - information page only. */
+/** Amazon Honeycode: shut down by AWS on 29 February 2024. */
 export const honeycodeAdapter = infoPageAdapter({
   title: "Amazon Honeycode",
   subtitle: "No-code app builder",

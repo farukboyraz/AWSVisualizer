@@ -1,8 +1,7 @@
 import Foundation
 
 extension AppState {
-    /// Services the dashboard's sections need whose packages aren't
-    /// installed (from the catalog, which carries each service's install state).
+    /// Services the dashboard's sections need whose packages aren't installed.
     var missingDashboardServices: Set<String> {
         let required = DashboardPrefs.requiredServices
         return Set(serviceCatalog.filter { required.contains($0.id) && $0.packagesInstalled == false }.map(\.id))

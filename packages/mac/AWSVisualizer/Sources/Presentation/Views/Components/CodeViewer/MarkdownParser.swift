@@ -1,12 +1,6 @@
 import Foundation
 
-/// Block structure of a Markdown document - GitHub-flavored where it
-/// matters for READMEs: ATX + setext headings, paragraphs with hard
-/// breaks, nested ordered/unordered/task lists, block quotes (containing
-/// blocks), fenced code with a language, GFM tables, rules, images.
-/// Inline syntax (emphasis, code spans, links) is left in the text and
-/// rendered by `MarkdownView` via `AttributedString(markdown:)`.
-/// Foundation-only, so it can be unit-tested without SwiftUI.
+/// Block structure of a Markdown document.
 indirect enum MarkdownBlock: Equatable {
     case heading(level: Int, text: String)
     case paragraph(String)
@@ -20,7 +14,7 @@ indirect enum MarkdownBlock: Equatable {
 
 struct MarkdownListItem: Equatable {
     var text: String
-    /// nil = plain item; true/false = task list `[x]` / `[ ]`.
+    /// Nil = plain item; true/false = task list `[x]` / `[ ]`.
     var checked: Bool?
     var children: [MarkdownBlock]
 }
@@ -59,7 +53,7 @@ enum MarkdownParser {
             let line = lines[i]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
 
-            // Fenced code block
+            // MARK: - Fenced code block
             if let fence = fenceMarker(trimmed) {
                 flushParagraph()
                 let language = String(trimmed.dropFirst(fence.count)).trimmingCharacters(in: .whitespaces)
@@ -80,7 +74,6 @@ enum MarkdownParser {
                 continue
             }
 
-            // Setext heading: a paragraph line followed by === or ---
             if !paragraph.isEmpty, isSetextUnderline(trimmed) {
                 let text = joinParagraph(paragraph)
                 paragraph = []
@@ -103,7 +96,6 @@ enum MarkdownParser {
                 continue
             }
 
-            // Block quote: collect consecutive ">" lines (plus lazy continuations)
             if trimmed.hasPrefix(">") {
                 flushParagraph()
                 var inner: [String] = []
@@ -124,7 +116,6 @@ enum MarkdownParser {
                 continue
             }
 
-            // GFM table: header row + delimiter row
             if line.contains("|"), i + 1 < lines.count, let alignments = tableDelimiter(lines[i + 1]) {
                 flushParagraph()
                 let header = tableCells(line)
@@ -141,12 +132,10 @@ enum MarkdownParser {
                 continue
             }
 
-            // List
+            // MARK: - List
             if let firstMarker = listMarker(line) {
                 flushParagraph()
                 var listLines: [String] = []
-                /// A marker at this list's own level but of the other kind
-                /// (bullet vs number) starts a new list, as on GitHub.
                 func startsOtherList(_ l: String) -> Bool {
                     guard let m = listMarker(l), m.indent <= firstMarker.indent + 1 else { return false }
                     return m.ordered != firstMarker.ordered
@@ -156,7 +145,6 @@ enum MarkdownParser {
                     let t = l.trimmingCharacters(in: .whitespaces)
                     if !listLines.isEmpty, startsOtherList(l) { break }
                     if t.isEmpty {
-                        // A blank line ends the list unless an indented or list line follows.
                         if i + 1 < lines.count, !startsOtherList(lines[i + 1]), listMarker(lines[i + 1]) != nil || leadingSpaces(lines[i + 1]) >= 2 {
                             listLines.append(l)
                             i += 1
@@ -165,7 +153,6 @@ enum MarkdownParser {
                         break
                     }
                     if listMarker(l) == nil, leadingSpaces(l) == 0, !listLines.isEmpty, fenceMarker(t) == nil {
-                        // Lazy continuation of the previous item's text.
                         if listLines.last?.trimmingCharacters(in: .whitespaces).isEmpty == false {
                             listLines.append("  " + t)
                             i += 1
@@ -200,7 +187,6 @@ enum MarkdownParser {
         let indent = leadingSpaces(line)
         let rest = line.drop(while: { $0 == " " || $0 == "\t" })
         if let first = rest.first, "-*+".contains(first), rest.dropFirst().first == " " {
-            // "---" / "* * *" are rules, not lists
             if isRule(String(rest)) { return nil }
             return Marker(indent: indent, ordered: false, number: 0, contentOffset: indent + 2)
         }
@@ -214,8 +200,7 @@ enum MarkdownParser {
         return nil
     }
 
-    /// Builds one list from its lines; deeper-indented markers become nested
-    /// lists of the item above them, other indented lines continue it.
+    /// Builds one list from its lines.
     private static func parseList(_ lines: [String]) -> MarkdownBlock {
         guard let first = lines.first, let firstMarker = listMarker(first) else { return .paragraph(lines.joined(separator: " ")) }
         var items: [MarkdownListItem] = []
@@ -298,13 +283,11 @@ enum MarkdownParser {
         let rest = trimmed.dropFirst(level)
         guard rest.isEmpty || rest.first == " " else { return nil }
         var text = rest.trimmingCharacters(in: .whitespaces)
-        // Optional closing #'s
         while text.hasSuffix("#") { text.removeLast() }
         return .heading(level: level, text: text.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Lines joined with spaces; "two trailing spaces" or a trailing
-    /// backslash (and `<br>`) mean a hard line break.
+    /// Lines joined with spaces; "two trailing spaces" or a trailing backslash (and `<br>`) mean a hard line break.
     private static func joinParagraph(_ lines: [String]) -> String {
         var result = ""
         for (index, line) in lines.enumerated() {
@@ -329,7 +312,7 @@ enum MarkdownParser {
         var t = line.trimmingCharacters(in: .whitespaces)
         if t.hasPrefix("|") { t.removeFirst() }
         if t.hasSuffix("|") { t.removeLast() }
-        // Split on unescaped pipes.
+        // MARK: - Split on unescaped pipes
         var cells: [String] = []
         var current = ""
         var previous: Character?

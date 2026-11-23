@@ -1,4 +1,3 @@
-// Must stay first: lets missing service SDKs resolve to stand-ins (see the file).
 import './bootstrap/optional-modules.js';
 import express from 'express';
 import { loadConfig, APP_VERSION } from './config/index.js';
@@ -47,10 +46,7 @@ import { validateInput } from './presentation/middleware/validate-input.js';
 
 const app = express();
 
-// Middleware. No CORS: only the Mac app calls this API, never a web page,
-// so a browser tab can't read anything from it.
-// Every answer (the 403 below too) says it comes from this API, so the app
-// can tell it apart from another program listening on the same port.
+/** Middleware. */
 app.use((_req, res, next) => {
   res.setHeader('X-AWSVisualizer-API', APP_VERSION);
   next();
@@ -58,10 +54,10 @@ app.use((_req, res, next) => {
 app.use(requireSidecarToken);
 app.use(bigIntJsonBody);
 app.use(bigIntJsonResponse);
-// Profile / region / id / tag checks for every route (see the file).
+/** Profile / region / id / tag checks for every route (see the file). */
 app.use('/api', validateInput);
 
-// All routes mounted under /api
+/** All routes mounted under /api. */
 app.use('/api', statusRoutes);
 app.use('/api', authRoutes);
 app.use('/api', profilesRoutes);
@@ -104,7 +100,7 @@ app.use(errorHandler);
 // Start server
 const config = loadConfig();
 const PORT = config.app.port || 9000;
-// Loopback only: other devices on the same network can't reach it.
+/** Loopback only: other devices on the same network can't reach it. */
 const HOST = '127.0.0.1';
 
 app.listen(PORT, HOST, () => {

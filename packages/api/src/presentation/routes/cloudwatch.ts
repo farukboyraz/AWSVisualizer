@@ -18,11 +18,7 @@ import { handleApiError } from '../../infrastructure/aws/credentials.js';
 
 const router = Router();
 
-/**
- * POST /api/cloudwatch/metric-data { range, queries } - the series of a
- * chart grid in one GetMetricData call (shared MetricChart in the app).
- * Bad input is refused with a 400 before any AWS call.
- */
+/** POST /api/cloudwatch/metric-data { range, queries }. */
 router.post('/cloudwatch/metric-data', async (req, res) => {
   const { profile, region } = profileRegion(req);
   await respond(res, async () => {

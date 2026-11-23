@@ -1,6 +1,3 @@
-// CloudWatch graphs (G2): the shared metric endpoint
-// (POST /api/cloudwatch/metric-data) and the ResourcePage `charts` use these.
-
 export interface MetricDimension {
   name: string;
   value: string;

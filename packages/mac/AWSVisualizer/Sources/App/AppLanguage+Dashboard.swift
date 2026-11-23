@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dashboard text. AWS category and service names stay as AWS writes them.
+/// Dashboard text.
 extension AppLanguage {
     private func t(_ en: String, _ tr: String) -> String { self == .tr ? tr : en }
 
@@ -211,7 +211,7 @@ extension AppLanguage {
         }
     }
 
-    // Editor
+    // MARK: - Editor
     var cardStepService: String { t("1. Service", "1. Servis") }
     var cardStepType: String { t("2. Card type", "2. Kart türü") }
     var cardStepSettings: String { t("3. Settings", "3. Ayarlar") }
@@ -230,13 +230,17 @@ extension AppLanguage {
     var cardChooseFirst: String { t("Choose a service and a card type.", "Bir servis ve kart türü seç.") }
     var cardOptionsLoading: String { t("Loading…", "Yükleniyor…") }
     var cardOptionsEmpty: String { t("Nothing to choose", "Seçilecek bir şey yok") }
+    var cardDataProfile: String { t("Data from", "Veriler şu profilden") }
+    var cardDataProfileHint: String { t("The lists (buckets, tables, branches…) and the preview come from this profile's account.", "Listeler (bucket, tablo, branch…) ve önizleme bu profilin hesabından gelir.") }
+    var cardFolderEmpty: String { t("This folder is empty", "Bu klasör boş") }
+    var cardBrowserHint: String { t("Click a folder to open it, a file to choose it.", "Klasöre tıklayınca açılır, dosyaya tıklayınca seçilir.") }
     func cardWaitFor(_ fields: String) -> String { t("Choose \(fields) first", "Önce \(fields) seç") }
     var cardPreviewWaiting: String { t("Fill in the required fields to see the data.", "Veriyi görmek için gerekli alanları doldur.") }
     var cardPreviewLoading: String { t("Loading the data…", "Veri yükleniyor…") }
     var cardPreviewMore: String { t("More rows exist.", "Daha fazla satır var.") }
     var cardPreviewNone: String { t("This card type has no preview.", "Bu kart türünün önizlemesi yok.") }
 
-    // Dynamo query builder
+    // MARK: - Dynamo query builder
     var qbTarget: String { t("Query on", "Sorgulanacak") }
     var qbPartition: String { t("Partition key", "Partition key") }
     var qbSort: String { t("Sort key", "Sort key") }
@@ -266,7 +270,7 @@ extension AppLanguage {
         }
     }
 
-    // Running / opening
+    // MARK: - Running / opening
     var cardRun: String { t("Run", "Çalıştır") }
     var cardOpen: String { t("Open", "Aç") }
     var cardRunTitle: String { t("Run action", "Aksiyonu çalıştır") }

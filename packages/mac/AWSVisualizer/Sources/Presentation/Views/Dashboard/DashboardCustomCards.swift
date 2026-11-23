@@ -34,16 +34,14 @@ struct DashboardCardActions {
     var add: () -> Void = {}
     /// Opens the "Edit cards" window (list with edit / delete / order).
     var manage: () -> Void = {}
-    /// The card's Run button: a search / metric card opens its results in
-    /// the service, an action card runs (after confirming), a link opens.
+    /// The card's Run button: a search / metric card opens its results in the service, an action card runs.
     var run: (DashboardCard) -> Void = { _ in }
     var openTarget: (CardLinkTarget) -> Void = { _ in }
     /// Dragged card id, dropped onto card id.
     var move: (String, String) -> Void = { _, _ in }
 }
 
-/// "My cards": the user's own cards, drag-and-drop ordered. Only Add and
-/// Edit (icons) in the header; each card just has its Run button.
+/// "My cards": the user's own cards, drag-and-drop ordered.
 struct DashboardCardsSection: View {
     let cards: [DashboardCard]
     let states: [String: DashboardCardState]
@@ -100,8 +98,7 @@ struct DashboardCardsSection: View {
     }
 }
 
-/// One card: icon, title and what it works on on the left, its number
-/// (or last run / note) underneath, and a round Run button on the right.
+/// One card: icon, title and what it works on on the left, its number (or last run / note) underneath.
 struct DashboardCustomCardView: View {
     let card: DashboardCard
     let state: DashboardCardState
@@ -190,7 +187,6 @@ struct DashboardCustomCardView: View {
 
     @ViewBuilder private var metricView: some View {
         if state.isLoading && state.value == nil {
-            // Refresh clears the card: a loader in the middle until the new value arrives.
             ProgressView()
                 .controlSize(.regular)
                 .frame(maxWidth: .infinity, minHeight: 62)

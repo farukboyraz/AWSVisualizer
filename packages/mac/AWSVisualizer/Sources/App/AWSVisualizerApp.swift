@@ -25,8 +25,6 @@ struct AWSVisualizerApp: App {
         .windowStyle(.titleBar)
         .defaultSize(width: 1400, height: 900)
         .commands {
-            // View → Word Wrap: one switch for every text / code viewer, so
-            // the viewers don't each spend room on their own toggle.
             CommandGroup(after: .toolbar) {
                 Toggle("Word Wrap", isOn: Binding(get: { appState.wordWrap }, set: { appState.wordWrap = $0 }))
                     .keyboardShortcut("z", modifiers: .option)

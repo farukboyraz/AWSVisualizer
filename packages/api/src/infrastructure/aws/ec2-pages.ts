@@ -4,10 +4,7 @@ import { splitId } from './page-adapter.js';
 
 export const ec2 = (profile: string, region: string) => new EC2Client({ region, credentials: cachedCredentials(profile) });
 
-/**
- * Pages any EC2 Describe* call: `call(token)` returns the response and
- * `pick` the item array.
- */
+/** Pages any EC2 Describe* call: `call(token)` returns the response and `pick` the item array. */
 export async function describeAll<R extends { NextToken?: string }, T>(
   call: (NextToken?: string) => Promise<R>,
   pick: (r: R) => T[] | undefined,
@@ -35,7 +32,7 @@ export const ec2TagFns = {
   },
 };
 
-/** "tcp 443", "All traffic", "icmp" - the console's Type/Port column. */
+/** "tcp 443", "All traffic", "icmp". */
 export function portText(protocol?: string, from?: number, to?: number): string {
   if (!protocol || protocol === '-1') return 'All traffic';
   const p = protocol === '6' ? 'tcp' : protocol === '17' ? 'udp' : protocol === '1' ? 'icmp' : protocol;

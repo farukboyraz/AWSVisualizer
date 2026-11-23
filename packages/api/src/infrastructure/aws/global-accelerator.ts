@@ -52,7 +52,6 @@ async function list(profile: string): Promise<PageSummary[]> {
       NextToken = res.NextToken;
     } while (NextToken);
   } catch {
-    // Custom routing needs its own permission; standard accelerators still list.
   }
   const row = (a: Accelerator | CustomRoutingAccelerator, kind: 'std' | 'custom') => ({
     id: `${kind}:${a.AcceleratorArn}`,

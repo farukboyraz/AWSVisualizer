@@ -1,11 +1,3 @@
-/**
- * Which npm packages each catalog service needs. The sidecar itself only
- * needs CORE_PACKAGES (they live in packages/api's `dependencies`); every
- * service SDK is installed on demand into the user's modules folder
- * (see infrastructure/packages/modules-dir.ts) and is only a devDependency
- * of the repo, for type checking.
- */
-
 /** Every AWS SDK package is pinned to this exact version. */
 export const SDK_VERSION = '3.654.0';
 
@@ -50,7 +42,7 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   documentdb: c('rds', 'cloudwatch'),
   keyspaces: c('keyspaces'),
   timestream: c('timestream-write'),
-  qldb: [], // shut down by AWS - information page
+  qldb: [],
   memorydb: c('memorydb'),
   'rds-proxy': c('rds'),
   dms: c('database-migration-service'),
@@ -65,9 +57,8 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   privatelink: c('ec2'),
   transitgateway: c('ec2'),
   cloudmap: c('servicediscovery'),
-  appmesh: [], // shut down by AWS - information page
+  appmesh: [],
   vpnclient: c('ec2'),
-  // Security, Identity & Compliance
   iam: c('iam'),
   cognito: c('cognito-identity', 'cognito-identity-provider'),
   guardduty: c('guardduty'),
@@ -103,7 +94,7 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   healthdashboard: c('health'),
   wellarchitectedtool: c('wellarchitected'),
   resourcegroups: c('resource-groups', 'resource-groups-tagging-api'),
-  opsworks: [], // shut down by AWS - information page
+  opsworks: [],
   launchwizard: c('launch-wizard'),
   // Developer Tools
   codecommit: c('codecommit'),
@@ -114,7 +105,6 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   cloud9: c('cloud9'),
   xray: c('xray'),
   codestar: c('codestar-connections', 'codestar-notifications'),
-  // Information pages only (no public API for AWS profiles): nothing to install.
   cloudshell: [],
   codewhisperer: [],
   codecatalyst: [],
@@ -157,16 +147,14 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   datasync: c('datasync'),
   transferfamily: c('transfer'),
   applicationdiscoveryservice: c('application-discovery-service'),
-  snowfamily: [], // shut down by AWS - information page
+  snowfamily: [],
   mgn: c('mgn'),
-  // Media Services (Elastic Transcoder was discontinued in Nov 2025: info page, no package)
   elastictranscoder: [],
   mediaconvert: c('mediaconvert'),
   medialive: c('medialive'),
   mediapackage: c('mediapackage', 'mediapackagev2'),
-  mediastore: [], // shut down by AWS - information page
+  mediastore: [],
   ivs: c('ivs'),
-  // Internet of Things (IoT Analytics ended in Dec 2025: info page, no package)
   iotcore: c('iot'),
   iotanalytics: [],
   iotgreengrass: c('greengrassv2'),
@@ -176,13 +164,13 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   workmail: c('workmail'),
   chime: c('chime-sdk-voice'),
   connect: c('connect'),
-  pinpoint: [], // shut down by AWS - information page
+  pinpoint: [],
   ses: c('sesv2'),
-  honeycode: [], // shut down by AWS - information page
+  honeycode: [],
   // End User Computing
   workspaces: c('workspaces'),
   appstream: c('appstream'),
-  worklink: [], // shut down by AWS - information page
+  worklink: [],
   // Front-End Web & Mobile
   amplify: c('amplify'),
   appsync: c('appsync'),
@@ -190,11 +178,10 @@ export const SERVICE_PACKAGES: Record<string, string[]> = {
   location: c('location'),
   // Blockchain
   managedblockchain: c('managedblockchain'),
-  'qldb-blockchain': [], // QLDB was shut down - information page
-  // Satellite, Quantum, Robotics, Game Tech
+  'qldb-blockchain': [],
   groundstation: c('groundstation'),
   braket: c('braket'),
-  robomaker: [], // shut down by AWS - information page
+  robomaker: [],
   gamelift: c('gamelift'),
 };
 

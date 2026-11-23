@@ -1,17 +1,7 @@
 import JSZip from 'jszip';
 import { gunzipSync } from 'node:zlib';
 
-/**
- * Archives the S3 browser can open like a folder. Detected from the bytes
- * (magic numbers), not the name, so an .eff / .dat / .jar / .nupkg… that is
- * really a zip opens, and a .dat that isn't one reports "not an archive"
- * instead of failing oddly:
- * - **zip** and everything built on it (.zip .eff .jar .war .ear .apk .aar
- *   .nupkg .vsix .whl .ipa .epub, Office documents…)
- * - **gzip** (.gz) - a gzipped tar (.tar.gz / .tgz) lists the tar's files,
- *   any other .gz shows its single decompressed file
- * - **tar** (ustar, GNU long names, pax `path=`)
- */
+/** Archives the S3 browser can open like a folder. */
 export interface ArchiveEntryInfo {
   path: string;
   isDirectory: boolean;

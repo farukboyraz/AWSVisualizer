@@ -2,12 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { join, resolve } from 'path';
 
-/**
- * Where service SDKs are installed: a per-user npm prefix, outside the
- * repo, so each service can be installed on its own without npm
- * re-installing everything in packages/api's package.json.
- * `AWSVIS_MODULES_DIR` overrides it (tests, custom setups).
- */
+/** Where service SDKs are installed: a per-user npm prefix, outside the repo. */
 export function modulesDir(): string {
   if (process.env.AWSVIS_MODULES_DIR) return resolve(process.env.AWSVIS_MODULES_DIR);
   const base = process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support', 'AWSVisualizer') : join(homedir(), '.local', 'share', 'awsvisualizer');
@@ -16,7 +11,7 @@ export function modulesDir(): string {
 
 export const modulesNodeModules = () => join(modulesDir(), 'node_modules');
 
-/** packages/api (this file is src/infrastructure/packages/modules-dir.ts). */
+/** Packages/api (this file is src/infrastructure/packages/modules-dir.ts). */
 export const apiDir = () => resolve(__dirname, '..', '..', '..');
 
 /** Creates the prefix with a private package.json so `npm install --prefix` has somewhere to record installs. */
@@ -30,7 +25,7 @@ export function ensureModulesDir(): string {
   return dir;
 }
 
-/** node_modules folders a package may live in: the repo's (dev / core) and the user's. */
+/** Node_modules folders a package may live in: the repo's (dev / core) and the user's. */
 function searchRoots(): { root: string; source: 'repo' | 'user' }[] {
   const api = apiDir();
   return [
@@ -55,7 +50,6 @@ export function installedPackage(name: string): InstalledPackage | undefined {
       const version = JSON.parse(readFileSync(pj, 'utf-8')).version;
       if (typeof version === 'string') return { version, source, path: join(root, name) };
     } catch {
-      // Half-written install; treat as missing.
     }
   }
   return undefined;

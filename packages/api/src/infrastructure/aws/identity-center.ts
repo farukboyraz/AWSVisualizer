@@ -116,7 +116,6 @@ async function permissionSetPage(profile: string, region: string, id: string, in
       managed: pageAll((NextToken) => c.send(new ListManagedPoliciesInPermissionSetCommand({ ...base, NextToken })), (r) => r.AttachedManagedPolicies, (r) => r.NextToken),
       customer: pageAll((NextToken) => c.send(new ListCustomerManagedPolicyReferencesInPermissionSetCommand({ ...base, NextToken })), (r) => r.CustomerManagedPolicyReferences, (r) => r.NextToken),
       inline: c.send(new GetInlinePolicyForPermissionSetCommand(base)),
-      // No boundary is a ResourceNotFound, not an error.
       boundary: c.send(new GetPermissionsBoundaryForPermissionSetCommand(base)).catch((err) => (err?.name === 'ResourceNotFoundException' ? undefined : Promise.reject(err))),
       accounts: pageAll((NextToken) => c.send(new ListAccountsForProvisionedPermissionSetCommand({ ...base, NextToken })), (r) => r.AccountIds, (r) => r.NextToken),
       tags: pageAll((NextToken) => c.send(new ListTagsForResourceCommand({ InstanceArn: instanceArn, ResourceArn: psArn, NextToken })), (r) => r.Tags, (r) => r.NextToken),

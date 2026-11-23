@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Shared file-diff viewer for CodeCommit - used for a single commit's
-/// changes (vs. its parent), a diff between two arbitrary commits, and a
-/// diff between two branches. All three are just a `before`/`after`
-/// commit specifier pair under the hood (GetDifferences accepts branch
-/// names or commit IDs interchangeably).
+/// Shared file-diff viewer for CodeCommit.
 struct CodeCommitChangesView: View {
     let repositoryName: String
     let before: String?
@@ -42,12 +38,7 @@ struct CodeCommitChangesView: View {
     }
 }
 
-/// The reusable "file list + diff" split view, with no chrome of its own -
-/// embeddable directly in a sheet (`CodeCommitChangesView`) or inline in a
-/// larger view (the pull request detail/merge screen). Given a pull
-/// request it also shows that PR's file and line comments: a count per
-/// file, bubbles on commented lines, click-a-line-number to comment, and
-/// the expandable `CodeCommitFileComments` drawer under the diff.
+/// The reusable "file list + diff" split view, with no chrome of its own.
 struct CodeCommitDiffPane: View {
     let repositoryName: String
     let before: String?
@@ -122,8 +113,6 @@ struct CodeCommitDiffPane: View {
     private func loadComments() async {
         guard let pullRequest else { return }
         do {
-            // Every revision's threads (no commit filter) - threads written on
-            // an older source commit are listed as outdated, without a marker.
             commentThreads = try await api.getCodeCommitPullRequestComments(
                 profile: appState.currentProfile,
                 region: appState.currentRegion,
@@ -142,14 +131,6 @@ struct CodeCommitDiffPane: View {
 
     private var fileListPanel: some View {
         LoadableContent(entriesState, retry: { Task { await loadEntries() } }, emptyMessage: "No differences") { entries in
-            // A plain List with no `selection:` binding - a selection
-            // binding turns every top-level ForEach item (each folder,
-            // header + all its nested children together) into a single
-            // opaque row for macOS's native list-selection hit-testing, so
-            // clicking a file nested inside an expanded folder could
-            // register as clicking the *folder's* row instead. Selection is
-            // tracked and highlighted by hand instead, the same way
-            // `BranchTreeView` already does it successfully.
             let counts = commentCounts
             List {
                 PathTreeView(nodes: buildPathTree(entries, path: { $0.path })) { entry in
@@ -178,7 +159,6 @@ struct CodeCommitDiffPane: View {
                 .foregroundStyle(Color.accentColor)
                 .help(appState.language.prCommentCount(comments))
             }
-            // At the far right, so the badges line up in one column.
             changeTypeBadge(entry.changeType)
         }
         .padding(.vertical, 2)

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Mirrors a repository's console page: Images (with scan findings, scan
-/// and delete), Details (URI, push commands, tag immutability, scan on
-/// push), Lifecycle policy, Permissions (repository policy) and Tags.
+/// Mirrors a repository's console page: Images (with scan findings, scan and delete), Details.
 struct EcrRepositoryDetailView: View {
     let repositoryName: String
 

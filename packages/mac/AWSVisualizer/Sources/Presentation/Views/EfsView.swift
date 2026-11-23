@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// EFS file systems: list on the left, the console's file system page on
-/// the right (General, Network, Access points, Replication, File system
-/// policy, Tags).
+/// EFS file systems: list on the left, the console's file system page on the right.
 struct EfsView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

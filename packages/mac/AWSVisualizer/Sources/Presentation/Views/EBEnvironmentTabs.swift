@@ -1,12 +1,8 @@
 import SwiftUI
 
-// Elastic Beanstalk environment tabs beyond Overview / Events / variables:
-// Health, Configuration, Application versions, Logs, Managed updates.
-
 // MARK: - Health
 
-/// The console's Health page: overall status and causes, request metrics,
-/// and the per-instance table (enhanced health only).
+/// The console's Health page: overall status and causes, request metrics, and the per-instance table.
 struct EBHealthView: View {
     let environmentName: String
 
@@ -121,9 +117,7 @@ struct EBHealthView: View {
 
 // MARK: - Configuration
 
-/// The console's Configuration page: the same category cards (service
-/// access, networking, capacity, updates/monitoring), then every option
-/// grouped by namespace with a filter. Read-only.
+/// The console's Configuration page: the same category cards (service access, networking, capacity, updates/monitoring).
 struct EBConfigurationView: View {
     let environmentName: String
 
@@ -269,8 +263,7 @@ private struct EBNamespaceGroup: View {
 
 // MARK: - Application versions
 
-/// The application's versions (newest first) with where each is running,
-/// and Deploy to this environment.
+/// The application's versions (newest first) with where each is running, and Deploy to this environment.
 struct EBApplicationVersionsView: View {
     let detail: EbEnvironmentDetail
     let onDeployed: (EbEnvironmentDetail) -> Void
@@ -355,8 +348,7 @@ struct EBApplicationVersionsView: View {
 
 // MARK: - Logs
 
-/// "Request logs": last 100 lines shown inline per instance, full logs as a
-/// download link (presigned S3 URL, valid ~15 minutes).
+/// "Request logs": last 100 lines shown inline per instance, full logs as a download link.
 struct EBLogsView: View {
     let environmentName: String
 

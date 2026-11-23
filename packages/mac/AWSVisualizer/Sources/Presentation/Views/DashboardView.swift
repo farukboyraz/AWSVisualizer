@@ -1,19 +1,6 @@
 import SwiftUI
 
 /// Loads what the dashboard shows and renders `DashboardContent`.
-///
-/// **Saved data first.** Counts, the cost view and every card's value are
-/// saved by the sidecar in ~/.awsvisualizer (`dashboardCache`). Opening the
-/// dashboard reads that - no AWS call - and fetches a part again only when
-/// it is missing, older than Settings › Display › Dashboard › Refresh
-/// (default 15 minutes), or "Fetch every time the dashboard opens" is on
-/// (default off). While the dashboard stays open the next fetch is
-/// scheduled from the saved data's age.
-///
-/// **Checks before any call** (the sidecar repeats them):
-/// - counts only when a count widget is on, only for non-excluded services;
-/// - Cost Explorer only when a cost widget is on;
-/// - a card's request only when "My cards" is on, and only for saved cards.
 struct DashboardView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -77,10 +64,9 @@ struct DashboardView: View {
         return appState.selectedCatalogEntries.filter { $0.implemented && !excluded.contains($0.id) }
     }
 
-    /// Metric cards are fetched with the dashboard; actions only run on click.
-    /// Cards of this profile, plus the ones shown on every profile.
+    /// Metric cards are fetched with the dashboard.
     private var visibleCards: [DashboardCard] { prefs.cards.filter { $0.isVisible(on: profile) } }
-    /// Metric cards are fetched with the dashboard; actions only run on click.
+    /// Metric cards are fetched with the dashboard.
     private var fetchableCards: [DashboardCard] { prefs.isOn(.customCards) ? visibleCards.filter { $0.kind == .metric } : [] }
     private var actionCards: [DashboardCard] { prefs.isOn(.customCards) ? visibleCards.filter { $0.kind == .action } : [] }
 
@@ -130,7 +116,6 @@ struct DashboardView: View {
             .sheet(isPresented: $managingCards) {
                 DashboardCardManagerSheet(
                     language: appState.language,
-                    // Saved right away, like adding from the dashboard.
                     cards: Binding(get: { appState.dashboardPrefs.cards }, set: { cards in Task { await updateCards { $0 = cards } } }),
                     onClose: { managingCards = false }
                 )
@@ -173,7 +158,6 @@ struct DashboardView: View {
                 PackageInstallSheet(
                     services: request.services,
                     onFinished: {
-                        // Catalog reloaded by the sheet: the sections show up and fetch.
                         if !request.enable.isEmpty { Task { await setSections(request.enable, on: true) } }
                     },
                     onClose: { installing = nil }
@@ -182,9 +166,7 @@ struct DashboardView: View {
         }
     }
 
-    /// Once per launch: sections switched on whose packages are missing ->
-    /// Yes installs them, No switches those sections off (saved, so it
-    /// isn't asked again). Nothing is asked when everything is installed.
+    /// Once per launch: sections switched on whose packages are missing -> Yes installs them.
     private func askForMissingPackages() {
         guard !appState.dashboardPackagePromptShown, !appState.serviceCatalog.isEmpty else { return }
         let missing = appState.missingDashboardServices
@@ -211,7 +193,6 @@ struct DashboardView: View {
             ErrorStateView(message: countsFailure, retry: { Task { await refreshAll() } })
                 .frame(maxWidth: .infinity, minHeight: 400)
         } else {
-            // No skeleton: the real layout right away, each service filling in as its count arrives.
             let waiting = prefs.needsCounts && counts == nil ? Set(entries.map(\.id)) : loadingServices
             let model = DashboardModel(entries: entries, counts: counts?.data ?? [:], loading: waiting, costState: costState, updatedAt: counts?.fetchedAt ?? costFetchedAt ?? Date())
             DashboardContent(
@@ -278,7 +259,7 @@ struct DashboardView: View {
     private var countsKey: String { DashboardCacheKey.counts(profile: profile, region: region) }
     private var costKey: String { DashboardCacheKey.cost(profile: profile, view: costView, months: costMonths, month: costMonth) }
 
-    /// Reads ~/.awsvisualizer's saved answers - never calls AWS.
+    /// Reads ~/.awsvisualizer's saved answers.
     private func loadSaved() async {
         let keys = [countsKey, costKey] + fetchableCards.map(cardKey) + actionCards.map(runKey)
         let saved = (try? await api.getDashboardCache(keys: keys)) ?? [:]
@@ -344,7 +325,7 @@ struct DashboardView: View {
         isLoading = false
     }
 
-    /// Seconds until the oldest shown part goes stale; nil = manual refresh only.
+    /// Seconds until the oldest shown part goes stale.
     private func secondsUntilNextDue() -> Double? {
         guard prefs.refreshMinutes > 0 else { return nil }
         let stamps = [prefs.needsCounts ? counts?.fetchedAt : nil, prefs.needsCost ? costFetchedAt : nil]
@@ -364,9 +345,7 @@ struct DashboardView: View {
         isLoading = false
     }
 
-    /// One request per service (at most 6 at a time), so each tile and the
-    /// totals fill in the moment its count arrives instead of all at once.
-    /// `clear`: a Refresh click - the old numbers go first.
+    /// One request per service (at most 6 at a time).
     private func fetchCounts(clear: Bool = false) async {
         countsFailure = nil
         let ids = entries.map(\.id)
@@ -398,8 +377,7 @@ struct DashboardView: View {
         if failures == ids.count { countsFailure = appState.language.dashCostFailed }
     }
 
-    /// A section switched on / off in the header: saved right away; turning
-    /// one on makes the dashboard fetch what it needs (the load task re-runs).
+    /// A section switched on / off in the header: saved right away.
     private func toggleSection(_ widget: DashboardPrefs.Widget, _ on: Bool) async {
         await setSections([widget], on: on)
     }
@@ -436,7 +414,6 @@ struct DashboardView: View {
     private func fetchCost() async {
         if case .loaded = costState {} else { costState = .loading }
         do {
-            // fresh: the dashboard decided it is due - skip the sidecar's memory cache.
             let response = try await api.getCost(profile: profile, view: costView, months: costMonths, month: costView == .month ? costMonth : nil, fresh: true)
             if !response.authorized {
                 costState = .denied
@@ -447,18 +424,13 @@ struct DashboardView: View {
             }
             costFetchedAt = Date()
         } catch where error.isCancellation {
-            // The dashboard reloaded (view / month / profile changed) while this
-            // request was in flight: the new load fetches the cost itself, so
-            // nothing is shown and nothing is marked as fetched.
         } catch {
             costState = .failed(error.friendlyMessage)
             costFetchedAt = Date()
         }
     }
 
-    /// `clear`: a Refresh click - the card empties and shows a loader in
-    /// the middle until the new value arrives (timed refreshes keep the old
-    /// value on screen meanwhile).
+    /// `clear`: a Refresh click - the card empties and shows a loader in the middle until the new value arrives.
     private func fetchCard(_ id: String, clear: Bool = false) async {
         guard let card = prefs.cards.first(where: { $0.id == id }) else { return }
         let previous = cardStates[id]?.value
@@ -485,7 +457,6 @@ struct DashboardView: View {
                 if card.kind == .action {
                     running = card
                 } else {
-                    // Search / metric cards open their results, links their target.
                     Task {
                         do { appState.open(try await api.getCardLink(id: card.id)) } catch { cardError = error.friendlyMessage }
                     }
@@ -512,15 +483,13 @@ struct DashboardView: View {
         if card.kind == .metric, prefs.isOn(.customCards) { await fetchCard(card.id) }
     }
 
-    /// Cards are saved right away (not via the Settings draft): order,
-    /// additions and deletions go to ~/.awsvisualizer immediately.
+    /// Cards are saved right away (not via the Settings draft): order.
     private func updateCards(_ change: (inout [DashboardCard]) -> Void) async {
         var updated = savedPrefs
         change(&updated.cards)
         let previous = appState.dashboardPrefs
         appState.dashboardPrefs = updated
         do {
-            // The sidecar fills each card's kind / icon from its template.
             let saved = try await api.updateDashboardPrefs(updated)
             if let prefs = saved.dashboard { appState.dashboardPrefs = prefs }
         } catch {

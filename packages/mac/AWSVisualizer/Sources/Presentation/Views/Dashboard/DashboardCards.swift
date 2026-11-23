@@ -64,8 +64,7 @@ extension View {
 
 // MARK: - KPI card
 
-/// One headline number with an icon badge, a hint line and an optional
-/// footer (the spend sparkline), on a faint wash of its accent color.
+/// One headline number with an icon badge, a hint line and an optional footer (the spend sparkline).
 struct DashboardKPICard<Footer: View>: View {
     let title: String
     let value: String
@@ -121,8 +120,6 @@ extension DashboardKPICard where Footer == EmptyView {
 // MARK: - Service tile
 
 /// A rounded square per service: large icon, resource count underneath.
-/// Hovering lifts it, tints its border and shows the service name in a
-/// bubble above (plus the tooltip); a click opens the service.
 struct DashboardServiceTile: View {
     let service: DashboardModel.Service
     let language: AppLanguage
@@ -145,7 +142,6 @@ struct DashboardServiceTile: View {
                     .foregroundStyle(tint)
                     .frame(height: 34)
                 if service.isLoading {
-                    // Its own loader until this service's count arrives.
                     ProgressView().controlSize(.small).frame(height: 18)
                 } else {
                     Text(count.map(DashboardFormat.number) ?? "—")
@@ -219,12 +215,11 @@ struct DashboardTileGrid: View {
                 DashboardServiceTile(service: service, language: language, isFavorite: favorites.contains(service.id)) { onOpen(service.id) }
             }
         }
-        // Room for the hover bubble above the first row.
         .padding(.top, 6)
     }
 }
 
-/// "Profile / sample-profile" - read-only info, deliberately not button-like.
+/// "Profile / sample-profile".
 struct DashboardInfoItem: View {
     let title: String
     let icon: String
@@ -316,7 +311,7 @@ enum DashboardFormat {
         total > 0 ? "\(Int((part / total * 100).rounded()))%" : "0%"
     }
 
-    /// AWS bill names are long ("Amazon Elastic Compute Cloud - Compute").
+    /// AWS bill names are long.
     static func shortServiceName(_ name: String) -> String {
         var s = name
         for prefix in ["Amazon ", "AWS "] where s.hasPrefix(prefix) { s.removeFirst(prefix.count) }

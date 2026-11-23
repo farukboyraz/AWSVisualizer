@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** Amazon Elastic Transcoder: shut down by AWS on 13 November 2025 - information page only. */
+/** Amazon Elastic Transcoder: shut down by AWS on 13 November 2025. */
 export const elasticTranscoderAdapter = infoPageAdapter({
   title: "Amazon Elastic Transcoder",
   subtitle: "File-based video transcoding",

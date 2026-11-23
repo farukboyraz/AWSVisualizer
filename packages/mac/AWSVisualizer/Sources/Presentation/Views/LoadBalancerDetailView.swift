@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Mirrors a load balancer's console page: Details (with the deletion
-/// protection attribute and the full attribute list), Listeners and rules,
-/// Target groups with per-target health, and Tags.
+/// Mirrors a load balancer's console page: Details (with the deletion protection attribute and the full attribute list).
 struct LoadBalancerDetailView: View {
     let arn: String
 

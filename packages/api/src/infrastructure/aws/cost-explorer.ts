@@ -4,7 +4,7 @@ import type { CostSummary } from '../../domain/entities/index.js';
 
 function createCostClient(profile: string): CostExplorerClient {
   return new CostExplorerClient({
-    region: 'us-east-1', // Cost Explorer only works in us-east-1
+    region: 'us-east-1',
     credentials: cachedCredentials(profile),
   });
 }
@@ -13,9 +13,9 @@ export type CostView = 'daily' | 'monthly' | 'month';
 
 export interface CostQuery {
   view: CostView;
-  /** monthly: how many months back (the current month included). */
+  /** Monthly: how many months back (the current month included). */
   months?: number;
-  /** month: `YYYY-MM`; defaults to the current month. */
+  /** Month: `YYYY-MM`; defaults to the current month. */
   month?: string;
 }
 
@@ -35,7 +35,6 @@ export function costRange(query: CostQuery, now = new Date()): { start: string; 
   const [y, m] = (query.month ?? `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`).split('-').map(Number);
   const first = utc(y, m - 1);
   const next = utc(y, m);
-  // Current month: up to today. On the 1st there is no finished day yet - show last month.
   if (next > today) {
     if (first.getTime() === today.getTime()) return { start: iso(utc(y, m - 2)), end: iso(first), granularity: 'DAILY' };
     return { start: iso(first), end: iso(today), granularity: 'DAILY' };
@@ -43,11 +42,7 @@ export function costRange(query: CostQuery, now = new Date()): { start: string; 
   return { start: iso(first), end: iso(next), granularity: 'DAILY' };
 }
 
-/**
- * Spend for the dashboard: total, per service and per day / month, from
- * ONE GetCostAndUsage call (grouped by SERVICE; pages followed). Each Cost
- * Explorer request is billed (~$0.01), so the caller caches the answer.
- */
+/** Spend for the dashboard: total, per service and per day / month, from ONE GetCostAndUsage call. */
 export async function getCost(profile: string, query: CostQuery): Promise<CostSummary> {
   const client = createCostClient(profile);
   const { start, end, granularity } = costRange(query);
@@ -96,7 +91,6 @@ export async function getCost(profile: string, query: CostQuery): Promise<CostSu
       .filter((x) => parseFloat(x.amount) > 0)
       .sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount)),
     daily: [...byPeriod].sort(([a], [b]) => a.localeCompare(b)).map(([date, amount]) => ({ date, amount: amount.toFixed(2) })),
-    // Per day / month: the services that cost something, largest first (chart "Details").
     breakdown: Object.fromEntries(
       [...periodServices].map(([date, services]) => [
         date,

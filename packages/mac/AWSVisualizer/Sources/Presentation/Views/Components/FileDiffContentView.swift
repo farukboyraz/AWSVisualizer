@@ -4,13 +4,11 @@ import AppKit
 enum DiffViewMode: String, CaseIterable {
     case unified = "Unified"
     case split = "Split"
-    /// The whole old file left, the whole new file right, changes
-    /// highlighted (not just the changed regions).
+    /// The whole old file left, the whole new file right, changes highlighted (not just the changed regions).
     case file = "File"
 }
 
-/// A / M / D in a small circle, with Added / Modified / Deleted on hover -
-/// used by every changed-files list.
+/// A / M / D in a small circle, with Added / Modified / Deleted on hover.
 struct ChangeTypeBadge: View {
     let changeType: String
 
@@ -31,32 +29,15 @@ struct ChangeTypeBadge: View {
     }
 }
 
-/// Renders one file's diff (hunk headers, +/- counts, Unified/Split toggle)
-/// - shared by CodeCommit's own diff viewer (`CodeCommitDiffPane`, comparing
-/// two commits/branches via the CodeCommit API: commits, history, pull
-/// requests) and the Workspace tab's local diff (comparing a local git
-/// checkout against a branch). Both feed it the exact same
-/// `CodeCommitFileDiff` shape regardless of where the two sides of text
-/// actually came from, so this has no idea which one it's in.
-///
-/// Drawn like the file viewers (`CodeFileViewer`): syntax highlighting in
-/// the Settings code theme, a line-number gutter (old + new numbers in
-/// Unified, one per side in Split) and an NSTextView underneath, so large
-/// diffs scroll smoothly and text is selectable. Split mode has a draggable
-/// middle divider, both sides scroll horizontally on their own and
-/// vertically together, and the host's file list can be hidden for room.
+/// Renders one file's diff (hunk headers, +/- counts, Unified/Split toggle).
 struct FileDiffContentView: View {
     let fileDiff: CodeCommitFileDiff
     @Binding var mode: DiffViewMode
-    /// The host's file list - Split hides it so both columns get the width;
-    /// the sidebar button brings it back.
+    /// The host's file list - Split hides it so both columns get the width.
     var fileListHidden: Binding<Bool>?
-    /// Fetches this file's diff with the whole file as context - enables
-    /// the File mode (hidden when nil).
+    /// Fetches this file's diff with the whole file as context.
     var loadFullFile: (() async throws -> CodeCommitFileDiff)? = nil
-    /// Pull request line comments: lines with a thread get a bubble in the
-    /// gutter; a click on a line number calls `onLineTap` (nil = the diff
-    /// isn't commentable, e.g. a commit or branch compare).
+    /// Pull request line comments: lines with a thread get a bubble in the gutter.
     var commentedLines: Set<DiffLineRef> = []
     var onLineTap: ((DiffLineRef) -> Void)? = nil
 
@@ -181,9 +162,6 @@ struct FileDiffContentView: View {
     @ViewBuilder
     private func splitBody(_ documents: DiffDocuments) -> some View {
         if wordWrap {
-            // Wrapped lines: one row per diff line holding both sides, so
-            // a long line wrapping on one side grows the row on both and
-            // the columns never drift apart.
             WrappedDiffView(left: documents.left, right: documents.right, theme: theme, splitFraction: $splitFraction, commentedLines: commentedLines, onLineTap: onLineTap)
         } else {
             unwrappedSplit(documents)
@@ -207,7 +185,6 @@ struct FileDiffContentView: View {
                                 if hovering { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
                             }
                             .gesture(
-                                // `.global` for the same reason as `ResizableSplitView`.
                                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                                     .onChanged { value in
                                         let base = dragStartFraction ?? splitFraction
@@ -239,8 +216,7 @@ enum DiffLineKind: Sendable {
     }
 }
 
-/// Which version of the file a diff line is in - AWS's
-/// `relativeFileVersion` for a pull request line comment.
+/// Which version of the file a diff line is in.
 enum DiffSide: String, Sendable {
     case before = "BEFORE"
     case after = "AFTER"
@@ -258,8 +234,7 @@ struct DiffDocument: @unchecked Sendable {
     let text: NSAttributedString
     let gutter: [String]
     let kinds: [DiffLineKind]
-    /// The file line each row shows (nil for hunk headers and filler):
-    /// a deleted line is in the old version, everything else in the new.
+    /// The file line each row shows (nil for hunk headers and filler): a deleted line is in the old version.
     let refs: [DiffLineRef?]
     /// The same lines one by one, for SwiftUI `Text` (word-wrap mode).
     let lines: [AttributedString]
@@ -293,9 +268,6 @@ enum DiffDocumentBuilder {
             unified.append(header)
             left.append(header)
             right.append(header)
-            // Each run of deletions is paired index-wise with the run of
-            // additions right after it (a replaced line sits side by side);
-            // the shorter side gets filler rows so both columns line up.
             var dels: [Row] = [], adds: [Row] = []
             func flush() {
                 for i in 0..<max(dels.count, adds.count) {
@@ -380,8 +352,7 @@ enum DiffDocumentBuilder {
         )
     }
 
-    /// One highlighted line as a SwiftUI `AttributedString` (colors kept as
-    /// dynamic NSColors so adaptive themes follow light/dark mode).
+    /// One highlighted line as a SwiftUI `AttributedString`.
     private static func swiftUILine(_ ns: NSAttributedString) -> AttributedString {
         guard ns.length > 0 else { return AttributedString(" ", attributes: AttributeContainer().font(.system(size: 12, design: .monospaced))) }
         var result = AttributedString()
@@ -398,13 +369,10 @@ enum DiffDocumentBuilder {
 
 // MARK: - Word-wrap view
 
-/// Diff with long lines wrapped. Each row holds a line of *both* sides
-/// (Split / File) - when either side wraps onto more lines the whole row
-/// grows, so left and right stay aligned line for line. Lazily built rows,
-/// selectable text, a draggable middle divider.
+/// Diff with long lines wrapped.
 struct WrappedDiffView: View {
     let left: DiffDocument
-    /// nil = Unified (one column).
+    /// Nil = Unified (one column).
     let right: DiffDocument?
     let theme: CodeTheme
     @Binding var splitFraction: CGFloat
@@ -492,8 +460,7 @@ struct WrappedDiffView: View {
 
 // MARK: - Text view
 
-/// Keeps the two Split columns at the same vertical position while each
-/// keeps its own horizontal scroll.
+/// Keeps the two Split columns at the same vertical position while each keeps its own horizontal scroll.
 @MainActor
 final class DiffScrollSync: NSObject {
     private final class WeakScroll { weak var view: NSScrollView?; init(_ v: NSScrollView) { view = v } }
@@ -616,8 +583,7 @@ struct DiffTextView: NSViewRepresentable {
     }
 }
 
-/// Keeps the text view at least as wide/tall as the visible area, so line
-/// backgrounds reach the right edge even when every line is short.
+/// Keeps the text view at least as wide/tall as the visible area.
 private final class DiffScrollView: NSScrollView {
     override func tile() {
         super.tile()
@@ -632,8 +598,7 @@ private final class DiffScrollView: NSScrollView {
     }
 }
 
-/// Paints each line's add/del/hunk background across the full width
-/// (`.backgroundColor` would only cover the glyphs).
+/// Paints each line's add/del/hunk background across the full width (`.backgroundColor` would only cover the glyphs).
 private final class DiffLayoutManager: NSLayoutManager {
     override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
         if let storage = textStorage {
@@ -649,9 +614,7 @@ private final class DiffLayoutManager: NSLayoutManager {
     }
 }
 
-/// Gutter with the diff's own labels (old/new line numbers, +/-) per
-/// logical line, tinted like the line it belongs to. Same visible-lines
-/// drawing as the file viewer's `LineNumberRulerView`.
+/// Gutter with the diff's own labels (old/new line numbers, +/-) per logical line, tinted like the line it belongs to.
 private final class DiffGutterRulerView: NSRulerView {
     private weak var textView: NSTextView?
     private var lineStarts: [Int] = [0]
@@ -754,8 +717,7 @@ private final class DiffGutterRulerView: NSRulerView {
         onLineTap(ref)
     }
 
-    /// The logical line under a point in the ruler, if it is a real file
-    /// line (not a hunk header or filler). Inverse of the drawing below.
+    /// The logical line under a point in the ruler, if it is a real file line (not a hunk header or filler).
     private func commentableLine(at point: NSPoint) -> Int? {
         guard let textView, let layoutManager = textView.layoutManager, let container = textView.textContainer,
               (textView.string as NSString).length > 0 else { return nil }

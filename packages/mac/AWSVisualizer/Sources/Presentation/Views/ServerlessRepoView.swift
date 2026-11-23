@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Serverless Application Repository - the applications this account
-/// published ("My applications" in the console), read-only.
+/// Serverless Application Repository.
 struct ServerlessRepoView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""
@@ -69,8 +68,7 @@ struct ServerlessRepoView: View {
     }
 }
 
-/// An application's page: Details, Parameters (of the latest version),
-/// Versions, Sharing (application policy).
+/// An application's page: Details, Parameters (of the latest version), Versions, Sharing (application policy).
 struct SarApplicationDetailView: View {
     let applicationId: String
 

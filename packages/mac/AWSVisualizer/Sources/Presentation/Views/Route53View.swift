@@ -21,7 +21,6 @@ struct Route53View: View {
                     EmptyStateView(message: "Select a hosted zone")
                 }
             }
-            // Route53 is global - only the profile matters.
             .task(id: appState.currentProfile) {
                 await loadData()
             }

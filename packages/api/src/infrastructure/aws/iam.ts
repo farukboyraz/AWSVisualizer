@@ -98,7 +98,6 @@ async function userPage(c: IAMClient, id: string, name: string): Promise<Resourc
       keys: pageAll((Marker) => c.send(new ListAccessKeysCommand({ UserName: name, Marker })), (r) => r.AccessKeyMetadata, marker),
       mfa: pageAll((Marker) => c.send(new ListMFADevicesCommand({ UserName: name, Marker })), (r) => r.MFADevices, marker),
       tags: pageAll((Marker) => c.send(new ListUserTagsCommand({ UserName: name, Marker })), (r) => r.Tags, marker),
-      // NoSuchEntity just means the user has no console password.
       login: c.send(new GetLoginProfileCommand({ UserName: name })).catch((err) => (err?.name === 'NoSuchEntityException' ? undefined : Promise.reject(err))),
     },
     errors,
@@ -204,7 +203,6 @@ async function groupPage(c: IAMClient, id: string, name: string): Promise<Resour
     tab('Permissions', { tables: [policyTable(parts.attached, parts.inline)] }),
   ];
   if (inline) tabs.push(tab('Inline policies', { json: inline }));
-  // IAM groups can't be tagged, so no `tags` (and no Tags tab).
   return { id, title: name, subtitle: 'IAM user group', arn: g.Arn, tabs, actions: [], errors };
 }
 
@@ -294,6 +292,5 @@ export const iamAdapter: PageServiceAdapter = {
     else if (kind === 'policy') await c.send(new UntagPolicyCommand({ PolicyArn: rest, TagKeys }));
     else throw httpError('IAM groups cannot be tagged', 400);
   },
-  // Dashboard: users and roles, like the console's IAM dashboard.
   countable: (row) => row.id.startsWith('user:') || row.id.startsWith('role:'),
 };

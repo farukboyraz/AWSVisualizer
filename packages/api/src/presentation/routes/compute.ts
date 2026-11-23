@@ -50,8 +50,6 @@ function isNonNegativeInt(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0;
 }
 
-// ---- EC2 Auto Scaling ----
-
 router.get('/autoscaling/groups', async (req, res) => {
   const { profile, region } = profileRegion(req);
   await respond(res, () => listAutoScalingGroups(profile, region));
@@ -255,8 +253,6 @@ router.post('/lightsail/tags/remove', async (req, res) => {
   await respond(res, () => removeLightsailTag(profile, region, resourceName, key));
 });
 
-// ---- Serverless Application Repository ----
-
 router.get('/serverlessrepo/applications', async (req, res) => {
   const { profile, region } = profileRegion(req);
   await respond(res, () => listSarApplications(profile, region));
@@ -282,8 +278,6 @@ router.get('/outposts/outpost', async (req, res) => {
   if (rejectMissing(res, { id })) return;
   await respond(res, () => getOutpostDetail(profile, region, id));
 });
-
-// ---- Wavelength / Local Zones ----
 
 function zoneType(raw: unknown): EdgeZoneType | undefined {
   return raw === 'wavelength-zone' || raw === 'local-zone' ? raw : undefined;

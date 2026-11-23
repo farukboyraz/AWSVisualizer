@@ -74,7 +74,6 @@ async function trailPage(profile: string, region: string, id: string, arn: strin
   const t = (await trails(c)).find((x) => x.TrailARN === arn);
   if (!t) throw httpError(`Trail not found: ${arn}`, 404);
   const errors: string[] = [];
-  // Status / selectors / tags are only answered by the trail's home region.
   const home = t.HomeRegion && t.HomeRegion !== region ? client(profile, t.HomeRegion) : c;
   const parts = await settle(
     {

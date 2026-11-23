@@ -1,8 +1,6 @@
 import Foundation
 
-/// System-wide installs that every terminal and app can use: the official
-/// nodejs.org .pkg (/usr/local) and nvm (~/.nvm, loaded from the shell
-/// profile). The app-only install lives in RuntimeManager.installNode.
+/// System-wide installs that every terminal and app can use: the official nodejs.org .pkg (/usr/local) and nvm.
 extension RuntimeManager {
     /// One nodejs.org release (Settings' version list).
     struct NodeReleaseInfo: Identifiable, Hashable {
@@ -50,9 +48,7 @@ extension RuntimeManager {
         """
     }
 
-    /// Downloads and verifies the official installer, then opens it in the
-    /// macOS Installer (the user approves it with their password there) and
-    /// waits for it to close. Node lands in /usr/local/bin for every app.
+    /// Downloads and verifies the official installer, then opens it in the macOS Installer.
     func installSystemNode(_ release: NodeRelease, log: TaskLog) async throws -> NodeRuntime {
         let fm = FileManager.default
         let pkg = "node-\(release.version).pkg"
@@ -81,7 +77,6 @@ extension RuntimeManager {
             }
             log.setProgress(total > 0 ? Double(received) / Double(total) : nil, detail: nil)
         }
-        // The Installer wants a .pkg extension.
         let file = fm.temporaryDirectory.appendingPathComponent(pkg)
         try? fm.removeItem(at: file)
         try fm.moveItem(at: downloaded, to: file)
@@ -128,7 +123,6 @@ extension RuntimeManager {
         env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
         env["NVM_DIR"] = nvmDirectory.path
         env["npm_config_update_notifier"] = "false"
-        // nvm prints colors when it thinks it's a terminal.
         env["NO_COLOR"] = "1"
         env.removeValue(forKey: "NODE_PATH")
         return env
@@ -171,9 +165,7 @@ extension RuntimeManager {
         """
     }
 
-    /// The official nvm install script (latest release). It clones nvm into
-    /// ~/.nvm and adds the loader lines to the shell profile (~/.zshrc …), so
-    /// every new terminal has nvm. Installing again updates nvm.
+    /// The official nvm install script (latest release).
     func installNvm(log: TaskLog) async throws -> String {
         log.begin("nvm-release", "Find the latest nvm release")
         log.append("$ curl https://api.github.com/repos/nvm-sh/nvm/releases/latest\n")
@@ -190,7 +182,6 @@ extension RuntimeManager {
         try data.write(to: script)
         defer { try? FileManager.default.removeItem(at: script) }
         var env = Self.nvmEnvironment()
-        // The script picks the profile from SHELL; a GUI app may not have it.
         if env["SHELL"]?.isEmpty ?? true { env["SHELL"] = "/bin/zsh" }
         env.removeValue(forKey: "NVM_DIR")
         let code = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/bash"), [script.path], environment: env) { log.append($0) }
@@ -199,7 +190,7 @@ extension RuntimeManager {
         return tag
     }
 
-    /// `nvm install <version>`, optionally `nvm alias default <version>`; returns the runtime.
+    /// `nvm install <version>`, optionally `nvm alias default <version>`.
     func installNodeWithNvm(_ version: String, setDefault: Bool, log: TaskLog) async throws -> NodeRuntime {
         log.begin("nvm-node-\(version)", "nvm install \(version)")
         try await runNvm("install \(version)", log: log)

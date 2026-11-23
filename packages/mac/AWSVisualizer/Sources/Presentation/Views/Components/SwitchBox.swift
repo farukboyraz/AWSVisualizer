@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// A compact capsule toggle, like the native `Toggle` but with the track's
-/// on/off colors exposed as parameters - Settings has several boolean
-/// switches that read better with distinct on/off colors (e.g. a feature
-/// that's normally red-when-off/green-when-on) than the system's single
-/// accent-color track.
+/// A compact capsule toggle, like the native `Toggle` but with the track's on/off colors exposed as parameters.
 struct SwitchBox: View {
     @Binding var isOn: Bool
     var onColor: Color = .accentColor
@@ -35,8 +31,7 @@ struct SwitchBox: View {
     }
 }
 
-/// `SwitchBox` plus a leading label - the common case in Settings-style
-/// rows (label on the left, switch on the right).
+/// `SwitchBox` plus a leading label.
 struct LabeledSwitchBox: View {
     let title: String
     @Binding var isOn: Bool
@@ -52,10 +47,7 @@ struct LabeledSwitchBox: View {
     }
 }
 
-/// Multi-position version of `SwitchBox` - a capsule track with a sliding
-/// knob behind the selected option's label, for settings with more than
-/// two states (e.g. DynamoDB's three item views). Clicking a label moves
-/// the knob there.
+/// Multi-position version of `SwitchBox`.
 struct MultiSwitchBox<Option: Hashable>: View {
     @Binding var selection: Option
     let options: [(value: Option, label: String)]

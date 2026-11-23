@@ -33,7 +33,7 @@ const CERT_LIMIT = 200;
 export const iot = (p: string, r: string) => new IoTClient(clientConfig(p, r));
 export const iotTags = (c: IoTClient, arn?: string) => (arn ? pageAll((nextToken) => c.send(new ListTagsForResourceCommand({ resourceArn: arn, nextToken })), (r) => r.tags, (r) => r.nextToken) : Promise.resolve([]));
 
-/** One line per rule action: its type and target. Credentials (HTTP headers, Salesforce token…) are left out. */
+/** One line per rule action: its type and target. */
 function actionText(a: Action): [string, string] {
   const entry = Object.entries(a).find(([, v]) => v);
   if (!entry) return ['-', '-'];
@@ -202,7 +202,6 @@ export const iotCoreAdapter: PageServiceAdapter = {
       };
     }
     if (kind === 'cert') {
-      // Metadata only - the certificate PEM is not fetched.
       const d = (await c.send(new DescribeCertificateCommand({ certificateId: name }))).certificateDescription;
       return {
         id,

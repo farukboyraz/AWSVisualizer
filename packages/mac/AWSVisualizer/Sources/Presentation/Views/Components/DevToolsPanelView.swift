@@ -2,16 +2,11 @@ import SwiftUI
 import SwiftTerm
 import AppKit
 
-/// AppKit bridge for SwiftTerm's `LocalProcessTerminalView` - a real
-/// PTY-backed terminal (proper VT100/xterm parsing, colors, cursor control,
-/// interactive programs like vim/less/sudo all work), not a plain
-/// "run a command, show the text output" panel. `AWSVisualizer.entitlements`
-/// already has the App Sandbox off, which this needs - a sandboxed process
-/// would barely be able to touch the filesystem.
+/// AppKit bridge for SwiftTerm's `LocalProcessTerminalView`.
 struct PTYTerminalView: NSViewRepresentable {
     let executablePath: String
     let arguments: [String]
-    /// nil = SwiftTerm's defaults.
+    /// Nil = SwiftTerm's defaults.
     var environment: [String]? = nil
     let currentDirectory: String
     var onProcessTerminated: (Int32?) -> Void
@@ -28,8 +23,6 @@ struct PTYTerminalView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: LocalProcessTerminalView, context: Context) {
-        // The terminal owns its own state after setup; nothing to push down
-        // from SwiftUI on re-render.
     }
 
     final class Coordinator: NSObject, LocalProcessTerminalViewDelegate {
@@ -48,10 +41,7 @@ struct PTYTerminalView: NSViewRepresentable {
     }
 }
 
-/// Lays out its children left-to-right, wrapping to a new row whenever the
-/// next child would overflow the available width - the tab strip's chips
-/// need to wrap onto a second row instead of scrolling once there are more
-/// of them than fit on one line.
+/// Lays out its children left-to-right, wrapping to a new row whenever the next child would overflow the available width.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 4
     var rowSpacing: CGFloat = 4
@@ -103,8 +93,7 @@ private struct DevToolsTabItem: Identifiable {
     var ptySessionID = UUID()
     var ended = false
     var exitCode: Int32?
-    /// How the session was started - fixed once it runs, so a later
-    /// install check never swaps a live terminal for a placeholder.
+    /// How the session was started.
     var launch: DevToolsLaunch?
 }
 
@@ -113,14 +102,7 @@ private struct DevToolsLaunch {
     let environment: [String]
 }
 
-/// The collapsible right-edge panel. Every enabled tool (Settings ›
-/// Developer: Terminal, AI CLIs like Kiro / Claude Code / Gemini / Codex,
-/// utilities, custom commands) can be opened as tabs via "+"; tabs can be
-/// renamed and closed. The collapsed strip has one icon per tool.
-///
-/// Every open tab's PTY stays in the view tree (only opacity/hit-testing
-/// follows the active tab), so switching tabs or collapsing never kills a
-/// running session.
+/// The collapsible right-edge panel.
 struct DevToolsPanelView: View {
     @Binding var isCollapsed: Bool
     let collapsedWidth: CGFloat
@@ -180,8 +162,6 @@ struct DevToolsPanelView: View {
         .frame(width: isCollapsed ? collapsedWidth : expandedWidth, alignment: .leading)
         .clipped()
         .background(Theme.sidebarPanelBackground(colorScheme))
-        // Enabling a tool in Settings changes `tools`; coming back to the
-        // app may mean something was just installed - check again both times.
         .task(id: tools.map(\.id)) {
             syncTabs()
             await checkInstalled()
@@ -234,8 +214,7 @@ struct DevToolsPanelView: View {
         }
     }
 
-    /// Settings changed the tool list: close tabs of tools that were turned
-    /// off, keep every other session running.
+    /// Settings changed the tool list: close tabs of tools that were turned off, keep every other session running.
     private func syncTabs() {
         let ids = Set(tools.map(\.id))
         tabs.removeAll { !ids.contains($0.tool.id) }
@@ -243,7 +222,7 @@ struct DevToolsPanelView: View {
             self.activeTabID = tabs.last?.id
         }
         if tabs.isEmpty, let first = tools.first { open(first) }
-        fillLaunches() // the plain terminal needs no install check
+        fillLaunches()
     }
 
     private var header: some View {

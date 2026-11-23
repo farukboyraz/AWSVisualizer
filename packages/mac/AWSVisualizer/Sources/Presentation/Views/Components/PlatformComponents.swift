@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Client-side check matching the backend's `normalizeStartUrl`: an access
-/// portal URL ending in /start, /start/ or /start/# (scheme optional).
+/// Client-side check matching the backend's `normalizeStartUrl`: an access portal URL ending in /start.
 enum StartUrlValidator {
     static func normalize(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -18,8 +17,7 @@ enum StartUrlValidator {
     }
 }
 
-/// Access-portal URL + IAM Identity Center region (+ optional display
-/// name), used by first-run setup and "Add platform".
+/// Access-portal URL + IAM Identity Center region (+ optional display name), used by first-run setup and "Add platform".
 struct PlatformSetupForm: View {
     var knownSessions: [KnownSsoSession] = []
     var submitTitle: String = "Continue"
@@ -170,9 +168,7 @@ struct PlatformRow: View {
     }
 }
 
-/// Platforms list with per-platform login and "Add platform" - shown in
-/// Settings and the profile popover so another portal can be added or
-/// signed into after the app is already open.
+/// Platforms list with per-platform login and "Add platform".
 struct PlatformsSection: View {
     var compact = false
 
@@ -262,8 +258,7 @@ struct PlatformsSection: View {
         }
     }
 
-    /// `aws sso login --sso-session <id>`: the token lands in
-    /// ~/.aws/sso/cache, so terminal `aws --profile ...` calls work too.
+    /// `aws sso login --sso-session <id>`: the token lands in ~/.aws/sso/cache, so terminal `aws --profile ...` calls work too.
     private func login(_ platform: SsoPlatformStatus) async {
         loggingInId = platform.id
         error = nil
@@ -299,9 +294,7 @@ struct PlatformsSection: View {
     }
 }
 
-/// Personal AWS accounts - signed in directly (root or IAM user) instead of
-/// through an access portal. Settings › Platforms & Accounts and first-run
-/// setup.
+/// Personal AWS accounts - signed in directly (root or IAM user) instead of through an access portal.
 struct PersonalAccountsSection: View {
     var onSignedIn: (() async -> Void)?
 
@@ -399,8 +392,7 @@ struct PersonalAccountsSection: View {
     }
 }
 
-/// "Add personal account": browser sign-in (`aws login`, recommended - no
-/// long-term keys, credentials refresh every 15 minutes) or IAM access keys.
+/// "Add personal account": browser sign-in.
 struct PersonalAccountSheet: View {
     let awsLoginSupported: Bool
     let cliVersion: String?

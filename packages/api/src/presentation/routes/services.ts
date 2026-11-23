@@ -11,7 +11,6 @@ import { SERVICE_PACKAGES } from '../../domain/service-packages.js';
 const router = Router();
 
 // GET /api/services/catalog
-// Implemented entries carry whether their SDK packages are installed and whether the last install failed.
 router.get('/services/catalog', (_req, res) => {
   const failures = clearResolvedFailures();
   res.json({
@@ -59,8 +58,6 @@ router.get('/services/counts', async (req, res) => {
     const servicesParam = (req.query.services as string) || '';
     let serviceIds = servicesParam.split(',').map((s) => s.trim()).filter(Boolean);
 
-    // The dashboard asks with source=dashboard: services it excludes, or all
-    // of them when every count widget is off, are never listed on AWS.
     if (req.query.source === 'dashboard') {
       const prefs = loadConfig().dashboard;
       const excluded = new Set(prefs.excludedServices);
@@ -69,7 +66,6 @@ router.get('/services/counts', async (req, res) => {
 
     const counts = await getServiceCounts(profile, region, serviceIds);
     if (req.query.source === 'dashboard' && serviceIds.length) {
-      // Keep the counts of services not asked this time (merged per service).
       const key = countsKey(profile, region);
       const previous = (getDashboardCache([key])[key]?.data as Record<string, number | null>) || {};
       saveDashboardCache(key, { ...previous, ...counts });

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Wavelength Zones and Local Zones are EC2 zones that have to be opted in
-/// per zone group (EC2 console › Settings › Zones). One screen serves
-/// both: zone groups on the left (opted in first), group page on the right.
+/// Wavelength Zones and Local Zones are EC2 zones that have to be opted in per zone group (EC2 console › Settings › Zones).
 struct EdgeZonesView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

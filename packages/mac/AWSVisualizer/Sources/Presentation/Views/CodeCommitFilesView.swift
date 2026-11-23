@@ -6,9 +6,7 @@ private struct RepoPathSegment {
     let depth: Int
 }
 
-/// A folder to show the history popup for - `Identifiable` so it can drive
-/// `.sheet(item:)` directly, letting each right-clicked folder (not just
-/// whichever one happens to be "current") open its own history.
+/// A folder to show the history popup for.
 private struct FolderHistoryTarget: Identifiable {
     let path: String
     let displayName: String
@@ -38,6 +36,10 @@ private struct RepoSearchHit: Identifiable {
 struct CodeCommitFilesView: View {
     let repositoryName: String
     let defaultBranch: String
+    /// A search result to show (its file or folder, on its branch).
+    var openRequest: CodeCommitOpenRequest? = nil
+    /// Bumped by the repository header's Refresh.
+    var refreshToken = 0
 
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -51,7 +53,7 @@ struct CodeCommitFilesView: View {
     @State private var showQuickSwitcher = false
     @State private var pinnedFiles: [CodeCommitFolderEntry] = []
 
-    // Repository-wide search (files + folders) shown in the left panel.
+    /// Repository-wide search (files + folders) shown in the left panel.
     @State private var searchQuery = ""
     @State private var searchResults: [RepoSearchHit] = []
     @State private var searchCursor: String?
@@ -91,10 +93,14 @@ struct CodeCommitFilesView: View {
                     showHistory: $showFileHistory,
                     onFileChanged: { navigate(to: currentPath) }
                 )
+                .id(refreshToken)
             }
         }
-        .task(id: defaultBranch) {
-            navigate(to: "/")
+        .task(id: "\(defaultBranch)|\(openRequest?.id.uuidString ?? "")") {
+            showRequestedOrRoot()
+        }
+        .onChange(of: refreshToken) {
+            navigate(to: currentPath, keepSelection: true)
         }
         .sheet(item: $folderHistoryTarget) { target in
             CodeCommitPathHistoryView(
@@ -117,15 +123,7 @@ struct CodeCommitFilesView: View {
         }
     }
 
-    /// Spans the full width, above both panels - not just the file list -
-    /// so it doubles as "where am I" for whatever file is open on the
-    /// right, not only for folder browsing on the left. When a file is
-    /// selected its name is appended as a final, non-navigable segment
-    /// (small, bold) so the extension is always legible regardless of how
-    /// deep the folder path above it is; every folder segment before it is
-    /// still a live jump to that folder, skipping however many levels sit
-    /// in between in one click. Scrolls horizontally rather than crowding
-    /// out the action icons on the right when the path runs long.
+    /// Spans the full width, above both panels.
     private var breadcrumbBar: some View {
         HStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -166,9 +164,7 @@ struct CodeCommitFilesView: View {
         .padding(8)
     }
 
-    /// Files the user explicitly pinned (right-click a file, or the pin
-    /// button in the preview toolbar) - not an auto-tracked "recently
-    /// viewed" list, so it only ever contains what was deliberately kept.
+    /// Files the user explicitly pinned (right-click a file, or the pin button in the preview toolbar).
     private var pinnedFilesBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -246,9 +242,7 @@ struct CodeCommitFilesView: View {
 
     // MARK: - Repository search
 
-    /// Searches every file and folder in the repository (Enter). CodeCommit
-    /// has no search API, so the server walks the folder tree a page at a
-    /// time; more results load as the list is scrolled.
+    /// Searches every file and folder in the repository (Enter).
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -338,16 +332,13 @@ struct CodeCommitFilesView: View {
         }
     }
 
-    /// Leaves the search and shows the item where it lives: a file opens
-    /// with its folder listed beside it; a folder shows its parent with
-    /// the folder in it (or, `into: true`, the folder's own contents).
+    /// Leaves the search and shows the item where it lives: a file opens with its folder listed beside it.
     private func goToLocation(_ hit: RepoSearchHit, into: Bool) {
         searchTask?.cancel()
         searchActive = false
         if hit.isFolder {
             navigate(to: into ? hit.slashPath : parentFolder(of: hit.slashPath))
         } else {
-            // `open` lists the file's folder (if it isn't already) and selects it.
             open(hit.entry)
         }
     }
@@ -434,15 +425,7 @@ struct CodeCommitFilesView: View {
         }
     }
 
-    /// Opens a file, navigating the folder browser to wherever it actually
-    /// lives if it isn't already showing that folder - so jumping to a file
-    /// from the quick switcher or the pin bar always leaves you able to see
-    /// its neighbors, not just its preview. `showingHistory` is explicit on
-    /// every call site (default false) rather than something the preview
-    /// pane resets on its own, since resetting it automatically whenever
-    /// the selected file changes would stomp on the "open this file already
-    /// showing its history" case (double-click, "View History") the moment
-    /// after it's set.
+    /// Opens a file, navigating the folder browser to wherever it actually lives if it isn't already showing that folder.
     private func open(_ entry: CodeCommitFolderEntry, showingHistory: Bool = false) {
         guard !entry.isFolder else {
             navigate(to: entry.path)
@@ -453,6 +436,21 @@ struct CodeCommitFilesView: View {
         let parent = parentFolder(of: entry.path)
         if parent != currentPath {
             navigate(to: parent, keepSelection: true)
+        }
+    }
+
+    /// The search result's file / folder when it belongs to this branch, else the root.
+    private func showRequestedOrRoot() {
+        guard let request = openRequest, let path = request.path, request.branch == nil || request.branch == defaultBranch else {
+            navigate(to: "/")
+            return
+        }
+        if request.isFolder {
+            navigate(to: path.hasPrefix("/") ? path : "/" + path)
+        } else {
+            selectedFile = nil
+            currentPath = ""
+            open(CodeCommitFolderEntry(name: path.split(separator: "/").last.map(String.init) ?? path, path: path, isFolder: false))
         }
     }
 
@@ -494,15 +492,7 @@ struct CodeCommitFilesView: View {
     }
 }
 
-/// Cmd+P-style jump to any file in the repository. CodeCommit has no
-/// recursive listing or search API, so a match means walking the folder
-/// tree by hand (`GetFolder`, breadth-first) - doing that for the *whole*
-/// repo on every keystroke is what was timing out large repos. Instead:
-/// search only runs when explicitly submitted (Enter or the search
-/// button), the server stops as soon as it has a page of matches instead
-/// of walking everything, and scrolling near the bottom of the results
-/// quietly fetches the next page (10 at a time) instead of a "Load More"
-/// button. Matching is case-insensitive on both ends.
+/// Cmd+P-style jump to any file in the repository.
 private struct CodeCommitQuickFileSwitcher: View {
     let repositoryName: String
     let commitSpecifier: String

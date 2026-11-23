@@ -69,8 +69,6 @@ export async function getTableDetail(profile: string, region: string, tableName:
   const client = createDdbClient(profile, region);
   const table = (await client.send(new DescribeTableCommand({ TableName: tableName }))).Table;
   if (!table) throw new Error('Table not found');
-  // Secondary lookups are independent - and any one of them can be denied
-  // by IAM without that hiding the rest of the page.
   const [backups, ttl, tags] = await Promise.all([
     client.send(new DescribeContinuousBackupsCommand({ TableName: tableName })).catch(() => undefined),
     client.send(new DescribeTimeToLiveCommand({ TableName: tableName })).catch(() => undefined),
@@ -120,7 +118,7 @@ export async function setPointInTimeRecovery(profile: string, region: string, ta
   return getTableDetail(profile, region, tableName);
 }
 
-/** DynamoDB only allows one TTL change per table per hour; that error comes back as-is. */
+/** DynamoDB only allows one TTL change per table per hour. */
 export async function setTimeToLive(profile: string, region: string, tableName: string, attributeName: string, enabled: boolean): Promise<DdbTableDetail> {
   await createDdbClient(profile, region).send(
     new UpdateTimeToLiveCommand({ TableName: tableName, TimeToLiveSpecification: { AttributeName: attributeName, Enabled: enabled } })
@@ -167,7 +165,7 @@ export async function deleteBackup(profile: string, region: string, backupArn: s
   await createDdbClient(profile, region).send(new DeleteBackupCommand({ BackupArn: backupArn }));
 }
 
-/** Last-24h single-datapoint summary - same approach as the Lambda / RDS Monitor tabs. */
+/** Last-24h single-datapoint summary. */
 export async function getTableMetrics(profile: string, region: string, tableName: string): Promise<DdbMetricsSummary> {
   const cw = new CloudWatchClient({ region, credentials: cachedCredentials(profile) });
   const end = new Date();
@@ -220,11 +218,7 @@ const SORT_OPERATORS: Record<string, (sk: string) => string> = {
   begins_with: (sk) => `begins_with(${sk}, :sk1)`,
 };
 
-/**
- * The console's "Query" (Explore items): partition key equality plus an
- * optional sort-key condition, on the table or one of its indexes - reads
- * only the matching partition instead of scanning the table.
- */
+/** The console's "Query" (Explore items): partition key equality plus an optional sort-key condition. */
 const QUERY_CALL_BUDGET_MS = 3_000;
 
 export async function queryTable(profile: string, region: string, tableName: string, req: DdbQueryRequest): Promise<DdbPageResult> {
@@ -241,12 +235,6 @@ export async function queryTable(profile: string, region: string, tableName: str
     if (req.sortKey.operator === 'between') values[':sk2'] = keyValue(req.sortKey.type, req.sortKey.value2 ?? '', req.sortKey.name);
     condition += ` AND ${build('#sk')}`;
   }
-  // Like `aws dynamodb query`: no per-request Limit, so every call reads a
-  // full 1 MB page of the partition. A small Limit (the console uses 50)
-  // turns one partition into dozens of round trips - and with a filter,
-  // most of those pages come back with few or no matches. Pages are read
-  // back to back until `limit` matches, the time budget, or the end of the
-  // partition; whole pages are consumed, so LastEvaluatedKey is the cursor.
   const conditions = req.conditions ?? [];
   const target = Math.min(Math.max(req.limit || 100, 1), 5_000);
   const deadline = Date.now() + QUERY_CALL_BUDGET_MS;
@@ -269,7 +257,6 @@ export async function queryTable(profile: string, region: string, tableName: str
     for (const raw of res.Items || []) {
       scannedCount++;
       const item = unmarshallPlain(raw);
-      // Same case-insensitive Filter Builder rules as the whole-table search.
       if (matchesAll(conditions, item)) items.push(item);
     }
     startKey = res.LastEvaluatedKey;
@@ -281,16 +268,9 @@ export async function queryTable(profile: string, region: string, tableName: str
   };
 }
 
-/** PartiQL editor. Write statements (INSERT/UPDATE/DELETE) are allowed - the UI asks first. */
+/** PartiQL editor. */
 export async function executePartiQL(profile: string, region: string, statement: string, nextToken?: string, limit = 1_000): Promise<DdbPageResult> {
   if (!statement.trim()) throw badRequest('statement is required');
-  // No `Limit`: on ExecuteStatement it caps items *evaluated*, not
-  // returned, so a WHERE on a non-key attribute (a filtered scan) used to
-  // come back with an empty page + NextToken and look like "no results".
-  // Read 1 MB pages back to back instead until `limit` rows (the app asks
-  // for 100 at a time - Load More / Load All), the time budget, or the
-  // end. Pages are consumed whole, so a call can return more than `limit`;
-  // the app keeps the extra rows and shows them on the next Load More.
   const client = createDdbClient(profile, region);
   const deadline = Date.now() + QUERY_CALL_BUDGET_MS;
   const items: Record<string, any>[] = [];
@@ -316,7 +296,6 @@ export async function createTable(
   await createDdbClient(profile, region).send(
     new CreateTableCommand({
       TableName: input.tableName,
-      // On-demand: no capacity to size up front - same default the console now uses.
       BillingMode: 'PAY_PER_REQUEST',
       AttributeDefinitions: keys.map((k) => ({ AttributeName: k.name, AttributeType: k.type as ScalarAttributeType })),
       KeySchema: [
@@ -328,7 +307,7 @@ export async function createTable(
   return getTableDetail(profile, region, input.tableName);
 }
 
-/** Fails (from AWS) while deletion protection is on - the UI says so. */
+/** Fails (from AWS) while deletion protection is on. */
 export async function deleteTable(profile: string, region: string, tableName: string): Promise<void> {
   await createDdbClient(profile, region).send(new DeleteTableCommand({ TableName: tableName }));
 }

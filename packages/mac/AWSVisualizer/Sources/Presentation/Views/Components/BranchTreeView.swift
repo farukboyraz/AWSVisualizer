@@ -1,32 +1,21 @@
 import SwiftUI
 
-/// A searchable branch list rendered as a folder tree - "features/asd" shows
-/// as a closed "features" folder containing the "asd" branch, same
-/// convention as CodeCommit's diff file trees (`PathTree.swift`), except
-/// branch folders start **collapsed** since the branch name itself is
-/// usually what you're scanning for, not the grouping. Typing in the search
-/// box filters by branch name and force-expands every folder so matches
-/// aren't hidden behind a closed one.
+/// A searchable branch list rendered as a folder tree.
 struct BranchTreeView: View {
     let branches: [CodeCommitBranch]
     let defaultBranch: String
-    /// When set, the branch this list is picking a value *for* - that row
-    /// is highlighted, and tapping a row calls back instead of doing
-    /// nothing (used by `BranchPickerField`; leave both nil for a
-    /// display-only list like the Branches tab).
+    /// When set, the branch this list is picking a value *for*.
     var selectedBranchName: String? = nil
     var onSelect: ((CodeCommitBranch) -> Void)? = nil
-    /// Double-clicking a branch name - used by the Branches tab to jump to
-    /// Commits with that branch preselected. Left nil in picker mode
-    /// (`BranchPickerField`), where double-clicking to navigate away mid-pick
-    /// wouldn't make sense.
+    /// Double-clicking a branch name.
     var onDoubleClick: ((CodeCommitBranch) -> Void)? = nil
-    /// Right-click "Delete Branch" - left nil in picker mode, same reasoning
-    /// as `onDoubleClick`.
+    /// Right-click "Delete Branch".
     var onDelete: ((CodeCommitBranch) -> Void)? = nil
 
     @State private var searchText = ""
     @State private var expandedIDs: Set<String> = []
+    /// The branch under the pointer (highlighted, like the selection but lighter).
+    @State private var hoveredBranch: String?
 
     private var trimmedSearch: String {
         searchText.trimmingCharacters(in: .whitespaces)
@@ -128,9 +117,12 @@ struct BranchTreeView: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 4)
-        .background(branch.name == selectedBranchName ? Color.accentColor.opacity(0.12) : Color.clear)
+        .background(rowBackground(branch))
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle())
+        .onHover { hovering in
+            if hovering { hoveredBranch = branch.name } else if hoveredBranch == branch.name { hoveredBranch = nil }
+        }
         .onTapGesture(count: 2) {
             onDoubleClick?(branch)
         }
@@ -144,6 +136,11 @@ struct BranchTreeView: View {
                 }
             }
         }
+    }
+
+    private func rowBackground(_ branch: CodeCommitBranch) -> Color {
+        if branch.name == selectedBranchName { return Color.accentColor.opacity(hoveredBranch == branch.name ? 0.2 : 0.12) }
+        return hoveredBranch == branch.name ? Color.primary.opacity(0.08) : .clear
     }
 
     private func branchLeafName(_ name: String) -> String {

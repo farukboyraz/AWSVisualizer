@@ -2,11 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// The per-table tabs, mirroring the DynamoDB console's table page:
-/// Items (scan / query, in `DynamoDBView`), Overview (incl. the console's
-/// "Additional settings": deletion protection, PITR, TTL), Indexes,
-/// Monitor, Backups and Tags. PartiQL is a console docked under Items
-/// (`DdbPartiQLConsole`), its results shown in the Items grid.
+/// The per-table tabs, mirroring the DynamoDB console's table page: Items (scan / query, in `DynamoDBView`), Overview.
 enum DynamoTableTab: String, CaseIterable, Identifiable {
     case items = "Items"
     case overview = "Overview"
@@ -31,8 +27,7 @@ enum DynamoTableTab: String, CaseIterable, Identifiable {
 
 // MARK: - Shared: load the table detail once per tab
 
-/// Loads `DdbTableDetail` for the tabs that need it and hands it (plus an
-/// updater for mutations that return a fresh detail) to `content`.
+/// Loads `DdbTableDetail` for the tabs that need it and hands it.
 private struct DdbDetailLoader<Content: View>: View {
     let tableName: String
     @ViewBuilder let content: (DdbTableDetail, @escaping (DdbTableDetail) -> Void) -> Content
@@ -315,7 +310,7 @@ struct DdbMonitorTab: View {
         .task(id: tableName) { await load() }
     }
 
-    /// The console's Monitor graphs (AWS/DynamoDB, per table; latency per operation).
+    /// The console's Monitor graphs.
     private var charts: [MetricChartSpec] {
         let dims = ["TableName": tableName]
         func latency(_ op: String, _ i: Int) -> MetricQuery {
@@ -475,9 +470,7 @@ struct DdbTagsTab: View {
 
 // MARK: - PartiQL editor
 
-/// PartiQL state for one table: the statement being edited plus the rows
-/// of the last run. Owned by `DynamoDBView` so the console (bottom) and
-/// the results (the Items grid area above it) share it.
+/// PartiQL state for one table: the statement being edited plus the rows of the last run.
 @Observable
 @MainActor
 final class PartiQLSession {
@@ -485,14 +478,11 @@ final class PartiQLSession {
     static let pageSize = 100
 
     var statement = ""
-    /// Everything read so far. A call can return more than asked (pages are
-    /// read whole), so `shownItems` only reveals up to `shownLimit`; the
-    /// rest is already here for the next Load More - no re-read.
+    /// Everything read so far.
     private(set) var items: [[String: DdbAttributeValue]] = []
     private(set) var nextToken: String?
     private(set) var shownLimit = PartiQLSession.pageSize
-    /// Empty until something has been run - the Items grid shows PartiQL
-    /// results only while this is set.
+    /// Empty until something has been run.
     private(set) var lastStatement = ""
     private(set) var isRunning = false
     private(set) var isLoadingAll = false
@@ -540,14 +530,7 @@ final class PartiQLSession {
         return ["INSERT", "UPDATE", "DELETE"].contains(first)
     }
 
-    /// Runs the statement and reads the first `pageSize` rows (a SELECT
-    /// with a filter may need several calls for that - each returns after
-    /// ~3 s with whatever it found).
-    ///
-    /// `indexRoute` is the console's `PartiQLIndexAdvisor`: when a SELECT
-    /// names only the table but pins a GSI partition key, the statement is
-    /// rewritten to `FROM "Table"."Index"` before it runs (when that's safe,
-    /// see `Suggestion.isAutomatic`) - a Query instead of a full scan.
+    /// Runs the statement and reads the first `pageSize` rows.
     func run(api: APIService, profile: String, region: String,
              indexRoute: ((String) -> PartiQLIndexAdvisor.Suggestion?)? = nil) async {
         var routedIndex: String?
@@ -567,8 +550,7 @@ final class PartiQLSession {
         }
     }
 
-    /// The next `pageSize` rows under the ones shown - from what's already
-    /// read first, then from DynamoDB where the last call left off.
+    /// The next `pageSize` rows under the ones shown.
     func loadMore(api: APIService, profile: String, region: String) async {
         guard !isRunning, hasMore else { return }
         shownLimit = min(shownLimit, items.count) + Self.pageSize
@@ -616,9 +598,7 @@ final class PartiQLSession {
     }
 }
 
-/// Examples + Run for the PartiQL console. They sit in the Items bottom
-/// bar, on the same row as New Item / PartiQL / Back to Scan, so the
-/// console below is just the editor.
+/// Examples + Run for the PartiQL console.
 struct DdbPartiQLRunControls: View {
     let tableName: String
     var tableKeySchema: [DdbKeySchemaElement] = []
@@ -662,9 +642,7 @@ struct DdbPartiQLRunControls: View {
     }
 }
 
-/// The PartiQL command line docked at the bottom of Items - results go to
-/// the Items grid above it, not to a separate tab. Run / Examples live in
-/// the bottom bar (`DdbPartiQLRunControls`); the title is a small badge.
+/// The PartiQL command line docked at the bottom of Items.
 struct DdbPartiQLConsole: View {
     let tableName: String
     var tableKeySchema: [DdbKeySchemaElement] = []
@@ -715,8 +693,7 @@ struct DdbPartiQLConsole: View {
     }
 }
 
-/// Plain grid for result sets that aren't backed by the table's key schema
-/// (PartiQL projections) - no edit/delete actions, local filtering only.
+/// Plain grid for result sets that aren't backed by the table's key schema (PartiQL projections).
 struct DdbReadOnlyGrid: View {
     let items: [[String: DdbAttributeValue]]
     var onDoubleTapRow: (([String: DdbAttributeValue]) -> Void)?
@@ -747,8 +724,7 @@ struct DdbReadOnlyGrid: View {
 
 // MARK: - CSV export
 
-/// The console's "Download results to CSV": one column per attribute seen
-/// in the results, nested maps/lists written as JSON.
+/// The console's "Download results to CSV": one column per attribute seen in the results.
 enum DynamoCSV {
     static func csv(_ items: [[String: DdbAttributeValue]], keyOrder: [String] = []) -> String {
         let all = Set(items.flatMap { $0.keys })

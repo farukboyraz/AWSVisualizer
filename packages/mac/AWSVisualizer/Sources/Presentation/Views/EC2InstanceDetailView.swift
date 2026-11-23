@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Mirrors an instance's page in the EC2 console: the "Instance state"
-/// actions (Start / Stop / Reboot / Terminate) above the tabs, then the
-/// console's tabs - Details (instance summary + instance settings),
-/// Security, Networking, Storage, Tags. Built from the shared detail
-/// components.
+/// Mirrors an instance's page in the EC2 console: the "Instance state" actions.
 struct EC2InstanceDetailView: View {
     let instanceId: String
     var onTerminated: () -> Void
@@ -137,8 +133,7 @@ struct EC2InstanceDetailView: View {
     }
 }
 
-/// "Instance summary" plus the console's Actions › Instance settings
-/// (change instance type, detailed monitoring, termination protection).
+/// "Instance summary" plus the console's Actions › Instance settings.
 private struct EC2DetailsTab: View {
     let detail: Ec2InstanceDetail
     var onUpdated: (Ec2InstanceDetail) -> Void

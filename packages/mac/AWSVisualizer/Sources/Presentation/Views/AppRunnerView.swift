@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// App Runner services: list on the left, the console's service page on
-/// the right (Overview, Activity, Configuration, Custom domains, Tags).
+/// App Runner services: list on the left, the console's service page on the right.
 struct AppRunnerView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""
@@ -260,7 +259,7 @@ struct AppRunnerServiceDetailView: View {
     }
 }
 
-/// Activity (operations) or Custom domains - both come from one call.
+/// Activity (operations) or Custom domains.
 private struct AppRunnerActivityTab: View {
     enum Mode { case operations, domains }
 

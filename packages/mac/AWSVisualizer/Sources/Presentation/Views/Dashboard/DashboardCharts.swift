@@ -3,14 +3,13 @@ import Charts
 
 // MARK: - Resources by category (donut + legend)
 
-/// The ring and its legend. Pointing at a slice or a legend row highlights
-/// that category and shows its number in the middle; no popups.
+/// The ring and its legend.
 struct DashboardCategoryDonut: View {
     let categories: [DashboardModel.Category]
     let total: Int
     let language: AppLanguage
     /// Diameter; small sections draw the ring alone, large ones a two-column legend.
-    var size: CGFloat = 200
+    var size: CGFloat = 240
     var legendLimit = 11
     var legendColumns = 1
 
@@ -39,21 +38,19 @@ struct DashboardCategoryDonut: View {
                 }
                 .chartLegend(.hidden)
                 .frame(width: size, height: size)
-                // Never morph the slices: an animated data change passes through
-                // slices thinner than their insets / corners (see `sliceShape`).
                 .transaction { $0.animation = nil }
                 .overlay {
                     VStack(spacing: 0) {
                         Text(DashboardFormat.number(hovered?.resources ?? total))
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .font(.system(size: size * 0.135, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .dashboardLoadingBlur()
                         Text(hovered?.name ?? language.dashResources)
-                            .font(.caption)
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
-                            .frame(width: 96)
+                            .frame(width: size * 0.46)
                             .dashboardLoadingBlur()
                     }
                     .allowsHitTesting(false)
@@ -66,23 +63,23 @@ struct DashboardCategoryDonut: View {
                 }
 
                 if legendLimit > 0 {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: legendColumns), alignment: .leading, spacing: 9) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: legendColumns), alignment: .leading, spacing: 10) {
                         ForEach(slices.prefix(legendLimit)) { category in
                             HStack(spacing: 8) {
-                                Circle().fill(category.color).frame(width: 8, height: 8)
+                                Circle().fill(category.color).frame(width: 10, height: 10)
                                 Text(category.name)
-                                    .font(.callout)
+                                    .font(.system(size: 14))
                                     .lineLimit(1)
                                     .dashboardLoadingBlur()
                                 Spacer(minLength: 8)
                                 Text(DashboardFormat.number(category.resources))
-                                    .font(.callout.weight(.semibold))
+                                    .font(.system(size: 14, weight: .semibold))
                                     .monospacedDigit()
                                     .dashboardLoadingBlur()
                                 Text(DashboardFormat.percent(Double(category.resources), of: Double(total)))
-                                    .font(.caption.monospacedDigit())
+                                    .font(.callout.monospacedDigit())
                                     .foregroundStyle(.secondary)
-                                    .frame(width: 38, alignment: .trailing)
+                                    .frame(width: 44, alignment: .trailing)
                                     .dashboardLoadingBlur()
                             }
                             .contentShape(Rectangle())
@@ -97,22 +94,17 @@ struct DashboardCategoryDonut: View {
     }
 
     /// Gap and corner rounding for a slice, only as big as the slice allows.
-    /// Swift Charts traps (NaN sector geometry, `acos` out of range) when a
-    /// slice's arc is narrower than its two gaps plus rounded corners - e.g.
-    /// 1 resource next to hundreds, or a lone slice (a full ring has no edges).
     private func sliceShape(_ category: DashboardModel.Category) -> (inset: CGFloat, corner: CGFloat) {
         let sum = slices.reduce(0) { $0 + $1.resources }
         guard slices.count > 1, sum > 0 else { return (0, 0) }
         let fraction = Double(category.resources) / Double(sum)
-        // Arc length on the inner edge (the narrowest), in points.
         let innerArc = 2 * Double.pi * Double(size) / 2 * 0.94 * 0.64 * fraction
         if innerArc >= 24 { return (1.5, 4) }
         if innerArc >= 10 { return (1, 1.5) }
         return (0, 0)
     }
 
-    /// Which slice the pointer is on: Swift Charts draws sectors clockwise
-    /// from 12 o'clock in data order.
+    /// Which slice the pointer is on: Swift Charts draws sectors clockwise from 12 o'clock in data order.
     private func slice(at point: CGPoint) -> DashboardModel.Category? {
         let center = CGPoint(x: size / 2, y: size / 2)
         let dx = point.x - center.x, dy = point.y - center.y
@@ -134,7 +126,7 @@ struct DashboardCategoryDonut: View {
 
 // MARK: - Largest services (horizontal bars)
 
-/// Hovering a row outlines it; a click opens the service.
+/// Hovering a row outlines it.
 struct DashboardTopServicesChart: View {
     let services: [DashboardModel.Service]
     let language: AppLanguage
@@ -189,8 +181,7 @@ struct DashboardTopServicesChart: View {
 
 // MARK: - Spend by service (ranked bars)
 
-/// Each service in its own color. Hovering a row outlines it; a click
-/// reports the service (nil = the "Other" row).
+/// Each service in its own color.
 struct DashboardSpendByService: View {
     let cost: DashboardModel.Cost
     let language: AppLanguage

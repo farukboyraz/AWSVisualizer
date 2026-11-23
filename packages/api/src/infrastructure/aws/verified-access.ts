@@ -171,7 +171,6 @@ async function providerPage(profile: string, region: string, id: string, tpId: s
   const c = ec2(profile, region);
   const p = (await c.send(new DescribeVerifiedAccessTrustProvidersCommand({ VerifiedAccessTrustProviderIds: [tpId] }))).VerifiedAccessTrustProviders?.[0];
   if (!p) throw httpError(`Trust provider not found: ${tpId}`, 404);
-  // OidcOptions also carries the client secret - only the fields below are read.
   const o = p.OidcOptions;
   return {
     id,

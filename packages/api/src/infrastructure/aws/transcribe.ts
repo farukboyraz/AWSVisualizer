@@ -50,7 +50,6 @@ export const transcribeAdapter: PageServiceAdapter = {
       ]);
     }
     if (kind === 'vocab') {
-      // DownloadUri is a short-lived presigned link - not shown.
       const v = await c.send(new GetVocabularyCommand({ VocabularyName: name }));
       return basicPage(id, name, 'Custom vocabulary', [tab('Details', { sections: [section('Vocabulary', [['State', v.VocabularyState], ['Language', v.LanguageCode], ['Failure', v.FailureReason], ['Modified', v.LastModifiedTime]])] })], { status: v.VocabularyState });
     }

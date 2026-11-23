@@ -12,11 +12,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, httpError, pageAll, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * Lake Formation is account-level settings rather than resources, so the
- * list is four fixed pages: settings, registered locations, permissions
- * and LF-Tags. Read-only.
- */
+/** Lake Formation is account-level settings rather than resources, so the list is four fixed pages: settings. */
 const client = (p: string, r: string) => new LakeFormationClient({ region: r, credentials: cachedCredentials(p) });
 
 const PERMISSION_LIMIT = 500;
@@ -48,7 +44,6 @@ const PAGES: Record<string, { name: string; info: string }> = {
 };
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
-  // One cheap call so a region without access shows an error instead of four empty pages.
   await client(profile, region).send(new GetDataLakeSettingsCommand({}));
   return Object.entries(PAGES).map(([k, p]) => ({ id: `${k}:`, name: p.name, info: p.info }));
 }

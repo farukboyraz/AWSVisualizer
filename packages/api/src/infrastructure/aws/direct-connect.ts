@@ -15,9 +15,6 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-// BGP auth keys, customer router configs and MACsec keys are secrets and
-// are never copied into a page.
-
 const client = (p: string, r: string) => new DirectConnectClient({ region: r, credentials: cachedCredentials(p) });
 
 const tagsOf = async (c: DirectConnectClient, arn?: string) => {
@@ -26,7 +23,7 @@ const tagsOf = async (c: DirectConnectClient, arn?: string) => {
   return (res.resourceTags?.[0]?.tags || []).map((t) => ({ key: t.key || '', value: t.value || '' }));
 };
 
-/** Direct Connect APIs don't return ARNs; they follow a fixed pattern. */
+/** Direct Connect APIs don't return ARNs. */
 const dxArn = (region: string, account: string | undefined, kind: string, id: string) => (account ? `arn:aws:directconnect:${region}:${account}:${kind}/${id}` : undefined);
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {

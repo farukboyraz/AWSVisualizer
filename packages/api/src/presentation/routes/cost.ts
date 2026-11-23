@@ -6,7 +6,7 @@ import { costKey } from './dashboard.js';
 
 const router = Router();
 
-/** Cost Explorer bills every request; the same question within this window is answered from memory. */
+/** Cost Explorer bills every request. */
 const CACHE_MS = 30 * 60_000;
 const cache = new Map<string, { at: number; data: unknown }>();
 
@@ -18,7 +18,6 @@ router.get('/cost', async (req, res) => {
     return;
   }
 
-  // The dashboard's cost widgets are all off: never call Cost Explorer.
   const prefs = loadConfig().dashboard;
   if (!COST_WIDGETS.some((w) => prefs.widgets[w])) {
     res.json({ authorized: true, data: null, disabled: true });
@@ -41,7 +40,6 @@ router.get('/cost', async (req, res) => {
     const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
     const match = /^(\d{4})-(\d{2})$/.exec(month);
     const asked = match ? Number(match[1]) * 12 + Number(match[2]) - 1 : NaN;
-    // Cost Explorer keeps 13 months plus the current one.
     if (!match || Number(match[2]) < 1 || Number(match[2]) > 12 || asked > current || current - asked > 13) {
       res.status(400).json({ error: 'month must be YYYY-MM within the last 13 months' });
       return;
@@ -59,7 +57,6 @@ router.get('/cost', async (req, res) => {
   await withAuthGuard(res, async () => {
     const data = await getCost(profile, query);
     cache.set(key, { at: Date.now(), data });
-    // Saved for the next time the dashboard opens (no new Cost Explorer call).
     saveDashboardCache(costKey(profile, query.view, months, month ?? currentMonth()), data);
     return data;
   });

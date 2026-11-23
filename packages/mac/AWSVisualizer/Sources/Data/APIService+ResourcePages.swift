@@ -1,7 +1,6 @@
 import Foundation
 
 /// The shared ResourcePage routes (packages/api/src/presentation/routes/resource-pages.ts).
-/// `service` is the catalog id (`elasticache`, `rds-proxy`, ...).
 extension APIService {
     private func pagePath(_ service: String, _ suffix: String) -> String {
         "/api/pages/\(service.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? service)/\(suffix)"

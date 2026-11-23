@@ -8,7 +8,7 @@ extension AppLanguage {
     var aboutPageSubtitle: String { a("Version, privacy, what the app does and doesn't do, and where things are.", "Sürüm, gizlilik, uygulamanın yaptıkları ve yapmadıkları, nerede ne olduğu.") }
     var aboutTagline: String { a("A native macOS app to see and manage your AWS accounts - running entirely on your Mac.", "AWS hesaplarını görmek ve yönetmek için native bir macOS uygulaması - tamamen senin Mac'inde çalışır.") }
 
-    // Privacy
+    // MARK: - Privacy
     var aboutPrivacyTitle: String { a("Local only - nothing is shared", "Yalnızca yerel - hiçbir şey paylaşılmaz") }
     var aboutPrivacyPoints: [String] {
         [
@@ -20,7 +20,7 @@ extension AppLanguage {
         ]
     }
 
-    // Features
+    // MARK: - Features
     var aboutHasTitle: String { a("What's in it", "Neler var") }
     var aboutOpen: String { a("Open", "Aç") }
     struct AboutFeature { let icon: String; let title: String; let detail: String; let page: SettingsPage? }
@@ -37,7 +37,7 @@ extension AppLanguage {
         ]
     }
 
-    // Not (yet) in it
+    // MARK: - Not (yet) in it
     var aboutHasNotTitle: String { a("Not in it (yet)", "Henüz olmayanlar") }
     var aboutHasNot: [String] {
         [
@@ -50,7 +50,7 @@ extension AppLanguage {
         ]
     }
 
-    // Places
+    // MARK: - Places
     var aboutPlacesTitle: String { a("Where things are", "Nerede ne var") }
     var aboutSettingsFile: String { a("Settings file", "Ayar dosyası") }
     var aboutPackagesFolder: String { a("Service packages", "Servis paketleri") }

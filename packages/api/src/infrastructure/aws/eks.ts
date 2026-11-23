@@ -212,7 +212,7 @@ export async function getEksAddons(profile: string, region: string, clusterName:
   return addons.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Access entries (API / API_AND_CONFIG_MAP auth modes); CONFIG_MAP-only clusters reject the call. */
+/** Access entries (API / API_AND_CONFIG_MAP auth modes). */
 export async function getEksAccessEntries(profile: string, region: string, clusterName: string): Promise<EksAccessEntry[]> {
   const client = createEksClient(profile, region);
   const arns = await listNames(async (nextToken) => {

@@ -1,7 +1,5 @@
 import type { ResourceTag } from './index.js';
 
-// ---- EC2 Auto Scaling ----
-
 export interface AsgLaunchSource {
   /** "Launch template" / "Launch configuration" / "Mixed instances". */
   kind: string;
@@ -301,8 +299,6 @@ export interface LightsailContainerService {
   tags: ResourceTag[];
 }
 
-// ---- Serverless Application Repository ----
-
 export interface SarApplication {
   applicationId: string;
   name: string;
@@ -381,8 +377,6 @@ export interface OutpostDetail extends Outpost {
   assetsError?: string;
 }
 
-// ---- Wavelength / Local Zones ----
-
 export interface EdgeZone {
   zoneName: string;
   zoneId?: string;
@@ -416,8 +410,6 @@ export interface EdgeZoneGroupDetail {
   subnets: EdgeZoneSubnet[];
   carrierGateways: EdgeCarrierGateway[];
 }
-
-// ---- Elastic Beanstalk (environment drill-down) ----
 
 export interface EbStatusCodes {
   status2xx?: number;
@@ -465,7 +457,7 @@ export interface EbInstanceCounts {
 }
 
 export interface EbEnvironmentHealth {
-  /** false = basic health reporting; only color + instance ids are known. */
+  /** False = basic health reporting. */
   enhanced: boolean;
   color?: string;
   healthStatus?: string;

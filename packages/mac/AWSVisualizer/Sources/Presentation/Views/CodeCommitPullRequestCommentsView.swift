@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// Pull request discussion - general comments plus every file-scoped
-/// ("inline") thread in one list. AWS's inline comments are anchored to a
-/// diff line via `Location` (file path + file position + before/after
-/// side). The Changes tab is the main place for those (click a line number
-/// in the diff, `CodeCommitFileComments`); this composer can still pick a
-/// file and line by hand. Threads are drawn by `CodeCommitCommentThreadCard`
-/// in both places.
+/// Pull request discussion - general comments plus every file-scoped ("inline") thread in one list.
 struct CodeCommitPullRequestCommentsView: View {
     let repositoryName: String
     let pullRequest: CodeCommitPullRequest
@@ -181,9 +175,7 @@ struct CodeCommitPullRequestCommentsView: View {
     }
 }
 
-/// The PR's `DescribePullRequestEvents` history - a flat, read-only
-/// timeline (creation, source updates, status changes, merges) same idea
-/// as the AWS console's "Activity" tab.
+/// The PR's `DescribePullRequestEvents` history.
 struct CodeCommitPullRequestActivityView: View {
     let pullRequestId: String
 

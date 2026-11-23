@@ -1,9 +1,5 @@
 import Foundation
 
-// Shared ResourcePage model (Database and Networking heading services -
-// see PAGE_SERVICES in packages/api/src/infrastructure/aws/page-services.ts). Field names match
-// packages/api/src/domain/entities/resource-page.ts.
-
 struct PageSummary: Codable, Identifiable, Hashable {
     let id: String
     let name: String
@@ -38,9 +34,7 @@ struct PageTab: Codable, Hashable {
     let emptyMessage: String?
 }
 
-/// An action button on a page, or a list-level "New ..." form (G1). With a
-/// `form` the app asks for the fields in a sheet and sends them as `params`;
-/// the fields use the dashboard card field model and rules.
+/// An action button on a page, or a list-level "New ..." form (G1).
 struct PageAction: Codable, Identifiable {
     let id: String
     let title: String

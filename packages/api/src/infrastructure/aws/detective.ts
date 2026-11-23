@@ -34,7 +34,6 @@ async function detail(profile: string, region: string, arn: string): Promise<Res
       admins: pageAll((NextToken) => c.send(new ListOrganizationAdminAccountsCommand({ NextToken })), (r) => r.Administrators, (r) => r.NextToken),
     },
     errors,
-    // Only the organization's management account may list delegated admins.
     (err) => (err as { name?: string })?.name === 'AccessDeniedException' || (err as { name?: string })?.name === 'ValidationException',
   );
   const pkgs = Object.entries(parts.packages?.DatasourcePackages || {});

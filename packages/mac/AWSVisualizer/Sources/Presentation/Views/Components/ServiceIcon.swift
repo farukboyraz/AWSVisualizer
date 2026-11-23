@@ -1,8 +1,7 @@
 import SwiftUI
 
 extension AWSServiceCatalogEntry {
-    /// Fixed color per catalog category, so a service's icon keeps its
-    /// color everywhere (sidebar, tabs, Select Services, dashboard).
+    /// Fixed color per catalog category, so a service's icon keeps its color everywhere.
     var tint: Color { Self.categoryTint(category) }
 
     static func categoryTint(_ category: String) -> Color {
@@ -29,8 +28,7 @@ extension AWSServiceCatalogEntry {
     }
 }
 
-/// A service's symbol in its category color; not-yet-implemented services
-/// are drawn faded.
+/// A service's symbol in its category color.
 struct ServiceIcon: View {
     let entry: AWSServiceCatalogEntry
     var size: CGFloat?

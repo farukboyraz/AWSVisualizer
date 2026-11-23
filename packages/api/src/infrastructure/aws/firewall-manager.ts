@@ -15,7 +15,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
 const client = (p: string, r: string) => new FMSClient({ region: r, credentials: cachedCredentials(p) });
 
-/** Firewall Manager only answers its administrator account; anything else gets these. */
+/** Firewall Manager only answers its administrator account. */
 const notAdmin = (err: unknown) => /InvalidOperation|ResourceNotFound|AccessDenied/.test((err as { name?: string })?.name || '');
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {

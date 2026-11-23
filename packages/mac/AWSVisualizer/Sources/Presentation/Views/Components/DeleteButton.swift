@@ -1,19 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Delete" action button - a thin, fixed-`.delete`
-/// wrapper around the shared `AppButton` engine (color/style config lives
-/// there, see `AppButton.swift`), broken out into its own type/file so
-/// every delete action in the app is a single, greppable `DeleteButton`.
-///
-/// Unlike `EditButton`, this one isn't *just* styling: it always confirms
-/// before running `action` - one consistent "are you sure"
-/// (`AppLanguage.deleteConfirmationTitle/Message`, TR/EN) instead of each
-/// call site wording (or forgetting) its own, and not configurable on
-/// purpose - the point is that every delete in the app behaves the same
-/// way. Owning the confirmation here (rather than `AppButton` special-
-/// casing `kind == .delete`) keeps "what confirming means" with the one
-/// kind that actually needs it, instead of leaking delete-specific
-/// behavior into the shared styling engine.
+/// The app's standard "Delete" action button.
 struct DeleteButton: View {
     @Environment(AppState.self) private var appState
 

@@ -40,7 +40,6 @@ export const mediaLiveAdapter: PageServiceAdapter = {
     const [kind, rest] = splitId(id);
     if (kind === 'ch') {
       const x = await c.send(new DescribeChannelCommand({ ChannelId: rest }));
-      // Destinations: URL (credentials stripped) and stream name only - passwords live in SSM parameters.
       const dests = (x.Destinations || []).flatMap((d) => [
         ...(d.Settings || []).map((s) => [d.Id, noUserInfo(s.Url), s.StreamName]),
         ...(d.MediaPackageSettings || []).map((m) => [d.Id, `MediaPackage ${m.ChannelId}`, undefined]),

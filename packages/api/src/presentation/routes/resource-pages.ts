@@ -6,11 +6,7 @@ import { validateFields } from '../../infrastructure/form-fields.js';
 import { CardInputError } from '../../infrastructure/dashboard-cards/types.js';
 import { httpError } from '../../infrastructure/aws/page-common.js';
 
-/**
- * Shared routes for the services that use the ResourcePage
- * model: /pages/<service>/list, /detail, /action, /forms, /create, /options,
- * /tags, /tags/remove.
- */
+/** Shared routes for the services that use the ResourcePage model: /pages/<service>/list, /detail, /action, /forms. */
 const router = Router();
 
 function adapterFor(req: Request, res: Response): PageServiceAdapter | undefined {
@@ -35,12 +31,7 @@ router.get('/pages/:service/detail', async (req, res) => {
   await respond(res, () => adapter.detail(profile, region, id));
 });
 
-/**
- * Runs an action the page currently offers. The page is read first: an
- * action that isn't offered in the resource's current state (Stop on a
- * stopped cluster) is refused, and form values are checked against the
- * action's own fields before any AWS call.
- */
+/** Runs an action the page currently offers. */
 router.post('/pages/:service/action', async (req, res) => {
   const adapter = adapterFor(req, res);
   if (!adapter) return;
@@ -88,7 +79,7 @@ router.post('/pages/:service/create', async (req, res) => {
   });
 });
 
-/** Dropdown choices for a form's combo field; `p.<key>` query params carry the fields it depends on. */
+/** Dropdown choices for a form's combo field. */
 router.get('/pages/:service/options', async (req, res) => {
   const adapter = adapterFor(req, res);
   if (!adapter) return;

@@ -8,8 +8,7 @@ extension AppLanguage {
     var addTagButton: String { self == .tr ? "Etiket Ekle" : "Add Tag" }
     var removeTagHelp: String { self == .tr ? "Etiketi Kaldır" : "Remove Tag" }
 
-    /// `noun` is the English resource name ("function", "table"); Turkish
-    /// uses a neutral sentence instead of mixing languages.
+    /// `noun` is the English resource name ("function", "table").
     func noTagsMessage(noun: String) -> String {
         self == .tr ? "Bu kaynakta henüz etiket yok." : "No tags on this \(noun)."
     }

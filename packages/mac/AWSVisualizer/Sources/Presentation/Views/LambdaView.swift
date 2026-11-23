@@ -14,11 +14,6 @@ struct LambdaView: View {
         AuthGuardedView {
             Group {
                 if let name = selectedFunction?.functionName {
-                    // Matches the console's own navigation: opening a
-                    // function replaces the list entirely rather than
-                    // sitting beside it in a permanent split (unlike KMS/
-                    // EC2/SQS's list-plus-detail panels) - see
-                    // LambdaFunctionDetailView's doc comment.
                     LambdaFunctionDetailView(
                         functionName: name,
                         onBack: { selectedFunction = nil },
@@ -120,14 +115,7 @@ def lambda_handler(event, context):
     return {"statusCode": 200, "body": "Hello from Lambda!"}
 """
 
-/// "Author from scratch" analog to the console's inline code editor - there's
-/// no local checkout to zip (unlike CodeCommit's Workspace), so a single
-/// pasted source file is zipped in-memory server-side (`jszip`, already used
-/// for S3's archive browsing) and sent as `CreateFunction`'s deployment
-/// package. Deliberately minimal, like EC2's Launch Instance sheet: no
-/// blueprint gallery, no multi-file project, no container image support -
-/// for anything past a single-file function, deploy through the usual
-/// pipeline (SAM/CDK/CLI) and manage it here afterward.
+/// "Author from scratch" analog to the console's inline code editor.
 private struct CreateLambdaFunctionSheet: View {
     var onCreated: () -> Void
 

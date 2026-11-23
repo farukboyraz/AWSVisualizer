@@ -76,7 +76,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
           ['Connected directory DNS', d.ConnectSettings?.ConnectIps],
           ['Service account', d.ConnectSettings?.CustomerUserName],
         ]),
-        // RadiusSettings also carries the shared secret - only these fields are read.
         section('RADIUS / MFA', [
           ['Status', d.RadiusStatus],
           ['Servers', radius?.RadiusServers],

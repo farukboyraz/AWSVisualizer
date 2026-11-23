@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Settings › Display › Dashboard. Edits the Settings draft; saved with
-/// "Save Changes" like every other page.
+/// Settings › Display › Dashboard.
 struct DashboardSettingsPage: View {
     @Binding var prefs: DashboardPrefs
 
@@ -12,8 +11,7 @@ struct DashboardSettingsPage: View {
     @State private var customHours = false
     @State private var installing: InstallRequest?
 
-    /// Install from the Sections list; the section is switched on in the
-    /// draft when it finishes (saved with Save Changes).
+    /// Install from the Sections list.
     private struct InstallRequest: Identifiable {
         let id = UUID()
         let service: String
@@ -157,7 +155,7 @@ struct DashboardSettingsPage: View {
         if minutes % 60 == 0 { customValue = "\(minutes / 60)"; customHours = true } else { customValue = "\(minutes)"; customHours = false }
     }
 
-    /// Minutes the custom fields describe; nil when outside 1 min .. 24 h.
+    /// Minutes the custom fields describe.
     private var customMinutes: Int? {
         guard let n = Int(customValue.trimmingCharacters(in: .whitespaces)), n > 0 else { return nil }
         let minutes = customHours ? n * 60 : n
@@ -255,7 +253,6 @@ struct DashboardSettingsPage: View {
                                 set: { on in
                                     var set = Set(prefs.excludedServices)
                                     if on { set.remove(entry.id) } else { set.insert(entry.id) }
-                                    // Keep the selection order, so the saved file is stable.
                                     prefs.excludedServices = services.map(\.id).filter(set.contains)
                                 }
                             ))

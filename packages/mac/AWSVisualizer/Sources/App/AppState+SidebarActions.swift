@@ -1,11 +1,8 @@
 import Foundation
 
 /// What the sidebar's service right-click menu does (`SidebarServiceMenu`).
-/// Each change is saved to ~/.awsvisualizer right away, like the favorite
-/// stars in Select Services; on failure the old state is put back.
 extension AppState {
-    /// A tab of its own, even when the service is already open in one
-    /// (plain `openInNewTab` switches to that tab instead).
+    /// A tab of its own, even when the service is already open in one (plain `openInNewTab` switches to that tab instead).
     func openInAdditionalTab(_ serviceID: String) {
         guard maxTabs > 1 else {
             selectedService = serviceID
@@ -15,6 +12,7 @@ extension AppState {
             tabLimitWarningVisible = true
             return
         }
+        if askBeforeLeavingSearch({ [weak self] in self?.openInAdditionalTab(serviceID) }) { return }
         let tab = WorkspaceTab(serviceID: serviceID)
         tabs.append(tab)
         activeTabID = tab.id
@@ -34,9 +32,7 @@ extension AppState {
         }
     }
 
-    /// Takes the service off the sidebar list and closes only its tabs
-    /// (Settings' bulk save goes back to Dashboard instead). The last
-    /// selected service stays - an empty sidebar would reopen onboarding.
+    /// Takes the service off the sidebar list and closes only its tabs (Settings' bulk save goes back to Dashboard instead).
     @MainActor
     func removeFromSidebar(_ serviceID: String, using api: APIService) async throws {
         guard selectedServiceIDs.count > 1 else { return }
@@ -55,7 +51,7 @@ extension AppState {
         closeTabs(of: serviceID)
     }
 
-    /// Closes every tab showing the service; the last tab goes to Dashboard.
+    /// Closes every tab showing the service.
     func closeTabs(of serviceID: String) {
         let kept = tabs.filter { $0.serviceID != serviceID }
         if kept.isEmpty {
@@ -67,8 +63,7 @@ extension AppState {
         if activeWasClosed, let last = kept.last { activeTabID = last.id }
     }
 
-    /// Appends a card to the dashboard and saves it (same as adding one on
-    /// the dashboard; the sidecar fills in its kind / icon).
+    /// Appends a card to the dashboard and saves it.
     @MainActor
     func addDashboardCard(_ card: DashboardCard, using api: APIService) async throws {
         let previous = dashboardPrefs

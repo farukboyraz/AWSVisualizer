@@ -2,11 +2,7 @@ import SwiftUI
 
 private let retentionOptions: [Int?] = [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1827, 3653, nil]
 
-/// Mirrors a log group's page in the CloudWatch Logs console: Streams (list,
-/// tap one to see its recent events) and Settings (retention policy,
-/// delete). AWS Logs has no partial-update API for a log group itself -
-/// retention is the one thing that's actually editable here, matching the
-/// console.
+/// Mirrors a log group's page in the CloudWatch Logs console: Streams.
 struct CloudWatchLogGroupDetailView: View {
     let logGroupName: String
     let retentionInDays: Int?

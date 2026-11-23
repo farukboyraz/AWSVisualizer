@@ -71,9 +71,7 @@ struct EnvironmentsView: View {
         }
     }
 
-    /// A collapsible group of environments sharing one health status - same
-    /// tap-to-toggle folder pattern used for EC2's state groups and the
-    /// branch/log-group trees (`PathTree.swift`), grouped by health instead.
+    /// A collapsible group of environments sharing one health status.
     private func healthGroup(_ health: String, _ environments: [EBEnvironment]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -168,9 +166,7 @@ struct EnvironmentsView: View {
     }
 }
 
-/// Approximates the console's "Clone Environment" action: reuses the
-/// source's platform, app version and tier - not a byte-for-byte config
-/// clone (see `cloneEnvironment` in the backend for why).
+/// Approximates the console's "Clone Environment" action: reuses the source's platform, app version and tier.
 private struct CloneEnvironmentSheet: View {
     let environments: [EBEnvironment]
     var onCloned: () -> Void

@@ -34,8 +34,7 @@ enum Formatters {
         return dateString
     }
 
-    /// CloudWatch Logs timestamps (log group creation time, log stream/event
-    /// timestamps) come back as unix epoch milliseconds.
+    /// CloudWatch Logs timestamps (log group creation time, log stream/event timestamps) come back as unix epoch milliseconds.
     static func formatEpochMillis(_ millis: Int?) -> String {
         guard let millis else { return "-" }
         let date = Date(timeIntervalSince1970: TimeInterval(millis) / 1000)
@@ -45,8 +44,7 @@ enum Formatters {
         return display.string(from: date)
     }
 
-    /// Git's raw author/committer date format: unix epoch seconds followed
-    /// by a timezone offset, e.g. "1787654701 +0300".
+    /// Git's raw author/committer date format: unix epoch seconds followed by a timezone offset, e.g. "1787654701 +0300".
     static func formatGitDate(_ raw: String?) -> String {
         guard let raw else { return "-" }
         let parts = raw.split(separator: " ")

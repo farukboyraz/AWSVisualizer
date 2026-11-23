@@ -1,10 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Settings › Node.js & Packages: which Node.js the app runs on, nvm
-/// (install / update, versions, `nvm alias default`), system-wide and
-/// app-only installs, and where the AWS SDK packages live. Actions run
-/// right away (no Save Changes), each in a popup with its terminal output.
+/// Settings › Node.js & Packages: which Node.js the app runs on, nvm (install / update, versions, `nvm alias default`).
 struct RuntimeSettingsPage: View {
     var onOpenServices: () -> Void = {}
 
@@ -335,7 +332,6 @@ struct RuntimeSettingsPage: View {
 
     private func installPkg() {
         let r = release()
-        // The app keeps running on its current Node; switch with "Apply and restart".
         let previous = RuntimeManager.shared.selected
         task = RuntimeTask(title: "Installing Node.js \(r.version) system-wide…", success: nil, failureCommand: { RuntimeManager.shared.manualPkgInstallCommand(r) }) { log in
             let installed = try await RuntimeManager.shared.installSystemNode(r, log: log)

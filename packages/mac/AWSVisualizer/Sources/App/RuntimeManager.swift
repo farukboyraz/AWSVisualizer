@@ -45,9 +45,9 @@ struct NodeRuntime: Equatable {
 
 /// Where a Node.js install came from.
 enum NodeSource: Equatable {
-    /// `~/Library/Application Support/AWSVisualizer/node` - only this app uses it.
+    /// `~/Library/Application Support/AWSVisualizer/node`.
     case appLocal
-    /// `~/.nvm/versions/node/<v>`; `isDefault` = `nvm alias default` points at it.
+    /// `~/.nvm/versions/node/<v>`.
     case nvm(isDefault: Bool)
     /// /usr/local/bin - the official nodejs.org .pkg installs here.
     case system
@@ -71,7 +71,7 @@ enum RuntimeCheck: Equatable {
     case ok(NodeRuntime)
     /// Node 20-21 (runs, but out of support) or npm 9: usable, with a warning.
     case outdated(NodeRuntime)
-    /// Node older than 20 or npm older than 9 - the sidecar can't run on it.
+    /// Node older than 20 or npm older than 9.
     case tooOld(NodeRuntime)
     case missing
 
@@ -83,13 +83,7 @@ enum RuntimeCheck: Equatable {
     }
 }
 
-/// Finds, checks and (if needed) installs the Node.js the local API runs on,
-/// and the sidecar's own (core) npm packages - all before the login screen.
-///
-/// Version policy (Nov 2026): the dependencies need Node ≥ 20
-/// (`@aws-sdk/util-locate-window`, tsx/esbuild ≥ 18), but Node 20 left
-/// support on 2026-04-30, so 22 (LTS until 2027-04-30) is required and 20-21
-/// only warns. npm ≥ 9 is needed for `--omit` / workspaces; 10 ships with 22.
+/// Finds, checks and (if needed) installs the Node.js the local API runs on, and the sidecar's own (core) npm packages.
 @MainActor
 final class RuntimeManager {
     static let shared = RuntimeManager()
@@ -110,16 +104,13 @@ final class RuntimeManager {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/AWSVisualizer")
     }
 
-    /// Where an app-installed Node lives (`…/node/bin/node`). `AWSVIS_NODE_DIR`
-    /// moves it (testing the install screen without touching the real one).
+    /// Where an app-installed Node lives (`…/node/bin/node`).
     static var managedNodeDirectory: URL {
         if let dir = ProcessInfo.processInfo.environment["AWSVIS_NODE_DIR"], !dir.isEmpty { return URL(fileURLWithPath: dir) }
         return appSupportDirectory.appendingPathComponent("node")
     }
 
-    /// Test hook: `AWSVIS_RUNTIME_TEST=missing|old|outdated` makes the check
-    /// report that result, so the Node.js screens can be tried on a machine
-    /// that already has a good Node. Unset in normal use.
+    /// Test hook: `AWSVIS_RUNTIME_TEST=missing|old|outdated` makes the check report that result.
     private static var simulatedResult: String? {
         let value = ProcessInfo.processInfo.environment["AWSVIS_RUNTIME_TEST"]
         return value?.isEmpty == false ? value : nil
@@ -136,8 +127,7 @@ final class RuntimeManager {
 
     static var isNvmInstalled: Bool { FileManager.default.fileExists(atPath: nvmDirectory.appendingPathComponent("nvm.sh").path) }
 
-    /// The bin directory picked in Settings (`runtime.preferredNodeBin` in
-    /// ~/.awsvisualizer, read directly - the sidecar isn't running yet).
+    /// The bin directory picked in Settings.
     static var preferredBinDirectory: URL? {
         let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".awsvisualizer")
         guard let data = try? Data(contentsOf: file),
@@ -153,9 +143,7 @@ final class RuntimeManager {
         return out.hasPrefix("v") ? out : nil
     }
 
-    /// Every bin directory with a node, best first: the Settings choice, nvm's
-    /// default, the app's own install, /usr/local (.pkg), Homebrew, the other
-    /// nvm versions (newest first), /usr/bin.
+    /// Every bin directory with a node, best first: the Settings choice, nvm's default, the app's own install, /usr/local.
     private func candidateBinDirectories() async -> [(URL, NodeSource)] {
         let fm = FileManager.default
         let nvmVersions = Self.nvmDirectory.appendingPathComponent("versions/node")
@@ -212,8 +200,7 @@ final class RuntimeManager {
         return found
     }
 
-    /// Picks the first candidate that meets the recommendation, else the
-    /// first usable one (warning), else reports the first too-old one.
+    /// Picks the first candidate that meets the recommendation, else the first usable one (warning).
     func check() async -> RuntimeCheck {
         let found = await detectAll()
         if let simulated = Self.simulatedResult {
@@ -223,7 +210,6 @@ final class RuntimeManager {
             case "old": if let r = fake(SemVer(18, 20, 8), SemVer(10, 8, 2)) { return .tooOld(r) }
             case "outdated":
                 if let r = fake(SemVer(20, 19, 0), SemVer(10, 8, 2)) {
-                    // "Continue" runs on the real node behind the fake version.
                     selected = base
                     return .outdated(r)
                 }
@@ -241,9 +227,7 @@ final class RuntimeManager {
         return best
     }
 
-    /// PATH for anything run with `bin`'s node (npm's `#!/usr/bin/env node`
-    /// needs it) plus Homebrew / /usr/local for the `aws` CLI. A GUI app
-    /// inherits a bare system PATH and no shell profile.
+    /// PATH for anything run with `bin`'s node (npm's `#!/usr/bin/env node` needs it) plus Homebrew / /usr/local for the.
     static func environment(for bin: URL) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         let inherited = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
@@ -305,9 +289,7 @@ final class RuntimeManager {
         """
     }
 
-    /// Downloads the release, checks it against SHASUMS256.txt, unpacks it
-    /// into `managedNodeDirectory` (replacing an older app install) and
-    /// returns the new runtime. Only the app's own folder is touched.
+    /// Downloads the release, checks it against SHASUMS256.txt, unpacks it into `managedNodeDirectory`.
     func installNode(_ release: NodeRelease, log: TaskLog) async throws -> NodeRuntime {
         let fm = FileManager.default
         try fm.createDirectory(at: Self.appSupportDirectory, withIntermediateDirectories: true)
@@ -349,7 +331,6 @@ final class RuntimeManager {
 
         log.begin("extract", "Extract into Application Support")
         let target = Self.managedNodeDirectory
-        // Unpack next to the target so the final move is a rename on the same volume.
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         let staging = target.deletingLastPathComponent().appendingPathComponent("\(target.lastPathComponent)-staging")
         try? fm.removeItem(at: staging)
@@ -399,7 +380,7 @@ final class RuntimeManager {
         }
     }
 
-    /// Runs from the repo root (npm workspace); only runtime dependencies.
+    /// Runs from the repo root (npm workspace).
     func coreInstallCommand(apiDirectory: URL) -> (cwd: URL, args: [String], display: String) {
         let root = apiDirectory.deletingLastPathComponent().deletingLastPathComponent()
         let args = ["install", "--omit=dev", "--no-audit", "--no-fund", "--loglevel=http"]
@@ -508,7 +489,6 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        // The temp file is deleted when this returns - move it first.
         let kept = FileManager.default.temporaryDirectory.appendingPathComponent("awsvisualizer-\(UUID().uuidString).tar.gz")
         if let http = downloadTask.response as? HTTPURLResponse, http.statusCode != 200 {
             continuation?.resume(throwing: RuntimeError("Download failed: HTTP \(http.statusCode)"))

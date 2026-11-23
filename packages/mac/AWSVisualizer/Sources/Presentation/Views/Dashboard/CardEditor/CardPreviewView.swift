@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The data under the card editor: what the current selection points at
-/// (a folder's contents, matching items, the commits a PR would bring…),
-/// shown whether it has rows or is empty.
+/// The data under the card editor: what the current selection points at.
 struct CardPreviewView: View {
     enum Phase: Equatable {
         case waiting

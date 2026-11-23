@@ -109,7 +109,7 @@ export async function getInstanceDetail(profile: string, region: string, dbInsta
   };
 }
 
-/** Last 7 days of instance events - the console's "Logs & events → Recent events". */
+/** Last 7 days of instance events. */
 export async function listInstanceEvents(profile: string, region: string, dbInstanceId: string): Promise<RdsEvent[]> {
   const client = createRdsClient(profile, region);
   const res = await client.send(
@@ -138,18 +138,12 @@ export async function listLogFiles(profile: string, region: string, dbInstanceId
   return files.sort((a, b) => (b.lastWritten || '').localeCompare(a.lastWritten || ''));
 }
 
-/**
- * Tail of a log file. With `NumberOfLines` and no `Marker`, RDS returns the
- * most recent lines - the console's "View" shows the same tail rather than
- * the whole file (which can be gigabytes).
- */
+/** Tail of a log file. */
 export async function getLogTail(profile: string, region: string, dbInstanceId: string, logFileName: string, lines = 500): Promise<RdsLogContent> {
   const client = createRdsClient(profile, region);
   const res = await client.send(
     new DownloadDBLogFilePortionCommand({ DBInstanceIdentifier: dbInstanceId, LogFileName: logFileName, NumberOfLines: lines })
   );
-  // SQL Server writes its logs as UTF-16 with a BOM, which comes through
-  // the API as a stray "ÿþ" (or U+FEFF) prefix on the first chunk.
   const content = (res.LogFileData || '').replace(/^(\uFEFF|\u00FF\u00FE)/, '');
   return { logFileName, content, truncated: res.AdditionalDataPending || false };
 }
@@ -184,12 +178,7 @@ export async function setInstanceState(profile: string, region: string, dbInstan
   return getInstanceDetail(profile, region, dbInstanceId);
 }
 
-/**
- * The two ModifyDBInstance settings exposed here are both applied
- * immediately and neither restarts the instance (deletion protection never
- * does; changing a non-zero retention period to another non-zero value
- * doesn't either - the 0 ↔ non-zero switch that would is rejected below).
- */
+/** The two ModifyDBInstance settings exposed here are both applied immediately and neither restarts the instance. */
 export async function modifyInstance(
   profile: string,
   region: string,
@@ -220,7 +209,7 @@ export async function removeInstanceTag(profile: string, region: string, dbInsta
   return getInstanceDetail(profile, region, dbInstanceId);
 }
 
-/** Last-24h single-datapoint summary per metric - same approach as Lambda's Monitor tab. */
+/** Last-24h single-datapoint summary per metric. */
 export async function getInstanceMetrics(profile: string, region: string, dbInstanceId: string): Promise<RdsMetricsSummary> {
   const client = new CloudWatchClient({ region, credentials: cachedCredentials(profile) });
   const endTime = new Date();

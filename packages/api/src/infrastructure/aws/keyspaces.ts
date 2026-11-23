@@ -16,7 +16,7 @@ import { section, table, tab, settle, httpError } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
 const client = (p: string, r: string) => new KeyspacesClient({ region: r, credentials: cachedCredentials(p) });
-/** AWS-managed keyspaces every account has; the console lists them separately. */
+/** AWS-managed keyspaces every account has. */
 const isSystem = (name: string) => name.startsWith('system');
 
 async function tablesOf(c: KeyspacesClient, keyspaceName: string): Promise<TableSummary[]> {
@@ -174,7 +174,6 @@ export const keyspacesAdapter: PageServiceAdapter = {
     await client(profile, region).send(new TagResourceCommand({ resourceArn: arn, tags: [{ key, value }] }));
   },
   async removeTag(profile, region, _id, arn, key) {
-    // UntagResource wants the full key/value pair.
     const c = client(profile, region);
     const tag = (await tagsOf(c, arn)).find((t) => t.key === key);
     if (!tag) return;

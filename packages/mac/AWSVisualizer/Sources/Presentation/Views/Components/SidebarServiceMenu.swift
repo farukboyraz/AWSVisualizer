@@ -11,10 +11,7 @@ enum SidebarServiceAction: Hashable {
     case removeFromSidebar
 }
 
-/// The sidebar's right-click menu for a service (expanded rows and the
-/// collapsed icon strip). Data-driven: `sections` lists the items and the
-/// sidebar runs the picked action, so a new item is one case above plus
-/// one line in `sections`. Destructive items ask first (in the sidebar).
+/// The sidebar's right-click menu for a service (expanded rows and the collapsed icon strip).
 struct SidebarServiceMenu: View {
     struct Context {
         let entry: AWSServiceCatalogEntry

@@ -23,7 +23,7 @@ import type {
   CloudFrontInvalidation,
 } from '../../domain/entities/index.js';
 
-// CloudFront is a global service - always queried via us-east-1.
+/** CloudFront is a global service. */
 function createClient(profile: string): CloudFrontClient {
   return new CloudFrontClient({ region: 'us-east-1', credentials: cachedCredentials(profile) });
 }
@@ -135,7 +135,7 @@ function mapErrorResponses(config: DistributionConfig | undefined): CloudFrontEr
   }));
 }
 
-/** Newest first, as the console shows them; one page (up to 100). */
+/** Newest first, as the console shows them. */
 export async function listInvalidations(profile: string, _region: string, id: string): Promise<CloudFrontInvalidation[]> {
   const client = createClient(profile);
   const response = await client.send(new ListInvalidationsCommand({ DistributionId: id, MaxItems: 100 }));
@@ -156,10 +156,7 @@ export async function getInvalidation(profile: string, _region: string, id: stri
   };
 }
 
-/**
- * Paths must start with "/" (a trailing "*" wildcard is allowed). Each
- * path counts toward the monthly free invalidation quota; "/*" counts as one.
- */
+/** Paths must start with "/" (a trailing "*" wildcard is allowed). */
 export async function createInvalidation(profile: string, _region: string, id: string, paths: string[]): Promise<CloudFrontInvalidation> {
   const cleaned = normalizeInvalidationPaths(paths);
   const client = createClient(profile);

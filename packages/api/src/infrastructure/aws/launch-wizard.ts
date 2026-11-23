@@ -16,7 +16,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
 const client = (p: string, r: string) => new LaunchWizardClient({ region: r, credentials: cachedCredentials(p) });
 
-/** Deployment specifications carry the passwords entered in the wizard; those keys are never output. */
+/** Deployment specifications carry the passwords entered in the wizard. */
 const SECRET_KEY = /pass(word)?|secret|token|credential|private.?key|\bkey\b|pwd/i;
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {

@@ -1,14 +1,6 @@
 import SwiftUI
 
-/// The dashboard layout, top to bottom - every block is its own component
-/// (DashboardSections.swift, DashboardKPIs.swift); the layout editor
-/// (and Settings › Display › Dashboard) moves, resizes and hides them:
-/// 1. header - title, profile / region / account, updated time, customize, refresh
-/// 2. KPI cards - resources, active services, spend, attention
-/// 3. resources by category (donut) + largest services (bars)
-/// 4. spend trend (daily / monthly / one month switch) + spend by service
-/// 5. every shown service, grouped by category
-/// Pure rendering of a `DashboardModel`; columns adapt to `width`.
+/// The dashboard layout, top to bottom.
 struct DashboardContent: View {
     let model: DashboardModel
     let prefs: DashboardPrefs
@@ -16,7 +8,7 @@ struct DashboardContent: View {
     let profile: String
     let region: String
     let account: String?
-    /// Starred services (Settings › Services) - shown in their own row.
+    /// Starred services (Settings › Services).
     var favorites: Set<String> = []
     let width: CGFloat
     var isRefreshing = false
@@ -42,14 +34,13 @@ struct DashboardContent: View {
     var loadingServices: Set<String> = []
     /// A section shown / hidden in the layout editor.
     var onToggleSection: (DashboardPrefs.Widget, Bool) -> Void = { _, _ in }
-    /// Services whose packages are missing: their sections stay hidden,
-    /// with an Install button on their tile in the layout editor.
+    /// Services whose packages are missing: their sections stay hidden.
     var missingPackages: Set<String> = []
     var packageName: (String) -> String = { $0 }
     var onInstallSection: (DashboardPrefs.Widget) -> Void = { _ in }
     /// Needs attention › Install: the packages of these services.
     var onInstallServices: ([String]) -> Void = { _ in }
-    /// Saves a new section layout; nil = no layout editor (snapshot mode).
+    /// Saves a new section layout.
     var onLayoutChange: ((DashboardLayout) -> Void)? = nil
 
     @State private var isArranging = false
@@ -81,13 +72,11 @@ struct DashboardContent: View {
                     withAnimation(.easeInOut(duration: 0.2)) { isArranging = false }
                 }
             } else {
-                // The saved rows at their sizes; each section shows its own loading.
                 DashboardRowsView(layout: prefs.layout, isOn: on, width: width, spacing: ctx.spacing) { widget, size in
                     section(widget, size: size)
                 }
             }
         }
-        // Muted: the same palette, less saturated (neutral text is unaffected).
         .saturation(prefs.colorStyle == .muted ? 0.55 : 1)
         .sheet(item: $kpiDetail) { kpi in
             DashboardKPIDetailSheet(detail: kpi, model: model, language: language, costTitle: costSelection.title(language), onOpen: onOpen, onInstall: onInstallServices) { kpiDetail = nil }
@@ -111,8 +100,7 @@ struct DashboardContent: View {
 
     // MARK: Header
 
-    /// One row: title, then read-only info (profile / region / account /
-    /// updated), then the buttons - layout, customize, refresh.
+    /// One row: title, then read-only info (profile / region / account /updated), then the buttons.
     private var header: some View {
         HStack(alignment: .center, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {

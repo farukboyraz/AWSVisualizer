@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Mirrors a key's page in the KMS console: General configuration, then
-/// the console's tabs - Key policy, Cryptographic configuration, Key
-/// rotation, Aliases, Tags - with Enable/Disable and Schedule/Cancel key
-/// deletion in the action bar ("Key actions"). Built from the shared
-/// detail components.
+/// Mirrors a key's page in the KMS console: General configuration, then the console's tabs.
 struct KmsKeyDetailView: View {
     let keyId: String
 
@@ -134,7 +130,6 @@ struct KmsKeyDetailView: View {
             HStack {
                 Spacer()
                 SecondaryButton("Cancel") { showScheduleDeletion = false }
-                // The popover itself is the confirmation step.
                 AppButton("Schedule deletion", kind: .delete) {
                     showScheduleDeletion = false
                     let days = deletionDays
@@ -239,8 +234,7 @@ private struct KmsCryptoTab: View {
     }
 }
 
-/// Automatic yearly-by-default rotation of symmetric keys, with the
-/// rotation period (90-2560 days) the console lets you pick.
+/// Automatic yearly-by-default rotation of symmetric keys, with the rotation period.
 private struct KmsRotationTab: View {
     let detail: KmsKeyDetail
     var onUpdated: (KmsKeyDetail) -> Void

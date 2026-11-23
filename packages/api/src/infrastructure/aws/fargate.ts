@@ -4,12 +4,6 @@ import { mapEcsTask } from './ecs.js';
 import { createEksClient, listEksClusters, listFargateProfiles } from './eks.js';
 import type { FargateOverview, FargateTask } from '../../domain/entities/index.js';
 
-/**
- * Fargate has no API of its own: it's ECS tasks launched on Fargate plus
- * EKS Fargate profiles. This walks every ECS cluster for running Fargate
- * tasks (capped per cluster) and every EKS cluster for its profiles.
- */
-
 const TASKS_PER_CLUSTER = 200;
 
 function errorMessage(err: unknown): string {

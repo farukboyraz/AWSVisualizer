@@ -1,18 +1,6 @@
 import SwiftUI
 
-/// The "Filter Builder" popup opened from a `DataGridView` column's search
-/// icon - a flat list of up to `FilterCondition.maxConditions` conditions,
-/// each combined with the running result via its own AND/OR (first
-/// condition has none, nothing precedes it). Edits here are a local draft;
-/// nothing reaches the grid until "Search" is pressed (or Cmd+Return),
-/// mirroring how the reference filter-builder mockup behaves rather than
-/// re-filtering on every keystroke.
-///
-/// The draft is this view's own `@State`, not a binding into the grid: with
-/// a binding, every keystroke and picker change invalidated the whole
-/// `DataGridView` body (all of its rows) while the popover was open, which
-/// is what made opening and typing in the builder feel sluggish on large
-/// results.
+/// The "Filter Builder" popup opened from a `DataGridView` column's search icon.
 struct ColumnFilterBuilderView: View {
     let columns: [DataGridColumn]
     var onSearch: ([FilterCondition]) -> Void
@@ -76,9 +64,6 @@ struct ColumnFilterBuilderView: View {
         }
         .frame(width: popupWidth)
         .background(
-            // Cmd+Return applies + closes regardless of which value field
-            // currently has focus, matching the spec's "Cmd+Enter searches"
-            // shortcut without needing to attach it per-textfield.
             Button("") { onSearch(draftConditions) }
                 .keyboardShortcut(.return, modifiers: .command)
                 .hidden()
@@ -137,12 +122,7 @@ struct ColumnFilterBuilderView: View {
         .padding(12)
     }
 
-    // Every row reads and writes its condition by `id`, never by array
-    // index. "Clear Filters" (and the row × button) shrink `draftConditions`
-    // while SwiftUI can still render the outgoing rows one more time during
-    // the popover's dismissal - an index-based `$draftConditions[index]`
-    // then subscripts past the end and traps, killing the whole app. A
-    // missing id just reads a default and ignores writes instead.
+    /// Every row reads and writes its condition by `id`, never by array index.
     private func conditionRow(isFirst: Bool, condition: FilterCondition) -> some View {
         let id = condition.id
         return HStack(spacing: 8) {
@@ -157,10 +137,6 @@ struct ColumnFilterBuilderView: View {
             .foregroundStyle(.red)
             .background(Color.red.opacity(0.15), in: Circle())
 
-            // Reserved even on the first row (which has no AND/OR - nothing
-            // precedes it to combine with) so every row's column picker
-            // starts at the same x-position instead of the first row
-            // looking shifted left relative to the rest.
             if !isFirst {
                 Picker("", selection: binding(id, default: .and, get: { $0.logicalOperator ?? .and }, set: { $0.logicalOperator = $1 })) {
                     ForEach(FilterLogicalOperator.allCases) { op in
@@ -173,8 +149,6 @@ struct ColumnFilterBuilderView: View {
                 Color.clear.frame(width: 70)
             }
 
-            // Pick from the list (A → Z) or type any attribute name - the
-            // list can't know an attribute no loaded item has.
             HStack(spacing: 2) {
                 TextField("", text: binding(id, default: condition.columnID, get: { $0.columnID }, set: { $0.columnID = $1 }))
                     .textFieldStyle(.roundedBorder)
@@ -307,11 +281,7 @@ struct ColumnFilterBuilderView: View {
         }
     }
 
-    /// Keeps exactly one trailing blank "type the next value here" slot for
-    /// the `In` operator's boxes, up to the 10-value cap - every non-blank
-    /// value stays, blanks in the middle are left alone (dropped only when
-    /// the filter is actually applied), and only the *trailing* run of
-    /// blanks collapses back down to a single one.
+    /// Keeps exactly one trailing blank "type the next value here" slot for the `In` operator's boxes, up to the 10-value cap.
     private func growInValuesIfNeeded(id: UUID) {
         guard let i = index(of: id) else { return }
         var values = draftConditions[i].values

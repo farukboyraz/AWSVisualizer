@@ -52,7 +52,7 @@ async function instanceTypes(client: OutpostsClient, outpostId: string): Promise
   return out.sort();
 }
 
-/** ListAssets is only allowed for the Outpost owner - a shared Outpost reports why instead. */
+/** ListAssets is only allowed for the Outpost owner. */
 async function assets(client: OutpostsClient, outpostId: string): Promise<OutpostAsset[]> {
   const out: OutpostAsset[] = [];
   let NextToken: string | undefined;

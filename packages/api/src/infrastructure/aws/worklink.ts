@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** Amazon WorkLink: shut down by AWS on 30 November 2021 - information page only. */
+/** Amazon WorkLink: shut down by AWS on 30 November 2021. */
 export const workLinkAdapter = infoPageAdapter({
   title: "Amazon WorkLink",
   subtitle: "Secure mobile access to internal websites",

@@ -3,12 +3,6 @@ import { cachedCredentials } from './credential-cache.js';
 import { httpError } from './page-common.js';
 import { METRIC_RANGES, type MetricDataResult, type MetricQuery, type MetricRange, type MetricSeries } from '../../domain/entities/index.js';
 
-/**
- * CloudWatch graphs (G2): one `GetMetricData` call for every series of a
- * chart grid. Used by the shared MetricChart in the app - the ResourcePage
- * `charts` and the Monitor tabs of Lambda, RDS and DynamoDB.
- */
-
 /** Look-back and seconds per point, like the console's defaults for each range. */
 const RANGES: Record<MetricRange, { hours: number; period: number }> = {
   '1h': { hours: 1, period: 60 },
@@ -20,7 +14,7 @@ const RANGES: Record<MetricRange, { hours: number; period: number }> = {
 };
 
 const MAX_QUERIES = 20;
-/** CloudWatch's id rule: starts with a lowercase letter; letters, digits and _. */
+/** CloudWatch's id rule: starts with a lowercase letter. */
 const ID = /^[a-z][a-zA-Z0-9_]{0,254}$/;
 const STAT = /^(Average|Sum|Minimum|Maximum|SampleCount|p(100|\d{1,2}(\.\d{1,2})?))$/;
 

@@ -130,7 +130,6 @@ export function parseAwsConfig(): ParsedAwsConfig {
     ssoSessions.push(currentSession as SsoSession);
   }
 
-  // Profiles that only exist in ~/.aws/credentials (access keys).
   for (const name of credentialsFileProfiles()) {
     const existing = profiles.find((p) => p.name === name);
     if (existing) existing.hasStaticKeys = true;
@@ -180,10 +179,7 @@ export function isValidProfileName(name: string): boolean {
   return /^[A-Za-z0-9._-]{1,64}$/.test(name);
 }
 
-/**
- * Writes (or replaces the region of) `[profile <name>]` in ~/.aws/config -
- * `aws login --profile <name>` then fills in its `login_session`.
- */
+/** Writes (or replaces the region of) `[profile <name>]` in ~/.aws/config. */
 export function ensureProfileSection(name: string, region: string): void {
   const configPath = getAwsConfigPath();
   let content = '';
@@ -208,7 +204,7 @@ export function ensureProfileSection(name: string, region: string): void {
   writeFileSync(configPath, lines.join('\n'), 'utf-8');
 }
 
-/** Adds an access-key profile to ~/.aws/credentials (file mode 600). Refuses to overwrite. */
+/** Adds an access-key profile to ~/.aws/credentials (file mode 600). */
 export function appendAccessKeyProfile(name: string, accessKeyId: string, secretAccessKey: string): void {
   const path = getAwsCredentialsPath();
   let content = '';
@@ -234,12 +230,7 @@ export interface NewProfileInput {
   region: string;
 }
 
-/**
- * Appends a new [profile <name>] block to ~/.aws/config so a previously
- * "not set" SSO account/role becomes a regular, usable profile. Generic by
- * design: works for any account/role pair discovered via SSO, not tied to
- * any specific environment.
- */
+/** Appends a new [profile <name>] block to ~/.aws/config so a previously "not set" SSO account/role becomes a regular. */
 export function appendProfile(input: NewProfileInput): void {
   const trimmedName = input.name.trim();
   if (!trimmedName) {
@@ -272,11 +263,7 @@ export function appendProfile(input: NewProfileInput): void {
   writeFileSync(configPath, content + separator + block, 'utf-8');
 }
 
-/**
- * `https://your-org.awsapps.com/start`, `.../start/`, `.../start/#` and
- * `.../start/#/` (scheme optional) all become `https://<host>/start`.
- * Returns undefined for anything that isn't an access-portal start URL.
- */
+/** `https://your-org.awsapps.com/start`, `.../start/`, `.../start/#` and `.../start/#/`. */
 export function normalizeStartUrl(raw: string): string | undefined {
   const trimmed = raw.trim();
   const match = trimmed.match(/^(?:https?:\/\/)?([a-z0-9][a-z0-9.-]*[a-z0-9])\/start\/?(?:#\/?)?$/i);
@@ -291,11 +278,7 @@ export function suggestSessionName(startUrl: string): string {
   return first.replace(/[^a-zA-Z0-9_-]/g, '-');
 }
 
-/**
- * Makes sure ~/.aws/config has an `[sso-session]` for this portal (the
- * section `aws configure sso` would write) and returns its name. Reuses an
- * existing session with the same start URL instead of adding a duplicate.
- */
+/** Makes sure ~/.aws/config has an `[sso-session]` for this portal. */
 export function ensureSsoSession(startUrl: string, region: string, preferredName?: string): { name: string; region: string; created: boolean } {
   const { ssoSessions } = parseAwsConfig();
   const existing = ssoSessions.find((s) => s.sso_start_url && normalizeStartUrl(s.sso_start_url) === startUrl);
@@ -327,18 +310,12 @@ function withoutSection(content: string, header: string): { text: string; remove
   if (start === -1) return { text: content, removed: false };
   let end = lines.findIndex((l, i) => i > start && /^\[.+\]$/.test(l.trim()));
   if (end === -1) end = lines.length;
-  // Comments / blank lines right before the next section belong to it.
   while (end - 1 > start && (lines[end - 1].trim() === '' || /^[#;]/.test(lines[end - 1].trim())) && end < lines.length) end--;
   lines.splice(start, end - start);
   return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, ''), removed: true };
 }
 
-/**
- * Deletes a profile: its `[profile <name>]` (or `[default]`) section in
- * ~/.aws/config and its `[<name>]` keys in ~/.aws/credentials. The
- * sso-session it used stays (other profiles may share it). Each file is
- * copied to `<file>.awsvisualizer.bak` first.
- */
+/** Deletes a profile: its `[profile <name>]`. */
 export function removeProfile(name: string): void {
   if (!parseAwsConfig().profiles.some((p) => p.name === name)) {
     throw Object.assign(new Error(`There is no profile named "${name}"`), { status: 404 });

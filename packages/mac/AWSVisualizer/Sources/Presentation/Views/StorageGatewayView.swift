@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Storage Gateway: gateways on the left; the right shows the gateway page
-/// with whichever of volumes / file shares / tapes its type serves.
+/// Storage Gateway: gateways on the left.
 struct StorageGatewayView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

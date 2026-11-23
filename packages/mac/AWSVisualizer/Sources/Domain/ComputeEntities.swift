@@ -1,8 +1,5 @@
 import Foundation
 
-// Models for the Compute services beyond EC2 / Lambda / Elastic Beanstalk.
-// Field names match packages/api/src/domain/entities/compute.ts.
-
 // MARK: - EC2 Auto Scaling
 
 struct AsgLaunchSource: Codable, Hashable {

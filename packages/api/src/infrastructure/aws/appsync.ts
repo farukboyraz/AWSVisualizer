@@ -14,11 +14,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagMap, clientConfig, byName, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * AppSync: GraphQL APIs with data sources, resolvers and functions.
- * API keys are shown only as a count with expiry dates - the key's id IS
- * the secret, so it is never output.
- */
+/** AppSync: GraphQL APIs with data sources, resolvers and functions. */
 const client = (p: string, r: string) => new AppSyncClient(clientConfig(p, r));
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
@@ -42,7 +38,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
     },
     errors,
   );
-  // Resolvers of the root types (Query / Mutation / Subscription).
   const roots = (parts.types || []).filter((t) => ['Query', 'Mutation', 'Subscription'].includes(t.name || ''));
   const resolvers = (await Promise.all(roots.map((t) => pageAll((nextToken) => c.send(new ListResolversCommand({ apiId, typeName: t.name, nextToken })), (r) => r.resolvers, (r) => r.nextToken).catch(() => [])))).flat();
   const target = (d: NonNullable<typeof parts.sources>[number]) => d.dynamodbConfig?.tableName ?? lastPart(d.lambdaConfig?.lambdaFunctionArn) ?? d.httpConfig?.endpoint ?? d.openSearchServiceConfig?.endpoint ?? d.relationalDatabaseConfig?.rdsHttpEndpointConfig?.databaseName ?? lastPart(d.eventBridgeConfig?.eventBusArn);

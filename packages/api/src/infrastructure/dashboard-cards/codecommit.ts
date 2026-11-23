@@ -3,15 +3,6 @@ import { clientConfig } from '../aws/page-common.js';
 import { createPullRequest, createRepository, getCommitsAhead, listPullRequests } from '../aws/codecommit.js';
 import { t, type ServiceCards, type CardContext, CardInputError } from './types.js';
 
-/**
- * CodeCommit cards:
- * - Create pull request (action): from one branch to another, every time
- *   it is run - title / description asked on each run.
- * - Open pull requests (metric).
- * - Create repository (action): name asked on each run.
- * - Open repository (link): straight to a tab, e.g. its commit history.
- */
-
 const client = (profile: string, region: string) => new CodeCommitClient(clientConfig(profile, region));
 
 const REPO_PATTERN = '^[A-Za-z0-9_.-]{1,100}$';
@@ -76,7 +67,7 @@ export const codecommitCards: ServiceCards = {
       } while (nextToken);
       return names.sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n }));
     },
-    /** The source branch's newest commit - value = message title, detail = message body (PR title / description). */
+    /** The source branch's newest commit. */
     async 'codecommit.lastCommit'({ profile, region, deps }) {
       if (!new RegExp(REPO_PATTERN).test(deps.repository || '') || !deps.source) return [];
       const commit = await lastCommit(profile, region, deps.repository, deps.source);
@@ -137,7 +128,6 @@ export const codecommitCards: ServiceCards = {
       async run(ctx) {
         const repo = repoOf(ctx);
         const { source, destination } = branchesOf(ctx);
-        // No title given: the source branch's last commit message (same as the run sheet prefills).
         const title = fill(ctx.params.title || '', ctx).trim() || (await lastCommit(ctx.profile, ctx.region, repo, source))?.title || '';
         if (!title) throw new CardInputError(t('Enter a title', 'Bir başlık gir'));
         const pr = await createPullRequest(ctx.profile, ctx.region, {
@@ -239,6 +229,61 @@ export const codecommitCards: ServiceCards = {
         },
       ],
       link: (ctx) => ({ service: 'codecommit', resource: ctx.params.repository, tab: ctx.params.tab || 'commits' }),
+    },
+    {
+      id: 'codecommit.search',
+      kind: 'link',
+      name: t('Search in code', 'Kodda ara'),
+      description: t('Runs CodeCommit\'s "Search everywhere" with these settings - across repositories, branches, folders, files and (optionally) file contents.', 'CodeCommit\'in detaylı aramasını bu ayarlarla çalıştırır - repolar, branch\'ler, klasörler, dosyalar ve (istenirse) dosya içerikleri.'),
+      icon: 'text.magnifyingglass',
+      params: [
+        { key: 'query', label: t('Search for', 'Aranacak'), type: 'text', required: true, maxLength: 200, pattern: '\\S.*\\S.*\\S', patternMessage: t('at least 3 characters', 'en az 3 karakter'), placeholder: 'PaymentService' },
+        {
+          key: 'repository',
+          label: t('Repository (optional)', 'Repository (isteğe bağlı)'),
+          type: 'combo',
+          source: 'codecommit.repositories',
+          maxLength: 100,
+          hint: t('Empty = every repository.', 'Boş = bütün repolar.'),
+        },
+        {
+          key: 'contents',
+          label: t('File contents', 'Dosya içerikleri'),
+          type: 'select',
+          defaultValue: 'no',
+          choices: [
+            { value: 'no', label: t('Names only (fast)', 'Sadece adlar (hızlı)') },
+            { value: 'yes', label: t('Also inside files (slower)', 'Dosyaların içinde de (daha yavaş)') },
+          ],
+        },
+        {
+          key: 'branches',
+          label: t('Branches', 'Branch\'ler'),
+          type: 'select',
+          defaultValue: 'all',
+          choices: [
+            { value: 'all', label: t('All branches', 'Tüm branch\'ler') },
+            { value: 'default', label: t('Default branch only (faster)', 'Sadece varsayılan branch (daha hızlı)') },
+          ],
+        },
+        { key: 'fileTypes', label: t('File types (optional)', 'Dosya türleri (isteğe bağlı)'), type: 'text', maxLength: 300, placeholder: 'ts, json, yml', hint: t('Separated by commas; empty = all.', 'Virgülle ayırın; boş = hepsi.') },
+        { key: 'exclude', label: t('Exclude (optional)', 'Hariç (isteğe bağlı)'), type: 'text', maxLength: 500, defaultValue: 'node_modules, dist', placeholder: 'node_modules, dist', hint: t('Folders or files with these names are skipped, at any depth.', 'Bu adlardaki klasör ve dosyalar, hangi derinlikte olursa olsun, taranmaz.') },
+      ],
+      link: (ctx) => {
+        const list = (text: string | undefined) => (text || '').split(',').map((x) => x.trim().replace(/^\./, '').toLowerCase()).filter(Boolean);
+        const repository = (ctx.params.repository || '').trim();
+        return {
+          service: 'codecommit',
+          codeSearch: {
+            query: (ctx.params.query || '').trim(),
+            repositories: repository ? [repository] : [],
+            fileTypes: list(ctx.params.fileTypes),
+            exclude: ctx.params.exclude || '',
+            contents: ctx.params.contents === 'yes',
+            defaultBranchOnly: ctx.params.branches === 'default',
+          },
+        };
+      },
     },
   ],
 };

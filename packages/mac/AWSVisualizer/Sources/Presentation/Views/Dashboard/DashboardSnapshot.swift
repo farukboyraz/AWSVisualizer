@@ -1,10 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Developer aid: `AWSVIS_DASHBOARD_SNAPSHOT=<folder>` renders the dashboard
-/// with sample data (no sidecar, no AWS) to PNGs - light/dark × EN/TR, wide
-/// and narrow - and quits. Lets a layout change be checked without screen
-/// recording permission or a signed-in account.
+/// Developer aid: `AWSVIS_DASHBOARD_SNAPSHOT=<folder>` renders the dashboard with sample data (no sidecar, no AWS) to PNGs.
 enum DashboardSnapshot {
     @MainActor static func runIfRequested() {
         guard let folder = ProcessInfo.processInfo.environment["AWSVIS_DASHBOARD_SNAPSHOT"], !folder.isEmpty else { return }
@@ -34,7 +31,6 @@ enum DashboardSnapshot {
         monthly.hideEmptyServices = true
         monthly.servicesLayout = .flat
         let monthlyModel = model.with(costState: .loaded(sampleMonthlyCost))
-        // Mixed section sizes (S / M / L).
         var sized = DashboardPrefs.defaults
         sized.layout = sized.layout
             .resizing(.resourcesKpi, to: .large)
@@ -58,7 +54,6 @@ enum DashboardSnapshot {
                 profile: "sample-profile", region: "eu-west-1", account: "123456789012", favorites: ["lambda", "dynamodb", "s3", "cloudwatch"], width: width - 56,
                 costView: .constant(view), costMonth: .constant(DashboardContent.currentMonthKey), costMonths: .constant(6), chartStyle: .constant(view == .monthly ? .line : .bar), singleColor: .constant(name.hasPrefix("sizes")),
                 cardStates: cardStates,
-                // "loading": half the counts still on their way (the blurred text + loader).
                 loadingServices: name.hasPrefix("loading") ? Set(model.services.prefix(model.services.count / 2).map(\.id)) : []
             )
             .padding(28)
@@ -73,7 +68,43 @@ enum DashboardSnapshot {
                 print("wrote dashboard-\(name).png")
             }
         }
-        // The spend panel's settings popover, on its own.
+        do {
+            let hits = [
+                CodeCommitSearchHit(repository: "payment-api", kind: .branch, path: "feature/payment", branches: ["feature/payment"]),
+                CodeCommitSearchHit(repository: "payment-api", kind: .folder, path: "src/payment", branches: ["main", "dev"]),
+                CodeCommitSearchHit(repository: "payment-api", kind: .file, path: "src/payment/payment.ts", branches: ["main", "dev"]),
+                CodeCommitSearchHit(repository: "payment-api", kind: .file, path: "src/payment/payment.json", branches: ["main"]),
+                CodeCommitSearchHit(repository: "payment-api", kind: .content, path: "docs/README.md", branches: ["main"], line: 12, text: "Payment gateway settings"),
+            ]
+            func rows(_ nodes: [CodeCommitSearchNode], _ depth: Int = 0) -> [(CodeCommitSearchNode, Int)] {
+                nodes.flatMap { [($0, depth)] + rows($0.children, depth + 1) }
+            }
+            let list = rows(CodeCommitSearchTree.nodes(repository: "payment-api", hits: hits))
+            let tree = VStack(spacing: 0) {
+                ForEach(list, id: \.0.id) { node, depth in
+                    CodeCommitSearchRow(node: node, depth: depth, isCollapsed: false, query: "payment", matchCase: false, language: .tr, onToggle: {}, onOpen: { _ in })
+                }
+            }
+            .frame(width: 900)
+            .background(Color(nsColor: .windowBackgroundColor))
+            write(tree, name: "codecommit-search-tree", dir: dir)
+            for formWidth in [1250, 1000, 700] {
+                let form = CodeCommitSearchView(model: CodeCommitSearchModel(), repositories: ["payment-api", "web"], onOpen: { _ in })
+                    .frame(width: CGFloat(formWidth), height: 170, alignment: .top)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                write(form, name: "codecommit-search-form-\(formWidth)", dir: dir)
+            }
+            let json = #"[{"value":"logs/2026/","label":"..","detail":"logs/2026/"},{"value":"logs/2026/11/archive/","label":"📁 archive/","detail":"logs/2026/11/archive/"},{"value":"logs/2026/11/app.log","label":"📄 app.log","detail":"2.4 MB"},{"value":"logs/2026/11/errors.json","label":"📄 errors.json","detail":"18 KB"}]"#
+            if let options = try? JSONDecoder().decode([CardOption].self, from: Data(json.utf8)) {
+                let browser = VStack(alignment: .leading, spacing: 5) {
+                    CardS3Browser(bucket: "acme-reports", options: options, isLoading: false, value: .constant("logs/2026/11/app.log"), language: .tr, scrolls: false)
+                }
+                .padding(12)
+                .frame(width: 600)
+                .background(Color(nsColor: .windowBackgroundColor))
+                write(browser, name: "card-s3-browser", dir: dir)
+            }
+        }
         for (scheme, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSAppearance.current = NSAppearance(named: appearance)
             let selection = DashboardCostSelection(view: .constant(.monthly), month: .constant(DashboardContent.currentMonthKey), months: .constant(6), chartStyle: .constant(.bar), singleColor: .constant(true))
@@ -82,9 +113,6 @@ enum DashboardSnapshot {
                 .environment(\.colorScheme, appearance == .darkAqua ? .dark : .light)
             write(panel, name: "cost-settings-\(scheme)", dir: dir)
         }
-        // Donut with very thin slices (1 resource next to hundreds) at every
-        // size - such slices once crashed Swift Charts (rounded corners /
-        // insets wider than the slice).
         do {
             var categories = model.categories
             if let donor = categories.first?.services.first {
@@ -101,7 +129,6 @@ enum DashboardSnapshot {
                 write(donut, name: "donut-thin-\(Int(size))", dir: dir)
             }
         }
-        // The spend chart in each style, and its tooltip.
         if let cost = model.cost {
             for (scheme, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 NSAppearance.current = NSAppearance(named: appearance)
@@ -121,7 +148,6 @@ enum DashboardSnapshot {
                         .environment(\.colorScheme, appearance == .darkAqua ? .dark : .light)
                     write(single, name: "chart-single-\(style.rawValue)-\(scheme)", dir: dir)
                 }
-                // Tooltip in place: a period in the middle and one at each edge.
                 for (name, index) in [("mid", cost.daily.count / 2), ("left", 0), ("right", cost.daily.count - 1)] {
                     let pinned = DashboardCostChart(cost: cost, style: name == "right" ? .line : .bar, language: .tr, pinned: cost.daily[index].date)
                         .frame(width: 860, height: 300)

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// EBS: volumes and the snapshots this account owns, switched at the top
-/// of the list panel like the console's Volumes / Snapshots pages.
+/// EBS: volumes and the snapshots this account owns.
 struct EbsView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api

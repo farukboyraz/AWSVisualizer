@@ -103,18 +103,11 @@ export interface DdbSearchResult {
   items: Record<string, any>[];
   /** Items examined in this call (matched or not). */
   scannedCount: number;
-  /**
-   * Opaque resume token (per-segment scan positions of the parallel scan) -
-   * pass it back as `cursor` to continue. Absent once every segment reached
-   * the end of the table.
-   */
+  /** Opaque resume token (per-segment scan positions of the parallel scan). */
   cursor?: string;
   /** How many parallel scan segments the search uses (informational). */
   totalSegments: number;
-  /**
-   * Set when the conditions pin a partition key and the search reads only
-   * that partition with Query (`indexName` absent = the table's own key).
-   */
+  /** Set when the conditions pin a partition key and the search reads only that partition with Query. */
   route?: { indexName?: string; attribute: string; value: string; sortKey?: { attribute: string; value: string } };
 }
 
@@ -557,7 +550,7 @@ export interface CostSummary {
   currency: string;
   period: { start: string; end: string };
   serviceBreakdown: { service: string; amount: string }[];
-  /** Spend per day (granularity daily) or per month (monthly) of the period - named `daily` for older apps. */
+  /** Spend per day (granularity daily) or per month (monthly) of the period. */
   daily?: { date: string; amount: string }[];
   granularity?: 'daily' | 'monthly';
   /** Date of each `daily` point -> its services, largest first. */
@@ -670,8 +663,7 @@ export interface CodeCommitComment {
 
 export interface CodeCommitCommentThread {
   location?: CodeCommitCommentLocation;
-  /** The comparison the thread was written on; an inline thread whose
-   *  afterCommitId is not the PR's current source commit is outdated. */
+  /** The comparison the thread was written on. */
   beforeCommitId?: string;
   afterCommitId?: string;
   comments: CodeCommitComment[];
@@ -739,10 +731,7 @@ export interface SecretsManagerVersionStage {
   stages: string[];
 }
 
-// Deliberately has no field for the secret's actual value - the list/detail
-// endpoints never call GetSecretValue. The value is only ever fetched
-// on-demand via a separate reveal endpoint (see SecretsManagerSecretValue),
-// never bundled into this response automatically.
+/** Deliberately has no field for the secret's actual value. */
 export interface SecretsManagerSecretDetail {
   name: string;
   arn: string;
@@ -848,8 +837,6 @@ export interface RestApi {
   createdDate?: string;
   endpointType?: string;
 }
-
-// API Gateway v2 - HTTP and WebSocket APIs
 
 export interface HttpApi {
   apiId: string;
@@ -1021,7 +1008,7 @@ export interface ProfileCheckResult {
   region: string;
   accountId?: string;
   roleName?: string;
-  /** The `[sso-session ...]` this profile signs in through - what a "Log in" for it has to refresh. */
+  /** The `[sso-session ...]` this profile signs in through. */
   ssoSession?: string;
   valid: boolean;
   identity?: CallerIdentity;
@@ -1058,12 +1045,6 @@ export interface SsoSession {
   sso_region: string;
   sso_registration_scopes?: string;
 }
-
-// ---------------------------------------------------------------------------
-// Shared tag shape for the services deepened together (ECS, RDS, Route53,
-// ELB, SNS, ECR) - older services each declared their own identical
-// `XxxTag`; these six share one so the Swift side can share one editor.
-// ---------------------------------------------------------------------------
 
 export interface ResourceTag {
   key: string;
@@ -1443,11 +1424,9 @@ export interface EcrScanFindings {
   findings: EcrScanFinding[];
 }
 
-// ---- DynamoDB table administration (Overview / Indexes / Monitor / Backups / Query / PartiQL) ----
-
 export interface DdbIndexInfo {
   indexName: string;
-  /** "GSI" | "LSI" */
+  /** "GSI" | "LSI". */
   indexType: string;
   keySchema: { attributeName: string; keyType: string }[];
   projectionType?: string;
@@ -1468,7 +1447,7 @@ export interface DdbTableDetail {
   creationDateTime?: string;
   keySchema: { attributeName: string; keyType: string }[];
   attributeDefinitions: { attributeName: string; attributeType: string }[];
-  /** "PAY_PER_REQUEST" (on-demand) | "PROVISIONED" */
+  /** "PAY_PER_REQUEST" (on-demand) | "PROVISIONED". */
   billingMode: string;
   readCapacity?: number;
   writeCapacity?: number;

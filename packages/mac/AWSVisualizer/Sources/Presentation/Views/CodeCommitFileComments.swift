@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// The expandable comments drawer under a pull request file's diff (the
-/// Changes tab). Lists the file's threads - line comments sorted by line,
-/// whole-file comments first, outdated ones (written on an older source
-/// commit) last - and has the composer. The target line comes from a click
-/// on a diff line number (`FileDiffContentView.onLineTap`); with no line
-/// the comment is on the whole file. Same AWS call as the Comments tab
-/// (`PostCommentForPullRequest` with a `location`).
+/// The expandable comments drawer under a pull request file's diff (the Changes tab).
 struct CodeCommitFileComments: View {
     let repositoryName: String
     let pullRequest: CodeCommitPullRequest
@@ -16,7 +10,7 @@ struct CodeCommitFileComments: View {
     let loadError: String?
     @Binding var target: DiffLineRef?
     @Binding var isExpanded: Bool
-    /// The line last clicked in the diff - its threads are highlighted.
+    /// The line last clicked in the diff.
     let focus: DiffLineRef?
     /// Bumped on every line click, to scroll there and focus the composer.
     let focusToken: Int

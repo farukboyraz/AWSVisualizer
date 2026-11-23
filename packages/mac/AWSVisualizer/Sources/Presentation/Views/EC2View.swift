@@ -73,10 +73,7 @@ struct EC2View: View {
         }
     }
 
-    /// A collapsible group of instances sharing one state - same tap-to-
-    /// toggle folder pattern as the branch/log-group trees (`PathTree.swift`),
-    /// just grouped by state instead of by "/" path since EC2 instances
-    /// don't have hierarchical names.
+    /// A collapsible group of instances sharing one state.
     private func stateGroup(_ stateName: String, _ instances: [Ec2Instance]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -181,11 +178,7 @@ struct EC2View: View {
     }
 }
 
-/// A minimal, power-user "Launch Instance" - AMI ID and instance type typed
-/// by hand (no AMI browser), key pair picked from what's already in the
-/// account, security group/subnet as optional plain IDs. AWS's own launch
-/// wizard has a lot more (storage config, user data, multiple ENIs, etc.)
-/// that's out of scope here.
+/// A minimal, power-user "Launch Instance".
 private struct LaunchInstanceSheet: View {
     var onLaunched: () -> Void
 

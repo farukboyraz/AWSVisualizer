@@ -137,7 +137,7 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
 export const wellArchitectedAdapter: PageServiceAdapter = {
   list,
   detail,
-  // The Tag APIs name the parameter WorkloadArn but accept lens ARNs too.
+  /** The Tag APIs name the parameter WorkloadArn but accept lens ARNs too. */
   async addTag(profile, region, _id, arn, key, value) {
     if (!arn) throw httpError('Missing ARN', 400);
     await client(profile, region).send(new TagResourceCommand({ WorkloadArn: arn, Tags: { [key]: value } }));

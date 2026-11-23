@@ -68,11 +68,7 @@ function toServiceSummary(s: Service): EcsServiceSummary {
   };
 }
 
-/**
- * ListServices pages at 10 by default and DescribeServices accepts at most
- * 10 services per call - both limits are walked here, otherwise a cluster
- * with more than 10 services silently showed only the first page.
- */
+/** ListServices pages at 10 by default and DescribeServices accepts at most 10 services per call. */
 export async function listServices(profile: string, region: string, cluster: string): Promise<EcsServiceSummary[]> {
   const client = createEcsClient(profile, region);
   const arns: string[] = [];
@@ -139,8 +135,6 @@ export async function getServiceDetail(profile: string, region: string, cluster:
       createdAt: d.createdAt?.toISOString(),
       updatedAt: d.updatedAt?.toISOString(),
     })),
-    // ECS keeps the last 100 events; the console's Health tab shows them
-    // newest first, which is already the API's order.
     events: (s.events || []).map((e) => ({
       id: e.id || '',
       createdAt: e.createdAt?.toISOString(),
@@ -164,9 +158,6 @@ export async function listServiceTasks(
     const res = await client.send(new ListTasksCommand({ cluster, serviceName: service, desiredStatus, nextToken, maxResults: 100 }));
     arns.push(...(res.taskArns || []));
     nextToken = res.nextToken;
-    // Stopped tasks linger for about an hour and can pile up during a
-    // crash loop - cap the walk so one service can't produce an unbounded
-    // response (the same "bound the work per request" rule as CodeCommit).
   } while (nextToken && arns.length < 200);
   if (arns.length === 0) return [];
 
@@ -237,8 +228,6 @@ export async function getTaskDefinition(profile: string, region: string, taskDef
       portMappings: (c.portMappings || []).map(
         (p) => `${p.hostPort ?? p.containerPort ?? '?'}:${p.containerPort ?? '?'}/${p.protocol || 'tcp'}`
       ),
-      // Only counts - values can hold credentials and the console hides
-      // secrets too; the full definition is one click away in the console.
       environmentCount: c.environment?.length || 0,
       secretsCount: c.secrets?.length || 0,
       logGroup: c.logConfiguration?.options?.['awslogs-group'],
@@ -252,7 +241,7 @@ export async function updateDesiredCount(profile: string, region: string, cluste
   return getServiceDetail(profile, region, cluster, service);
 }
 
-/** The console's "Update service → Force new deployment" - same task definition, fresh tasks. */
+/** The console's "Update service → Force new deployment". */
 export async function forceNewDeployment(profile: string, region: string, cluster: string, service: string): Promise<EcsServiceDetail> {
   const client = createEcsClient(profile, region);
   await client.send(new UpdateServiceCommand({ cluster, service, forceNewDeployment: true }));

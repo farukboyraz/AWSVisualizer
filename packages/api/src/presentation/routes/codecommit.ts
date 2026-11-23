@@ -44,6 +44,7 @@ import {
   deleteRepositoryFile,
   searchFilePaths,
 } from '../../infrastructure/aws/codecommit.js';
+import { startCodeSearch, continueCodeSearch } from '../../infrastructure/aws/codecommit-search.js';
 import type { CodeCommitMergeOption, CodeCommitRepositoryTrigger } from '../../domain/entities/index.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
 
@@ -484,8 +485,6 @@ router.post('/codecommit/repositories/delete', async (req, res) => {
   }
 });
 
-// --- Pull request comments ---
-
 router.get('/codecommit/pull-requests/comments', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';
@@ -563,8 +562,6 @@ router.post('/codecommit/comments/delete', async (req, res) => {
   }
 });
 
-// --- Pull request approvals ---
-
 router.get('/codecommit/pull-requests/approvals', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';
@@ -594,8 +591,6 @@ router.post('/codecommit/pull-requests/approvals', async (req, res) => {
     res.status(error.status).json(error);
   }
 });
-
-// --- Pull request activity timeline ---
 
 router.get('/codecommit/pull-requests/events', async (req, res) => {
   try {
@@ -656,8 +651,6 @@ router.post('/codecommit/triggers/test', async (req, res) => {
   }
 });
 
-// --- File edit / direct commit ---
-
 router.put('/codecommit/file', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';
@@ -692,8 +685,6 @@ router.post('/codecommit/file/delete', async (req, res) => {
   }
 });
 
-// --- Quick file switcher ---
-
 router.get('/codecommit/files/search', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';
@@ -704,6 +695,18 @@ router.get('/codecommit/files/search', async (req, res) => {
     const cursor = (req.query.cursor as string) || undefined;
     const limit = req.query.limit ? Number(req.query.limit) : 10;
     res.json(await searchFilePaths(profile, region, repositoryName, commitSpecifier, query, cursor, limit));
+  } catch (err) {
+    const error = handleApiError(err);
+    res.status(error.status).json(error);
+  }
+});
+
+router.post('/codecommit/search', async (req, res) => {
+  try {
+    const profile = (req.query.profile as string) || '';
+    const region = (req.query.region as string) || '';
+    const { query, options, cursor } = req.body || {};
+    res.json(cursor ? await continueCodeSearch(cursor) : await startCodeSearch(profile, region, query, options));
   } catch (err) {
     const error = handleApiError(err);
     res.status(error.status).json(error);

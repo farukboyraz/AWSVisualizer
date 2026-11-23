@@ -1,14 +1,6 @@
 import Foundation
 
-/// Turns Filter Builder conditions into a DynamoDB PartiQL `SELECT` - the
-/// "Search with PartiQL" button. Conditions fold left to right like the
-/// builder does (`((a OR b) AND c)`), so each step is parenthesized rather
-/// than relying on PartiQL's AND-before-OR precedence.
-///
-/// Differences from the builder's own matching that can't be expressed in
-/// PartiQL: comparisons are case-sensitive and typed (a column whose loaded
-/// values are numbers/booleans gets unquoted literals, see `ValueKind`), and
-/// BNN only covers missing / NULL / empty string, not the text "null"/"none".
+/// Turns Filter Builder conditions into a DynamoDB PartiQL `SELECT`.
 enum PartiQLFilterBuilder {
     enum ValueKind { case string, number, bool }
 
@@ -106,19 +98,14 @@ enum PartiQLFilterBuilder {
     }
 }
 
-/// Spots the slow PartiQL mistake: `FROM "Table"` with `WHERE "GSI1PK" =`
-/// on an index key. DynamoDB never picks an index by itself - without
-/// `FROM "Table"."Index"` that's a full table Scan (seconds) instead of a
-/// Query on one partition (milliseconds), even though the result is the same.
+/// Spots the slow PartiQL mistake: `FROM "Table"` with `WHERE "GSI1PK" =` on an index key.
 enum PartiQLIndexAdvisor {
     struct Suggestion: Equatable {
         let indexName: String
         let partitionKey: String
         /// The statement with `FROM "Table"` → `FROM "Table"."Index"`.
         let rewritten: String
-        /// Safe to apply on Run without asking: the index projects every
-        /// attribute and the WHERE has no OR, so reading the index returns
-        /// exactly the rows the table scan would - only much faster.
+        /// Safe to apply on Run without asking: the index projects every attribute and the WHERE has no OR.
         let isAutomatic: Bool
     }
 
@@ -126,7 +113,6 @@ enum PartiQLIndexAdvisor {
         let trimmed = statement.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.uppercased().hasPrefix("SELECT") else { return nil }
         let from = PartiQLFilterBuilder.ident(tableName)
-        // Only the bare table: `FROM "T"` not followed by `."Index"`.
         let pattern = "FROM\\s+" + NSRegularExpression.escapedPattern(for: from) + "(?!\\s*\\.)"
         guard let fromRegex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = fromRegex.firstMatch(in: statement, range: NSRange(statement.startIndex..., in: statement)),
@@ -136,7 +122,6 @@ enum PartiQLIndexAdvisor {
             let p = "(^|[^A-Za-z0-9_\"])\"?" + NSRegularExpression.escapedPattern(for: attribute) + "\"?\\s*="
             return wherePart.range(of: p, options: .regularExpression) != nil
         }
-        // The table's own partition key already makes it a Query.
         if let tablePK = tableKeySchema.first(where: { $0.keyType == "HASH" })?.attributeName, hasEquality(tablePK) { return nil }
         for index in indexes where index.indexType == "GSI" {
             guard let pk = index.keySchema.first(where: { $0.keyType == "HASH" })?.attributeName, hasEquality(pk) else { continue }

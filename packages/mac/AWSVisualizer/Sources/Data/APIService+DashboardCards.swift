@@ -19,8 +19,7 @@ extension APIService {
         try await post("/api/dashboard/card-preview", body: ["service": service, "template": template, "profile": profile, "region": region, "params": params])
     }
 
-    /// Runs a saved action card. `confirm` is always sent - the app only calls this after the user confirmed.
-    /// `profile` / `region` are used by "all profiles" cards (the sidecar ignores them otherwise).
+    /// Runs a saved action card.
     func runCard(id: String, params: [String: String], profile: String, region: String) async throws -> DashboardCached<CardActionResult> {
         struct Entry: Decodable { let fetchedAt: String; let data: CardActionResult }
         let entry: Entry = try await post("/api/dashboard/cards/\(Self.pathID(id))/run", query: ["profile": profile, "region": region], body: ["confirm": true, "params": params])

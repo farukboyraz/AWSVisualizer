@@ -56,7 +56,7 @@ async function endpoints(c: DatabaseMigrationServiceClient, Filters?: Filter[]):
   return out;
 }
 
-/** DMS treats "not found" in a filter as an error; empty results are fine. */
+/** DMS treats "not found" in a filter as an error. */
 const isNotFound = (err: unknown) => (err as { name?: string })?.name === 'ResourceNotFoundFault';
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
@@ -108,7 +108,7 @@ function taskActions(t: ReplicationTask): PageAction[] {
   }
 }
 
-/** JSON settings come back as strings - reformat for reading. */
+/** JSON settings come back as strings. */
 const pretty = (raw?: string) => {
   if (!raw) return undefined;
   try {
@@ -130,7 +130,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
       {
         eps: endpoints(c, [{ Name: 'endpoint-arn', Values: [t.SourceEndpointArn || '', t.TargetEndpointArn || ''] }]),
         stats: c.send(new DescribeTableStatisticsCommand({ ReplicationTaskArn: arn, MaxRecords: 500 })),
-        // The SDK enum only lists replication-instance; the API also accepts replication-task.
         events: c.send(new DescribeEventsCommand({ SourceType: 'replication-task' as 'replication-instance', SourceIdentifier: t.ReplicationTaskIdentifier, Duration: EVENT_WINDOW_MINUTES })),
         tags: c.send(new ListTagsForResourceCommand({ ResourceArn: arn })),
       },
@@ -263,7 +262,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
       tabs: [
         tab('Details', {
           sections: [
-            // Engine-specific settings objects may contain passwords - only these plain fields are returned.
             section('Endpoint', [
               ['Type', e.EndpointType],
               ['Engine', e.EngineDisplayName ?? e.EngineName],

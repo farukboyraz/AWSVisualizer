@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Mirrors a distribution's page in the CloudFront console - same tabs:
-/// General, Security, Origins, Behaviors, Error pages, Invalidations,
-/// Tags - with Enable/Disable and Delete in the action bar. Built from the
-/// shared detail components.
+/// Mirrors a distribution's page in the CloudFront console.
 struct CloudFrontDistributionDetailView: View {
     let distributionId: String
     var onDeleted: () -> Void
@@ -186,7 +183,7 @@ private struct CloudFrontGeneralTab: View {
     }
 }
 
-/// Domain name with a copy button - the value people come here for.
+/// Domain name with a copy button.
 private struct DetailItemCopy: View {
     let label: String
     let value: String
@@ -199,8 +196,7 @@ private struct DetailItemCopy: View {
     }
 }
 
-/// The console's Security tab: AWS WAF, viewer TLS certificate and
-/// geographic restrictions.
+/// The console's Security tab: AWS WAF, viewer TLS certificate and geographic restrictions.
 private struct CloudFrontSecurityTab: View {
     let detail: CloudFrontDistributionDetail
 
@@ -263,8 +259,7 @@ private struct CloudFrontErrorPagesView: View {
     }
 }
 
-/// Lists recent invalidations and creates new ones - one path per line,
-/// like the console's "Create invalidation" form.
+/// Lists recent invalidations and creates new ones.
 private struct CloudFrontInvalidationsView: View {
     let distributionId: String
 

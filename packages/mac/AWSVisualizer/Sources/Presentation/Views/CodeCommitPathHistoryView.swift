@@ -1,14 +1,6 @@
 import SwiftUI
 
-/// "git log -- <path>" for a folder in the Files tab - shows commits that
-/// touched anything underneath it (subfolders included). Files show their
-/// history inline in the preview pane instead (`CodeCommitFilePreviewPane`)
-/// since there's already a content area to reuse there; a folder has no
-/// such area, so this stays a popup. Reuses the same commit table
-/// (view/compare) as the branch-wide Commits tab. Paginated - each page
-/// walks a bounded slice of the commit graph server-side, so "Load More"
-/// keeps going deeper instead of one request trying to walk the whole
-/// history (which is what used to time out).
+/// "git log -- <path>" for a folder in the Files tab.
 struct CodeCommitPathHistoryView: View {
     let repositoryName: String
     let commitSpecifier: String
@@ -112,8 +104,6 @@ struct CodeCommitPathHistoryView: View {
             nextCursor = page.nextCursor
             commitsState = .loaded(commits)
         } catch {
-            // Keep the commits already loaded on screen - only surface
-            // the error, don't blow away a page that already succeeded.
         }
         isLoadingMore = false
     }

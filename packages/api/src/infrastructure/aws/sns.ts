@@ -24,7 +24,6 @@ export async function listTopics(profile: string, region: string): Promise<SnsTo
   const client = createClient(profile, region);
   const topics: SnsTopic[] = [];
   let nextToken: string | undefined;
-  // ListTopics pages at 100 - walked so accounts with more topics aren't cut off.
   do {
     const response = await client.send(new ListTopicsCommand({ NextToken: nextToken }));
     for (const t of response.Topics || []) {
@@ -88,8 +87,6 @@ export async function listSubscriptions(profile: string, region: string, topicAr
   do {
     const res = await client.send(new ListSubscriptionsByTopicCommand({ TopicArn: topicArn, NextToken: nextToken }));
     for (const s of res.Subscriptions || []) {
-      // Unconfirmed subscriptions have no real ARN yet - SNS returns the
-      // literal string "PendingConfirmation" (and they can't be deleted).
       const pending = s.SubscriptionArn === 'PendingConfirmation';
       subs.push({
         subscriptionArn: s.SubscriptionArn || '',
@@ -141,8 +138,6 @@ export async function createTopic(profile: string, region: string, name: string,
   const attributes: Record<string, string> = {};
   if (fifo) attributes.FifoTopic = 'true';
   if (displayName) attributes.DisplayName = displayName;
-  // FIFO topic names must end in ".fifo" - appended here so the form
-  // doesn't have to teach that rule.
   const finalName = fifo && !name.endsWith('.fifo') ? `${name}.fifo` : name;
   const res = await client.send(new CreateTopicCommand({ Name: finalName, Attributes: attributes }));
   return { topicArn: res.TopicArn || '', name: finalName };

@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** Amazon Pinpoint: shut down by AWS on 30 October 2026 - information page only. */
+/** Amazon Pinpoint: shut down by AWS on 30 October 2026. */
 export const pinpointAdapter = infoPageAdapter({
   title: "Amazon Pinpoint",
   subtitle: "Customer engagement (campaigns, journeys)",

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Settings → Layout → File icons (persisted as `fileIconTheme` in
-/// ~/.awsvisualizer): how files and folders look in every file list - S3,
-/// archives opened from S3, CodeCommit, Lambda's code tree, diff file lists.
+/// Settings → Layout → File icons (persisted as `fileIconTheme` in ~/.awsvisualizer): how files and folders look in.
 enum FileIconTheme: String, CaseIterable, Identifiable {
     /// A symbol per file type, each in its own color (default).
     case colorful
@@ -105,13 +103,11 @@ extension EnvironmentValues {
     }
 }
 
-/// The icon in front of a file or folder name, in the theme picked in
-/// Settings. Every file list uses this instead of hard-coding a symbol.
+/// The icon in front of a file or folder name, in the theme picked in Settings.
 struct FileIcon: View {
     let name: String
     var isFolder = false
-    /// An archive currently opened like a folder (S3) - drawn as a folder
-    /// in the archive's color.
+    /// An archive currently opened like a folder (S3).
     var isOpenArchive = false
 
     @Environment(\.fileIconTheme) private var theme

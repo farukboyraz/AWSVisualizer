@@ -8,10 +8,7 @@ import { genericOptions, genericTemplates } from './generic.js';
 import { type CardTemplate, type OptionSource } from './types.js';
 import { validateFields } from '../form-fields.js';
 
-/**
- * Every card template, looked up by service. Adding cards for another
- * service = one new file exporting a `ServiceCards`, listed here.
- */
+/** Every card template, looked up by service. */
 const SERVICE_CARDS = [s3Cards, dynamodbCards, codecommitCards, sqsCards, cloudwatchCards, noteCards];
 
 const byService = new Map(SERVICE_CARDS.map((s) => [s.service, s]));
@@ -32,16 +29,12 @@ export function optionSource(service: string, id: string): OptionSource | undefi
   return undefined;
 }
 
-/** What the app needs to draw the form - no functions. */
+/** What the app needs to draw the form. */
 export function describeTemplate(tpl: CardTemplate) {
   return { id: tpl.id, kind: tpl.kind, name: tpl.name, description: tpl.description, icon: tpl.icon, params: tpl.params, confirm: tpl.confirm, hasPreview: !!tpl.preview };
 }
 
-/**
- * Checks params against the template: required, length, pattern, choices.
- * `scope: 'card'` checks what is saved with the card; 'run' adds the
- * run-time params of an action. Unknown keys are dropped.
- */
+/** Checks params against the template: required, length, pattern, choices. */
 export function validateParams(tpl: CardTemplate, raw: unknown, scope: 'card' | 'run'): Record<string, string> {
   return validateFields(tpl.params, raw, scope);
 }

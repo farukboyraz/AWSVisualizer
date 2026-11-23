@@ -1,11 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// The dashboard's sections as rows, top to bottom (`display.dashboard.layout`
-/// in ~/.awsvisualizer), and each section's size (`display.dashboard.sizes`).
-/// Same rules as packages/api/src/config/dashboard-layout.ts: a row is 4
-/// columns; like macOS widgets a section is small (1 column), medium (2)
-/// or large (the whole row), and a row holds sections while their sizes fit in 4.
+/// The dashboard's sections as rows, top to bottom (`display.dashboard.layout` in ~/.awsvisualizer).
 struct DashboardLayout: Equatable {
     typealias Widget = DashboardPrefs.Widget
     typealias Size = DashboardPrefs.WidgetSize
@@ -25,8 +21,7 @@ struct DashboardLayout: Equatable {
 
     static let `default` = DashboardLayout(rows: defaultRows, sizes: [:])
 
-    /// Where a dragged section would go: into a row at an index, or as a
-    /// new row of its own before row `n` (`n == rows.count` = at the end).
+    /// Where a dragged section would go: into a row at an index, or as a new row of its own before row `n`.
     enum Target: Equatable {
         case slot(row: Int, index: Int)
         case newRow(Int)
@@ -42,9 +37,7 @@ struct DashboardLayout: Equatable {
         lhs.rows == rhs.rows && Widget.allCases.allSatisfy { lhs.size(of: $0) == rhs.size(of: $0) }
     }
 
-    /// A saved layout made safe to draw (same as the sidecar's `readLayout`):
-    /// unknown sizes fall back to the default, unknown / repeated ids are
-    /// dropped, overfull rows split, missing sections added back as their default rows.
+    /// A saved layout made safe to draw (same as the sidecar's `readLayout`): unknown sizes fall back to the default.
     init(reading raw: [[String]], sizes rawSizes: [String: String]) {
         var sizes: [Widget: Size] = [:]
         for (id, value) in rawSizes {
@@ -109,7 +102,7 @@ struct DashboardLayout: Equatable {
         DashboardLayout(rows: rows.map { $0.filter { $0 != widget } }.filter { !$0.isEmpty }, sizes: sizes)
     }
 
-    /// With the section put at `target`; nil when it doesn't fit there.
+    /// With the section put at `target`.
     func inserting(_ widget: Widget, at target: Target) -> DashboardLayout? {
         var copy = removing(widget)
         switch target {
@@ -131,9 +124,7 @@ struct DashboardLayout: Equatable {
         return rows[r].count == 1 ? .newRow(r) : .slot(row: r, index: i)
     }
 
-    /// The section at another size. When its row no longer fits, the
-    /// sections after it move to a row of their own below, so nothing
-    /// before it moves.
+    /// The section at another size.
     func resizing(_ widget: Widget, to size: Size) -> DashboardLayout {
         guard widget.sizes.contains(size) else { return self }
         var copy = self
@@ -165,8 +156,7 @@ extension DashboardPrefs {
 extension DashboardPrefs.Widget {
     typealias Size = DashboardPrefs.WidgetSize
 
-    /// The sizes the section offers (the spend chart, My cards and
-    /// Services have no small size).
+    /// The sizes the section offers (the spend chart, My cards and Services have no small size).
     var sizes: [Size] {
         switch self {
         case .customCards, .costTrend, .services: [.medium, .large]
@@ -189,16 +179,15 @@ extension DashboardPrefs.Widget {
         }
     }
 
-    /// About how tall the section is drawn at a size (the dashboard's
-    /// minimum height, and the layout editor's tiles scaled down) - so the
-    /// editor shows real proportions.
+    /// About how tall the section is drawn at a size.
     func height(_ size: Size) -> CGFloat {
         switch (self, size) {
         case (.resourcesKpi, .large), (.activeKpi, .large), (.costKpi, .large), (.attentionKpi, .large): 240
         case (.resourcesKpi, _), (.activeKpi, _), (.costKpi, _), (.attentionKpi, _): 135
-        case (.distribution, .small): 240
-        case (.distribution, _): 350
+        case (.distribution, .small): 260
+        case (.distribution, _): 370
         case (.topServices, .small): 210
+        case (.topServices, .medium): 320
         case (.topServices, _): 355
         case (.costByService, .small): 220
         case (.costByService, _): size == .large ? 380 : 300

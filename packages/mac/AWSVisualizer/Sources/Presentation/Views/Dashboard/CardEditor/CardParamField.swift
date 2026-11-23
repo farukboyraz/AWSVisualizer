@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Where a form reads its dropdowns from. Card forms use the dashboard's
-/// option sources; ResourcePage forms pass `loadOptions` (the page's own
-/// /pages/<service>/options route).
+/// Where a form reads its dropdowns from.
 struct CardFormContext {
     let service: String
     let profile: String
@@ -11,8 +9,7 @@ struct CardFormContext {
     var loadOptions: ((_ source: String, _ params: [String: String]) async throws -> [CardOption])? = nil
 }
 
-/// One template parameter as a form row: label, the right control for its
-/// type, its hint and - once something is typed - what's wrong with it.
+/// One template parameter as a form row: label, the right control for its type, its hint and.
 struct CardParamField: View {
     let param: CardTemplate.Param
     @Binding var params: [String: String]
@@ -65,9 +62,7 @@ struct CardParamField: View {
     }
 }
 
-/// A text field with a dropdown of choices loaded from the sidecar (buckets,
-/// folders, tables, branches…). Waits for the fields it depends on and
-/// reloads when they change; the value can also be typed.
+/// A text field with a dropdown of choices loaded from the sidecar (buckets, folders, tables, branches…).
 struct CardComboField: View {
     let param: CardTemplate.Param
     @Binding var value: String
@@ -118,7 +113,12 @@ struct CardComboField: View {
         if let failure {
             Label(failure, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange).lineLimit(3)
         }
+        if Self.browsableSources.contains(param.source ?? ""), missing.isEmpty, let bucket = params["bucket"], !bucket.isEmpty {
+            CardS3Browser(bucket: bucket, options: options, isLoading: isLoading, value: $value, language: language)
+        }
     }
+
+    private static let browsableSources: Set<String> = ["s3.paths", "s3.folders"]
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -159,7 +159,6 @@ struct CardComboField: View {
 
     private func load() async {
         guard missing.isEmpty, let source = param.source else { options = []; return }
-        // Typing in a field this depends on shouldn't fire a request per keystroke.
         try? await Task.sleep(nanoseconds: 350_000_000)
         if Task.isCancelled { return }
         isLoading = true

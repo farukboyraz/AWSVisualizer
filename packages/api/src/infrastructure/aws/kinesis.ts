@@ -107,7 +107,7 @@ async function streamPage(profile: string, region: string, id: string, name: str
   };
 }
 
-/** One readable line per destination - only addresses and settings, never tokens, keys or passwords. */
+/** One readable line per destination. */
 function destination(d: DestinationDescription): [string, string][] {
   const s3 = d.ExtendedS3DestinationDescription ?? d.S3DestinationDescription;
   const buffer = (h?: { SizeInMBs?: number; IntervalInSeconds?: number }) => (h ? `${h.SizeInMBs ?? '-'} MB / ${h.IntervalInSeconds ?? '-'} s` : '-');

@@ -19,7 +19,7 @@ const bytes = (b?: number) => (b === undefined ? undefined : b >= 1e12 ? `${(b /
 
 /** DataSync. */
 const ds = (p: string, r: string) => new DataSyncClient(clientConfig(p, r));
-/** Location type from its URI scheme (s3://, efs://, smb://, nfs://…); location details (credentials) are never read. */
+/** Location type from its URI scheme (s3://, efs://, smb://, nfs://…). */
 const locationType = (uri?: string) => uri?.split('://')[0]?.toUpperCase();
 
 export const dataSyncAdapter: PageServiceAdapter = {

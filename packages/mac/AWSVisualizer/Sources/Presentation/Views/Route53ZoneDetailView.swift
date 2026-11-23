@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Mirrors a hosted zone's console page: Records (with create / edit /
-/// delete for simple records), Hosted zone details, and Tags.
+/// Mirrors a hosted zone's console page: Records (with create / edit /delete for simple records), Hosted zone details.
 struct Route53ZoneDetailView: View {
     let zoneId: String
 
@@ -180,8 +179,7 @@ private struct Route53RecordsTab: View {
         }
     }
 
-    /// The zone's own NS and SOA records - Route53 refuses to delete them
-    /// and editing them is how a zone gets broken, so neither is offered.
+    /// The zone's own NS and SOA records.
     private func isApexSystemRecord(_ r: Route53Record) -> Bool {
         (r.type == "NS" || r.type == "SOA") && r.name.lowercased() == zoneName.lowercased()
     }

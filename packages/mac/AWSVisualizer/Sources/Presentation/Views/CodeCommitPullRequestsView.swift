@@ -3,10 +3,12 @@ import SwiftUI
 struct CodeCommitPullRequestsView: View {
     let repositoryName: String
     let defaultBranch: String
+    var refreshToken = 0
 
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
 
+    @State private var filter = ""
     @State private var status = "OPEN"
     @State private var state: LoadState<[CodeCommitPullRequest]> = .loading
     @State private var showNewPullRequest = false
@@ -14,18 +16,15 @@ struct CodeCommitPullRequestsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                TabBar(tabs: ["OPEN", "CLOSED"], selection: $status, style: .pills, title: { $0 == "OPEN" ? "Open" : "Closed" })
+            toolbar
+            Divider()
 
-                Spacer()
-
-                NewButton("New Pull Request") {
-                    showNewPullRequest = true
-                }
-            }
-            .padding()
-
-            LoadableContent(state, retry: { Task { await load() } }, emptyMessage: "No pull requests") { pullRequests in
+            LoadableContent(state, retry: { Task { await load() } }, emptyMessage: "No pull requests") { allPullRequests in
+                let pullRequests = allPullRequests.matching(filter)
+                if pullRequests.isEmpty {
+                    EmptyStateView(message: appState.language.ccNoMatchingPullRequests)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
                 List(pullRequests) { pr in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
@@ -58,9 +57,10 @@ struct CodeCommitPullRequestsView: View {
                     }
                 }
                 .listStyle(.plain)
+                }
             }
         }
-        .task(id: status) {
+        .task(id: "\(status)|\(refreshToken)") {
             await load()
         }
         .sheet(isPresented: $showNewPullRequest) {
@@ -74,6 +74,33 @@ struct CodeCommitPullRequestsView: View {
                 Task { await load() }
             }
         }
+    }
+
+    /// One slim row: which pull requests, a filter over them, and New.
+    private var toolbar: some View {
+        HStack(spacing: 10) {
+            MultiSwitchBox(
+                selection: $status,
+                options: [("OPEN", appState.language.ccOpenPullRequests), ("CLOSED", appState.language.ccClosedPullRequests)],
+                segmentWidth: 72,
+                height: 26
+            )
+            TextField(appState.language.filterPrompt, text: $filter)
+                .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 120, maxWidth: 260)
+            if case .loaded(let pullRequests) = state {
+                Text(appState.language.ccPullRequestCount(pullRequests.matching(filter).count))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            Spacer(minLength: 8)
+            NewButton("New Pull Request") {
+                showNewPullRequest = true
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
     }
 
     private func load() async {
@@ -91,9 +118,6 @@ struct CodeCommitPullRequestsView: View {
             _ = try await api.closeCodeCommitPullRequest(profile: appState.currentProfile, region: appState.currentRegion, pullRequestId: pr.pullRequestId)
             await load()
         } catch {
-            // Rare enough (row-level close failing) to just leave the PR as
-            // is and let the user retry from the detail sheet, which does
-            // surface the error.
         }
     }
 }
@@ -252,9 +276,7 @@ private struct NewPullRequestSheet: View {
         }
     }
 
-    /// Prefills the title with the message of the newest commit that source
-    /// actually has ahead of destination - not just the source branch tip,
-    /// which could differ from what the PR would really bring in.
+    /// Prefills the title with the message of the newest commit that source actually has ahead of destination.
     private func refreshAheadCommit() {
         aheadTask?.cancel()
         aheadHint = nil

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Run / Search" button - a thin, fixed-`.run` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Runs something and shows results - Run (Query, PartiQL), Search (Filter Builder), Resume, Compare, Log in.
+/// The app's "Run / Search" button.
 struct RunButton: View {
     var title: String?
     var systemImage: String?
@@ -10,6 +8,8 @@ struct RunButton: View {
     var compactSize: CGFloat = 26
     var isLoading: Bool = false
     var isDisabled: Bool = false
+    /// Still clicks while loading (e.g. to go back to a search running in the background).
+    var clickableWhileLoading = false
     var help: String?
     var action: () -> Void
 
@@ -20,9 +20,11 @@ struct RunButton: View {
         compactSize: CGFloat = 26,
         isLoading: Bool = false,
         isDisabled: Bool = false,
+        clickableWhileLoading: Bool = false,
         help: String? = nil,
         action: @escaping () -> Void
     ) {
+        self.clickableWhileLoading = clickableWhileLoading
         self.title = title
         self.systemImage = systemImage
         self.showIcon = showIcon
@@ -42,6 +44,7 @@ struct RunButton: View {
             compactSize: compactSize,
             isLoading: isLoading,
             isDisabled: isDisabled,
+            clickableWhileLoading: clickableWhileLoading,
             help: help,
             action: action
         )

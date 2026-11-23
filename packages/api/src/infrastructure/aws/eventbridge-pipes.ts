@@ -23,7 +23,6 @@ export const pipesAdapter: PageServiceAdapter = {
     const [kind, name] = splitId(id);
     if (kind !== 'pipe') throw httpError(`Unknown Pipes page: ${id}`, 400);
     const x = await pp(profile, region).send(new DescribePipeCommand({ Name: name }));
-    // Source / target parameters hold ARNs and settings (credentials are Secrets Manager ARNs).
     const tabs: PageTab[] = [
       tab('Details', {
         sections: [

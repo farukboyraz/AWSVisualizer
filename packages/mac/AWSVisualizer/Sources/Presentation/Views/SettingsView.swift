@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Everything in this sheet edits a local draft - nothing reaches
-/// `appState` or `~/.awsvisualizer` until "Save Changes" is pressed
-/// (`saveAll()`). The corner close button (`ConfirmingCloseButton`) warns
-/// before discarding a dirty draft, the same pattern the Filter Builder
-/// popup uses.
+/// Everything in this sheet edits a local draft.
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -19,13 +15,11 @@ struct SettingsView: View {
     @State private var showRawConfig = false
     @State private var workspaceEntries: [WorkspaceEntry] = []
 
-    // AWS SSO - `awsConfig` is the editable draft, `loadedAwsConfig` the
-    // last-saved baseline `isDirty` compares it against.
+    /// AWS SSO - `awsConfig` is the editable draft, `loadedAwsConfig` the last-saved baseline `isDirty` compares it against.
     @State private var awsConfig: AwsConfigSection?
     @State private var loadedAwsConfig: AwsConfigSection?
 
-    // Draft copies of every other "live" setting - bound to by the controls
-    // below instead of `appState` directly.
+    /// Draft copies of every other "live" setting.
     @State private var draftMaxTabs = 7
     @State private var draftDevTools = DevToolsConfig.empty
     @State private var draftDynamoDbAutoColumnWidth = true
@@ -34,13 +28,14 @@ struct SettingsView: View {
     @State private var draftLayoutMode: LayoutMode = .sideBySide
     @State private var draftWordWrap = false
     @State private var draftFileIconTheme: FileIconTheme = .colorful
+    @State private var draftSidebarMode: SidebarMode = .push
     @State private var draftHistoryLayout: LayoutMode = .singlePage
     @State private var draftButtonColors = ButtonColorConfig.defaults
     @State private var draftDefaultIDEBundleIdentifier = ""
     @State private var draftSelectedServices: Set<String> = []
     @State private var draftDashboard = DashboardPrefs.defaults
     @State private var draftDefaultServices: Set<String> = []
-    /// Default services saved whose packages are missing - offered for install.
+    /// Default services saved whose packages are missing.
     @State private var installAfterSave: InstallAfterSave?
 
     private struct InstallAfterSave: Identifiable {
@@ -61,6 +56,7 @@ struct SettingsView: View {
             || draftLayoutMode != appState.layoutMode
             || draftWordWrap != appState.wordWrapDefault
             || draftFileIconTheme != appState.fileIconTheme
+            || draftSidebarMode != appState.sidebarMode
             || draftHistoryLayout != appState.historyLayout
             || draftButtonColors != appState.buttonColors
             || draftDefaultIDEBundleIdentifier != appState.defaultIDEBundleIdentifier
@@ -70,7 +66,7 @@ struct SettingsView: View {
             || (awsConfig != nil && awsConfig != loadedAwsConfig)
     }
 
-    /// ALL can clear a service list while editing; neither list may be saved empty.
+    /// ALL can clear a service list while editing.
     private var hasEmptyServiceList: Bool {
         draftSelectedServices.isEmpty
             || (draftDefaultServices.isEmpty && draftDefaultServices != Set(appState.userDefaultServiceIDs))
@@ -82,6 +78,7 @@ struct SettingsView: View {
         if awsConfig != nil && awsConfig != loadedAwsConfig { pages.insert(.platforms) }
         if draftLayoutMode != appState.layoutMode || draftWordWrap != appState.wordWrapDefault
             || draftFileIconTheme != appState.fileIconTheme
+            || draftSidebarMode != appState.sidebarMode
             || draftCodeTheme != appState.codeTheme { pages.insert(.display) }
         if draftHistoryLayout != appState.historyLayout { pages.insert(.displayCodeCommit) }
         if draftDashboard.normalized != appState.dashboardPrefs.normalized { pages.insert(.dashboard) }
@@ -198,7 +195,6 @@ struct SettingsView: View {
                         options: FileIconTheme.allCases.map { ($0, $0.label) }
                     )
                 }
-                // Live preview of the picked theme.
                 HStack(spacing: 14) {
                     ForEach(["Reports/", "plan.eff", "config.json", "Program.cs", "layout.xml", "README.md", "logo.png", "notes.txt"], id: \.self) { name in
                         HStack(spacing: 4) {
@@ -209,6 +205,18 @@ struct SettingsView: View {
                 }
                 .environment(\.fileIconTheme, draftFileIconTheme)
                 Text("How files and folders look in S3, archives, CodeCommit, Lambda's code and diff file lists.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                HStack {
+                    Text(appState.language.sidebarModeTitle)
+                    Spacer()
+                    MultiSwitchBox(
+                        selection: $draftSidebarMode,
+                        options: SidebarMode.allCases.map { ($0, appState.language.sidebarModeLabel($0)) },
+                        segmentWidth: 120
+                    )
+                }
+                Text(appState.language.sidebarModeHint)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -445,6 +453,7 @@ struct SettingsView: View {
             draftLayoutMode = appState.layoutMode
             draftWordWrap = appState.wordWrapDefault
             draftFileIconTheme = appState.fileIconTheme
+            draftSidebarMode = appState.sidebarMode
             draftHistoryLayout = appState.historyLayout
             draftDashboard = appState.dashboardPrefs
             draftDefaultServices = Set(appState.userDefaultServiceIDs)
@@ -465,12 +474,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Every dirty field is pushed to the backend and `appState` together -
-    /// only the fields that actually changed make a request. `appState`
-    /// only updates *after* its matching request succeeds, so a failed
-    /// save leaves both the live app and the draft's "what's actually
-    /// saved" baseline untouched (the draft itself, still showing the
-    /// user's edits, is left alone either way).
+    /// Every dirty field is pushed to the backend and `appState` together.
     private func saveAll() async {
         isSaving = true
         saveError = nil
@@ -496,8 +500,9 @@ struct SettingsView: View {
                 _ = try await api.updateCodeTheme(draftCodeTheme)
                 appState.codeTheme = draftCodeTheme
             }
-            if draftLayoutMode != appState.layoutMode || draftWordWrap != appState.wordWrapDefault || draftFileIconTheme != appState.fileIconTheme || draftHistoryLayout != appState.historyLayout {
-                _ = try await api.updateViewPreferences(layoutMode: draftLayoutMode, wordWrap: draftWordWrap, fileIconTheme: draftFileIconTheme, historyLayout: draftHistoryLayout)
+            if draftLayoutMode != appState.layoutMode || draftWordWrap != appState.wordWrapDefault || draftFileIconTheme != appState.fileIconTheme || draftHistoryLayout != appState.historyLayout || draftSidebarMode != appState.sidebarMode {
+                _ = try await api.updateViewPreferences(layoutMode: draftLayoutMode, wordWrap: draftWordWrap, fileIconTheme: draftFileIconTheme, historyLayout: draftHistoryLayout, sidebarMode: draftSidebarMode)
+                appState.sidebarMode = draftSidebarMode
                 appState.historyLayout = draftHistoryLayout
                 appState.fileIconTheme = draftFileIconTheme
                 appState.layoutMode = draftLayoutMode
@@ -511,7 +516,6 @@ struct SettingsView: View {
             }
             if draftDefaultServices != Set(appState.userDefaultServiceIDs) {
                 let added = draftDefaultServices.subtracting(appState.userDefaultServiceIDs)
-                // Catalog order, so the saved list is stable.
                 let ordered = appState.serviceCatalog.map(\.id).filter(draftDefaultServices.contains)
                 try await api.setUserDefaultServices(ordered)
                 appState.userDefaultServiceIDs = ordered
@@ -656,10 +660,7 @@ struct SettingsView: View {
     }
 }
 
-/// Read-only popup showing exactly what's on disk at `~/.awsvisualizer` -
-/// reuses `StructuredContentView` (Formatted/Tree JSON toggle, syntax
-/// highlight) rather than a plain `TextEditor`, since the file is JSON and
-/// this component already exists for exactly that.
+/// Read-only popup showing exactly what's on disk at `~/.awsvisualizer`.
 private struct RawConfigFileView: View {
     @Environment(\.apiService) private var api
     @Environment(\.dismiss) private var dismiss
@@ -737,8 +738,7 @@ private struct LabeledField<Content: View>: View {
     }
 }
 
-/// One button kind's color editor: live preview, preset palette, custom
-/// color picker and hex field, Reset when it differs from the default.
+/// One button kind's color editor: live preview, preset palette, custom color picker and hex field.
 private struct ButtonColorCard: View {
     let kind: AppButtonKind
     @Binding var hex: String
@@ -857,8 +857,7 @@ private struct ButtonColorCard: View {
     }
 }
 
-/// Left-hand menu of the Settings window. Pages with a `parent` show as a
-/// sub-list under it (Services › DynamoDB, ...).
+/// Left-hand menu of the Settings window.
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general, platforms, display, displayCodeCommit, dashboard, buttons, services, defaultServices, dynamoDb, codeCommit, runtime, developer, about
 

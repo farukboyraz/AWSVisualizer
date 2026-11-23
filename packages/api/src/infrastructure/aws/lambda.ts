@@ -99,13 +99,7 @@ export async function getFunctionDetail(profile: string, region: string, functio
   };
 }
 
-/**
- * Last-24h summary for the Monitor tab - a single `GetMetricStatistics`
- * call per metric with `Period` set to the whole window so each comes back
- * as one datapoint, rather than pulling a full time series and charting it
- * (the console's Monitor tab does that; this app deliberately doesn't take
- * on a charting dependency for one metrics tab).
- */
+/** Last-24h summary for the Monitor tab. */
 export async function getFunctionMetrics(profile: string, region: string, functionName: string): Promise<LambdaMetricsSummary> {
   const client = createCloudWatchClient(profile, region);
   const endTime = new Date();
@@ -304,10 +298,7 @@ export async function deleteFunction(profile: string, region: string, functionNa
   await client.send(new DeleteFunctionCommand({ FunctionName: functionName }));
 }
 
-/**
- * Same heuristic git/GitHub use (and `codecommit.ts`'s `getFile` already
- * relies on): a NUL byte anywhere in the first few KB means binary.
- */
+/** Same heuristic git/GitHub use (and `codecommit.ts`'s `getFile` already relies on): a NUL byte anywhere in the first. */
 function isLikelyBinaryContent(bytes: Uint8Array): boolean {
   const sampleLength = Math.min(bytes.length, 8000);
   for (let i = 0; i < sampleLength; i++) {
@@ -316,16 +307,7 @@ function isLikelyBinaryContent(bytes: Uint8Array): boolean {
   return false;
 }
 
-/**
- * Deployment package zips keyed by function+region+profile+LastModified (so
- * a redeploy naturally busts the cache without any manual invalidation) and
- * held for a couple minutes - browsing a function's Code tab clicks through
- * several files, and re-downloading+re-unzipping a package that can run into
- * the tens of MB (node_modules bundled in) on every single click would be
- * slow and wasteful. `Code.Location` is itself a short-lived presigned S3
- * URL, so this cache never meaningfully outlives what the console's own
- * "Download" link would anyway.
- */
+/** Deployment package zips keyed by function+region+profile+LastModified. */
 const codeZipCache = new Map<string, { zip: JSZip; expiresAt: number }>();
 const CODE_ZIP_CACHE_TTL_MS = 2 * 60 * 1000;
 
@@ -363,7 +345,7 @@ export async function listCodeEntries(profile: string, region: string, functionN
   return entries;
 }
 
-const MAX_CODE_ENTRY_PREVIEW_SIZE = 1024 * 1024; // 1MB, matches S3's zip entry preview cap
+const MAX_CODE_ENTRY_PREVIEW_SIZE = 1024 * 1024;
 
 export async function getCodeEntryContent(profile: string, region: string, functionName: string, path: string): Promise<ZipEntryContent> {
   const zip = await loadCodeZip(profile, region, functionName);
@@ -382,28 +364,11 @@ export async function getCodeEntryContent(profile: string, region: string, funct
   return { path, content: isTruncated ? content.slice(0, MAX_CODE_ENTRY_PREVIEW_SIZE) : content, isTruncated };
 }
 
-/**
- * Backs the "Open in VS Code" button - the same idea as the console's own
- * "Open in Visual Studio Code" link, except there's no IDE-extension deep
- * link to lean on here, so the deployment package is unzipped straight to
- * disk and the Swift side just points a real VS Code window at the folder.
- * This is also the honest way to let binary entries (.NET/.NET-compiled
- * assemblies, Java .class/.jar, etc.) be "opened" at all - the in-app
- * preview refuses them (`getCodeEntryContent`'s binary check), but VS Code
- * can still show the file tree around them, run its own hex/binary viewer,
- * or open siblings that *are* text.
- *
- * Sidecar and Swift app run on the same Mac (this endpoint would make no
- * sense as a remote API), so returning a local filesystem path is safe and
- * simple - no upload/download step needed either direction.
- */
+/** Backs the "Open in VS Code" button. */
 export async function exportCodeToLocalDirectory(profile: string, region: string, functionName: string): Promise<string> {
   const zip = await loadCodeZip(profile, region, functionName);
   const targetDir = join(tmpdir(), 'awsvisualizer-lambda-code', functionName);
 
-  // Wiped and rewritten on every call (not reused/appended) so a stale
-  // extraction from a previous deploy of the same function never lingers
-  // and gets mistaken for current code.
   await fsPromises.rm(targetDir, { recursive: true, force: true });
   await fsPromises.mkdir(targetDir, { recursive: true });
 
@@ -412,18 +377,11 @@ export async function exportCodeToLocalDirectory(profile: string, region: string
     if (!file.dir) fileEntries.push({ relativePath, file });
   });
 
-  // Writing to disk is I/O, not a chain of AWS API calls, so this doesn't
-  // carry the "sequential AWS call timeout" risk documented elsewhere in
-  // this file - the batching here is just to avoid opening thousands of
-  // file handles at once for node_modules-heavy packages.
   const resolvedTargetDir = resolve(targetDir);
   const BATCH_SIZE = 25;
   for (let i = 0; i < fileEntries.length; i += BATCH_SIZE) {
     await Promise.all(fileEntries.slice(i, i + BATCH_SIZE).map(async ({ relativePath, file }) => {
       const destination = resolve(targetDir, relativePath);
-      // Zip-slip guard - a `../`-laden entry name could otherwise resolve
-      // outside targetDir. AWS's own deployment packages wouldn't do this,
-      // but there's no reason to trust an arbitrary zip's paths blindly.
       if (destination !== resolvedTargetDir && !destination.startsWith(resolvedTargetDir + sep)) {
         return;
       }
@@ -444,14 +402,7 @@ function extensionForRuntime(runtime: string): string {
   return '.js';
 }
 
-/**
- * "Author from scratch" analog to the console's inline code editor - there's
- * no local checkout to zip (unlike CodeCommit's Workspace), so the pasted
- * source is zipped in-memory with the same `jszip` already used for S3's
- * archive browsing, then sent as `CreateFunctionCommand`'s `ZipFile` bytes.
- * The file name inside the zip is derived from the handler's module part
- * (`index.handler` -> `index.js`) since that's what the runtime looks up.
- */
+/** "Author from scratch" analog to the console's inline code editor. */
 export async function createFunctionFromInlineCode(
   profile: string,
   region: string,

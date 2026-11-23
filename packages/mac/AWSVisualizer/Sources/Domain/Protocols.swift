@@ -1,7 +1,7 @@
 import Foundation
 
 protocol APIServiceProtocol {
-    // Status & Auth
+    // MARK: - Status & Auth
     func getStatus() async throws -> SSOStatus
     func login(ssoSession: String?) async throws -> LoginResponse
     func logout() async throws
@@ -11,7 +11,7 @@ protocol APIServiceProtocol {
     func createProfile(name: String, ssoSessionName: String, accountId: String, roleName: String, region: String) async throws
     func deleteProfile(name: String) async throws
 
-    // Service Catalog
+    // MARK: - Service Catalog
     func getServiceCatalog() async throws -> [AWSServiceCatalogEntry]
     func getSelectedServices() async throws -> [String]
     func setSelectedServices(_ services: [String]) async throws
@@ -19,10 +19,10 @@ protocol APIServiceProtocol {
     func setFavoriteServices(_ services: [String]) async throws
     func getServiceCounts(profile: String, region: String, services: [String], source: String?) async throws -> [String: Int?]
 
-    // Cost
+    // MARK: - Cost
     func getCost(profile: String, view: DashboardPrefs.CostView, months: Int, month: String?, fresh: Bool) async throws -> AuthResponse<CostSummary>
 
-    // Elastic Beanstalk
+    // MARK: - Elastic Beanstalk
     func getEnvironments(profile: String, region: String) async throws -> [EBEnvironment]
     func getEvents(profile: String, region: String, environment: String) async throws -> [EbEvent]
     func getEbEnvironmentDetail(profile: String, region: String, environmentName: String) async throws -> EbEnvironmentDetail
@@ -36,10 +36,10 @@ protocol APIServiceProtocol {
     func removeEbEnvironmentTag(profile: String, region: String, environmentName: String, environmentArn: String, key: String) async throws -> EbEnvironmentDetail
     func cloneEbEnvironment(profile: String, region: String, sourceEnvironmentName: String, newEnvironmentName: String, cnamePrefix: String?) async throws -> EbEnvironmentDetail
 
-    // Lambda
+    // MARK: - Lambda
     func getLambdaFunctions(profile: String, region: String) async throws -> AuthResponse<[LambdaFunction]>
 
-    // EC2
+    // MARK: - EC2
     func getEC2Instances(profile: String, region: String) async throws -> AuthResponse<[Ec2Instance]>
     func getEc2InstanceDetail(profile: String, region: String, instanceId: String) async throws -> Ec2InstanceDetail
     func setEc2InstanceState(profile: String, region: String, instanceId: String, action: String) async throws
@@ -51,20 +51,20 @@ protocol APIServiceProtocol {
     func getEc2KeyPairs(profile: String, region: String) async throws -> [Ec2KeyPair]
     func launchEc2Instance(profile: String, region: String, imageId: String, instanceType: String, keyName: String?, securityGroupIds: [String]?, subnetId: String?, name: String?) async throws -> Ec2InstanceDetail
 
-    // ECS
+    // MARK: - ECS
     func getECSClusters(profile: String, region: String) async throws -> AuthResponse<[EcsCluster]>
 
-    // RDS
+    // MARK: - RDS
     func getRDSInstances(profile: String, region: String) async throws -> AuthResponse<[RdsInstance]>
 
-    // DynamoDB
+    // MARK: - DynamoDB
     func getDynamoDBTables(profile: String, region: String) async throws -> [String]
     func getDynamoDBTable(profile: String, region: String, tableName: String) async throws -> DdbTableInfo
     func scanDynamoDBTable(profile: String, region: String, tableName: String, limit: Int, startKey: [String: Any]?) async throws -> DdbScanResult
     func putDynamoDBItem(profile: String, region: String, tableName: String, item: [String: Any]) async throws
     func deleteDynamoDBItem(profile: String, region: String, tableName: String, key: [String: Any]) async throws
 
-    // S3
+    // MARK: - S3
     func getS3Buckets(profile: String, region: String) async throws -> [S3Bucket]
     func getS3Objects(profile: String, region: String, bucket: String, prefix: String?) async throws -> S3Objects
     func searchS3Objects(profile: String, region: String, bucket: String, prefix: String?, query: String) async throws -> [S3Object]
@@ -73,7 +73,7 @@ protocol APIServiceProtocol {
     func getZipEntries(profile: String, region: String, bucket: String, key: String, path: [String]) async throws -> ZipEntryList
     func getZipEntryContent(profile: String, region: String, bucket: String, key: String, path: [String]) async throws -> ZipEntryContent
 
-    // SQS
+    // MARK: - SQS
     func getSQSQueues(profile: String, region: String) async throws -> AuthResponse<[SqsQueue]>
     func getSQSQueueDetail(profile: String, region: String, queueUrl: String) async throws -> SqsQueueDetail
     func updateSQSQueueAttributes(profile: String, region: String, queueUrl: String, attributes: [String: String]) async throws -> SqsQueueDetail
@@ -83,7 +83,7 @@ protocol APIServiceProtocol {
     func addSQSTag(profile: String, region: String, queueUrl: String, key: String, value: String) async throws -> SqsQueueDetail
     func removeSQSTag(profile: String, region: String, queueUrl: String, key: String) async throws -> SqsQueueDetail
 
-    // CloudWatch
+    // MARK: - CloudWatch
     func getCloudWatchAlarms(profile: String, region: String) async throws -> AuthResponse<[CloudWatchAlarm]>
     func getLogGroups(profile: String, region: String) async throws -> AuthResponse<[LogGroup]>
     func getCloudWatchAlarmDetail(profile: String, region: String, alarmName: String) async throws -> CloudWatchAlarmDetail
@@ -95,7 +95,7 @@ protocol APIServiceProtocol {
     func setLogGroupRetention(profile: String, region: String, logGroupName: String, retentionInDays: Int?) async throws
     func deleteLogGroup(profile: String, region: String, logGroupName: String) async throws
 
-    // CloudFront
+    // MARK: - CloudFront
     func getCloudFrontDistributions(profile: String, region: String) async throws -> AuthResponse<[CloudFrontDistribution]>
     func getCloudFrontDistributionDetail(profile: String, region: String, id: String) async throws -> CloudFrontDistributionDetail
     func setCloudFrontDistributionEnabled(profile: String, region: String, id: String, enabled: Bool) async throws -> CloudFrontDistributionDetail
@@ -103,10 +103,10 @@ protocol APIServiceProtocol {
     func addCloudFrontTag(profile: String, region: String, id: String, key: String, value: String) async throws -> CloudFrontDistributionDetail
     func removeCloudFrontTag(profile: String, region: String, id: String, key: String) async throws -> CloudFrontDistributionDetail
 
-    // Route53
+    // MARK: - Route53
     func getHostedZones(profile: String, region: String) async throws -> AuthResponse<[HostedZone]>
 
-    // CodeCommit
+    // MARK: - CodeCommit
     func getCodeCommitRepositories(profile: String, region: String) async throws -> [CodeCommitRepository]
     func getCodeCommitRepositoryDetail(profile: String, region: String, name: String) async throws -> CodeCommitRepositoryDetail
     func getCodeCommitBranches(profile: String, region: String, name: String) async throws -> [CodeCommitBranch]
@@ -126,48 +126,50 @@ protocol APIServiceProtocol {
     func mergeCodeCommitPullRequest(profile: String, region: String, repositoryName: String, pullRequestId: String, mergeOption: CodeCommitMergeOption, commitMessage: String?) async throws -> CodeCommitPullRequest
     func closeCodeCommitPullRequest(profile: String, region: String, pullRequestId: String) async throws -> CodeCommitPullRequest
 
-    // CodeCommit - branch create/delete, direct merge
+    /// CodeCommit - branch create/delete, direct merge.
     func createCodeCommitBranch(profile: String, region: String, repositoryName: String, branchName: String, commitId: String) async throws
     func deleteCodeCommitBranch(profile: String, region: String, repositoryName: String, branchName: String) async throws
     func mergeCodeCommitBranches(profile: String, region: String, repositoryName: String, sourceBranch: String, destinationBranch: String, mergeOption: CodeCommitMergeOption, commitMessage: String?) async throws
 
-    // CodeCommit - repository create/delete
+    /// CodeCommit - repository create/delete.
     func createCodeCommitRepository(profile: String, region: String, repositoryName: String, description: String?) async throws
     func deleteCodeCommitRepository(profile: String, region: String, repositoryName: String) async throws
 
-    // CodeCommit - pull request comments
+    /// CodeCommit - pull request comments.
     func getCodeCommitPullRequestComments(profile: String, region: String, pullRequestId: String, repositoryName: String?, beforeCommitId: String?, afterCommitId: String?) async throws -> [CodeCommitCommentThread]
     func postCodeCommitPullRequestComment(profile: String, region: String, pullRequestId: String, repositoryName: String, beforeCommitId: String, afterCommitId: String, content: String, filePath: String?, filePosition: Int?, relativeFileVersion: String?) async throws -> CodeCommitCommentThread
     func postCodeCommitCommentReply(profile: String, region: String, inReplyTo: String, content: String) async throws -> CodeCommitComment
     func deleteCodeCommitComment(profile: String, region: String, commentId: String) async throws
 
-    // CodeCommit - pull request approvals
+    /// CodeCommit - pull request approvals.
     func getCodeCommitPullRequestApprovals(profile: String, region: String, pullRequestId: String, revisionId: String) async throws -> [CodeCommitApproval]
     func setCodeCommitPullRequestApproval(profile: String, region: String, pullRequestId: String, revisionId: String, approved: Bool) async throws
 
-    // CodeCommit - pull request activity timeline
+    /// CodeCommit - pull request activity timeline.
     func getCodeCommitPullRequestEvents(profile: String, region: String, pullRequestId: String) async throws -> [CodeCommitPullRequestEvent]
 
-    // CodeCommit - repository triggers
+    /// CodeCommit - repository triggers.
     func getCodeCommitTriggers(profile: String, region: String, repositoryName: String) async throws -> [CodeCommitRepositoryTrigger]
     func setCodeCommitTriggers(profile: String, region: String, repositoryName: String, triggers: [CodeCommitRepositoryTrigger]) async throws
     func testCodeCommitTriggers(profile: String, region: String, repositoryName: String, triggers: [CodeCommitRepositoryTrigger]) async throws -> [String]
 
-    // CodeCommit - file edit / direct commit
+    /// CodeCommit - file edit / direct commit.
     func putCodeCommitFile(profile: String, region: String, repositoryName: String, branchName: String, filePath: String, fileContent: String, commitMessage: String, parentCommitId: String?) async throws -> String
     func deleteCodeCommitFile(profile: String, region: String, repositoryName: String, branchName: String, filePath: String, commitMessage: String, parentCommitId: String) async throws -> String
 
-    // CodeCommit - quick file switcher
+    /// CodeCommit - quick file switcher.
     func searchCodeCommitFiles(profile: String, region: String, repositoryName: String, commitSpecifier: String, query: String, cursor: String?, limit: Int) async throws -> CodeCommitFileSearchPage
 
-    // CodeCommit repository settings
+    func searchCodeCommit(profile: String, region: String, query: String, options: CodeCommitSearchOptions, cursor: String?) async throws -> CodeCommitSearchPage
+
+    // MARK: - CodeCommit repository settings
     func updateCodeCommitRepositoryName(profile: String, region: String, oldName: String, newName: String) async throws -> CodeCommitRepositoryDetail
     func updateCodeCommitRepositoryDescription(profile: String, region: String, name: String, description: String) async throws -> CodeCommitRepositoryDetail
     func updateCodeCommitDefaultBranch(profile: String, region: String, name: String, defaultBranchName: String) async throws -> CodeCommitRepositoryDetail
     func addCodeCommitRepositoryTag(profile: String, region: String, name: String, key: String, value: String) async throws -> CodeCommitRepositoryDetail
     func removeCodeCommitRepositoryTag(profile: String, region: String, name: String, key: String) async throws -> CodeCommitRepositoryDetail
 
-    // Workspace (local git clone: Clone/Pull/Push/Merge)
+    /// Workspace (local git clone: Clone/Pull/Push/Merge).
     func listWorkspaces() async throws -> [WorkspaceEntry]
     func getWorkspaceStatus(profile: String, region: String, name: String) async throws -> WorkspaceStatus
     func cloneWorkspace(profile: String, region: String, name: String, cloneUrl: String, parentDirectory: String) async throws -> GitCommandResult
@@ -179,7 +181,7 @@ protocol APIServiceProtocol {
     func mergeIntoWorkspace(profile: String, region: String, name: String, branch: String) async throws -> GitCommandResult
     func forgetWorkspace(profile: String, region: String, name: String) async throws
 
-    // App Config
+    // MARK: - App Config
     func getAppConfig() async throws -> AppConfig
     func getRawConfigFile() async throws -> String
     func updateDefaultRegion(_ region: String) async throws -> AppConfig
@@ -187,7 +189,7 @@ protocol APIServiceProtocol {
     func updateDynamoDbAutoColumnWidth(_ enabled: Bool) async throws -> AppConfig
     func updateButtonColors(_ colors: ButtonColorConfig) async throws -> AppConfig
 
-    // Secrets Manager
+    // MARK: - Secrets Manager
     func getSecrets(profile: String, region: String) async throws -> [SecretsManagerSecret]
     func getSecretDetail(profile: String, region: String, name: String) async throws -> SecretsManagerSecretDetail
     func updateSecretDescription(profile: String, region: String, name: String, description: String) async throws -> SecretsManagerSecretDetail
@@ -197,7 +199,7 @@ protocol APIServiceProtocol {
     func restoreSecret(profile: String, region: String, name: String) async throws -> SecretsManagerSecretDetail
     func getSecretValue(profile: String, region: String, name: String) async throws -> SecretsManagerSecretValue
 
-    // CloudFormation
+    // MARK: - CloudFormation
     func getStacks(profile: String, region: String) async throws -> [CloudFormationStack]
     func getStackDetail(profile: String, region: String, name: String) async throws -> CloudFormationStackDetail
     func getStackEvents(profile: String, region: String, name: String) async throws -> [CloudFormationStackEvent]
@@ -206,10 +208,10 @@ protocol APIServiceProtocol {
     func setStackTerminationProtection(profile: String, region: String, name: String, enabled: Bool) async throws -> CloudFormationStackDetail
     func deleteStack(profile: String, region: String, name: String) async throws
 
-    // Elastic Load Balancing
+    // MARK: - Elastic Load Balancing
     func getLoadBalancers(profile: String, region: String) async throws -> [LoadBalancer]
 
-    // API Gateway
+    // MARK: - API Gateway
     func getRestApis(profile: String, region: String) async throws -> [RestApi]
     func getApiGatewayResources(profile: String, region: String, apiId: String) async throws -> [ApiGatewayResource]
     func deleteApiGatewayResource(profile: String, region: String, apiId: String, resourceId: String) async throws
@@ -220,13 +222,13 @@ protocol APIServiceProtocol {
     func updateRestApi(profile: String, region: String, apiId: String, name: String?, description: String?) async throws -> RestApi
     func deleteRestApi(profile: String, region: String, apiId: String) async throws
 
-    // SNS
+    // MARK: - SNS
     func getTopics(profile: String, region: String) async throws -> [SnsTopic]
 
-    // ECR
+    // MARK: - ECR
     func getEcrRepositories(profile: String, region: String) async throws -> [EcrRepository]
 
-    // KMS
+    // MARK: - KMS
     func getKmsKeys(profile: String, region: String) async throws -> [KmsKey]
     func getKmsKeyDetail(profile: String, region: String, keyId: String) async throws -> KmsKeyDetail
     func getKmsKeyPolicy(profile: String, region: String, keyId: String) async throws -> String
@@ -238,6 +240,6 @@ protocol APIServiceProtocol {
     func addKmsTag(profile: String, region: String, keyId: String, key: String, value: String) async throws -> KmsKeyDetail
     func removeKmsTag(profile: String, region: String, keyId: String, key: String) async throws -> KmsKeyDetail
 
-    // Health
+    // MARK: - Health
     func healthCheck() async -> Bool
 }

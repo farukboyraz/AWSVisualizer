@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Reveal" button - a thin, fixed-`.reveal` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Shows a hidden value - e.g. "Reveal Secret Value".
+/// The app's "Reveal" button - a thin, fixed-`.reveal` wrapper around the shared `AppButton` engine.
 struct RevealButton: View {
     var title: String?
     var systemImage: String?

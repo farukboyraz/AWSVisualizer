@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// One editable row of the attribute form - a reference type so nested
-/// rows can be added/removed without index-based bindings (an index into
-/// an array that just shrank is exactly what crashed the Filter Builder).
+/// One editable row of the attribute form.
 @Observable
 final class DdbFormNode: Identifiable {
     let id = UUID()
@@ -40,8 +38,7 @@ final class DdbFormNode: Identifiable {
         }
     }
 
-    /// Switching a row's type keeps whatever still makes sense (text for
-    /// scalar ↔ scalar, the elements for set ↔ list) and resets the rest.
+    /// Switching a row's type keeps whatever still makes sense.
     func changeType(to newType: DdbType) {
         guard newType != type else { return }
         let old = type
@@ -61,7 +58,7 @@ final class DdbFormNode: Identifiable {
         isExpanded = true
     }
 
-    /// Validates and converts back to a typed value; `path` names the row in errors.
+    /// Validates and converts back to a typed value.
     func typedValue(path: String) throws -> DdbTypedValue {
         func number(_ s: String, _ p: String) throws -> String {
             let t = s.trimmingCharacters(in: .whitespaces)
@@ -104,9 +101,7 @@ final class DdbFormNode: Identifiable {
     }
 }
 
-/// Console-style attribute form: name / value / type / remove per row,
-/// nested Map/List/set rows indented under an expander, "Add new attribute"
-/// at the top. Read-only when `isEditable` is false.
+/// Console-style attribute form: name / value / type / remove per row.
 struct DynamoItemForm: View {
     @Binding var roots: [DdbFormNode]
     let isEditable: Bool
@@ -165,8 +160,7 @@ func newNode(type: DdbType) -> DdbFormNode {
 private struct DynamoFormRow: View {
     @Bindable var node: DdbFormNode
     let depth: Int
-    /// Type of the container this row sits in (`.M` for top level) -
-    /// decides whether the row has its own name and type picker.
+    /// Type of the container this row sits in (`.M` for top level).
     let parentType: DdbType
     let isEditable: Bool
     var onRemove: () -> Void
@@ -237,7 +231,6 @@ private struct DynamoFormRow: View {
             TextField("Attribute name", text: $node.name)
                 .textFieldStyle(.roundedBorder)
         } else {
-            // List and set elements are positional, not named.
             Text("[\(index ?? 0)]")
                 .font(.caption.monospaced())
                 .foregroundStyle(.secondary)

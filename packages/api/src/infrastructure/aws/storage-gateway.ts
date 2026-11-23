@@ -24,7 +24,7 @@ function createClient(profile: string, region: string): StorageGatewayClient {
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const errorText = (label: string, err: unknown) => `${label}: ${err instanceof Error ? err.message : String(err)}`;
-/** Calls a gateway type doesn't support (cache on a volume-stored gateway, tapes on S3 File) answer InvalidGatewayRequestException. */
+/** Calls a gateway type doesn't support. */
 const unsupported = (err: unknown) => (err as { name?: string })?.name === 'InvalidGatewayRequestException';
 const mbps = (bits?: number) => (bits === undefined ? 'Unlimited' : `${(bits / 1_000_000).toFixed(1)} Mbit/s`);
 
@@ -119,7 +119,7 @@ export async function getStorageGateway(profile: string, region: string, arn: st
   };
 }
 
-/** Volumes, file shares, tapes and local disks - what applies depends on the gateway type. */
+/** Volumes, file shares, tapes and local disks. */
 export async function getStorageGatewayStorage(profile: string, region: string, arn: string): Promise<GatewayStorage> {
   const client = createClient(profile, region);
   const errors: string[] = [];
@@ -147,7 +147,6 @@ export async function getStorageGatewayStorage(profile: string, region: string, 
       }
       Marker = res.NextMarker;
     } while (Marker);
-    // Path and S3 location come from the per-protocol describe calls (max 10 ARNs each).
     const fill = async (type: 'NFS' | 'SMB') => {
       const arns = out.filter((f) => f.type === type).map((f) => f.fileShareArn);
       for (let i = 0; i < arns.length; i += 10) {

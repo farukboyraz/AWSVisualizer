@@ -2,14 +2,6 @@ import { SERVICE_LISTERS } from '../aws/service-counts.js';
 import { PAGE_SERVICES } from '../aws/page-services.js';
 import { t, type CardTemplate, type CardContext, type OptionSource } from './types.js';
 
-/**
- * Cards every service gets, built on what the app already has:
- * - Resource count (metric) - the service's list, optionally filtered by
- *   name and status - for every service with a list (the dashboard counts).
- * - Open service (link) - every service.
- * - Open resource (link) - services on the shared ResourcePage screen.
- */
-
 interface Row {
   id: string;
   name: string;
@@ -19,7 +11,7 @@ interface Row {
 const NAME_KEYS = ['name', 'Name', 'title', 'functionName', 'FunctionName', 'tableName', 'bucketName', 'queueName', 'alarmName', 'repositoryName', 'clusterName', 'environmentName', 'stackName', 'distributionId', 'instanceId', 'keyId', 'id'];
 const STATUS_KEYS = ['status', 'Status', 'state', 'State', 'environmentStatus', 'stackStatus', 'health'];
 
-/** Listers return different shapes per service; pick a name and a status. */
+/** Listers return different shapes per service. */
 function normalize(item: unknown): Row {
   if (typeof item === 'string') return { id: item, name: item, status: '' };
   const o = (item ?? {}) as Record<string, unknown>;
@@ -47,7 +39,7 @@ function filtered(list: Row[], ctx: CardContext): Row[] {
   return list.filter((r) => (!needle || r.name.toLowerCase().includes(needle)) && (!status || r.status.toLowerCase() === status));
 }
 
-/** Option sources shared by every service; `service` comes with the request. */
+/** Option sources shared by every service. */
 export const genericOptions: Record<string, (service: string) => OptionSource> = {
   'generic.statuses': (service) => async (ctx) => {
     const counts = new Map<string, number>();
@@ -77,8 +69,6 @@ export function genericTemplates(service: string): CardTemplate[] {
       async value(ctx) {
         return { value: filtered(await rows(service, ctx), ctx).length, unit: t('resources', 'kaynak') };
       },
-      // The service's list, filtered by the same text where the screen has a filter field.
-      // The service's list with the same search in its filter field (name and status words).
       link: (ctx) => ({ service, filter: [ctx.params.nameContains, ctx.params.status].filter((x) => x && x.trim()).join(' ') || undefined }),
       async preview(ctx) {
         const list = filtered(await rows(service, ctx), ctx);

@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS Elemental MediaStore: shut down by AWS on 12 November 2025 - information page only. */
+/** AWS Elemental MediaStore: shut down by AWS on 12 November 2025. */
 export const mediaStoreAdapter = infoPageAdapter({
   title: "AWS Elemental MediaStore",
   subtitle: "Media-optimized storage",

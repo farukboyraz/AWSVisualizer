@@ -1,8 +1,5 @@
 import Foundation
 
-// Models for EFS, FSx, EBS, S3 Glacier, Storage Gateway and AWS Backup.
-// Field names match packages/api/src/domain/entities/storage.ts.
-
 struct StorageSetting: Codable, Hashable, Identifiable {
     var id: String { label }
     let label: String

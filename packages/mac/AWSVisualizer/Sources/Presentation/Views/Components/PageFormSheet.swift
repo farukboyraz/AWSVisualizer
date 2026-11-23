@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Asks for a ResourcePage action's or create form's fields (G1) and submits
-/// them. The fields are the dashboard card field model, so they are drawn by
-/// `CardParamField` and checked with the same rules the sidecar applies
-/// again (packages/api/src/infrastructure/form-fields.ts).
+/// Asks for a ResourcePage action's or create form's fields (G1) and submits them.
 struct PageFormSheet: View {
     let service: String
     let form: PageAction
@@ -61,7 +58,6 @@ struct PageFormSheet: View {
         .padding(20)
         .frame(width: 520)
         .onAppear {
-            // Defaults (computed per resource by the backend, e.g. a dated snapshot name).
             for field in form.form ?? [] where values[field.key] == nil {
                 if let value = field.defaultValue { values[field.key] = value }
             }
@@ -87,7 +83,6 @@ struct PageFormSheet: View {
     private func run() {
         isRunning = true
         failure = nil
-        // Only the fields that are shown are sent; the sidecar checks them again.
         let sent = Dictionary(uniqueKeysWithValues: fields.compactMap { f in values[f.key].map { (f.key, $0) } })
         Task {
             do {

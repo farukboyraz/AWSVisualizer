@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// S3 Glacier vaults (the original vault API, not S3 Glacier storage
-/// classes). Archives can only be listed through an inventory job, so the
-/// Jobs tab can request one and open it once Glacier has prepared it.
+/// S3 Glacier vaults (the original vault API, not S3 Glacier storage classes).
 struct GlacierView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Strip shown above the content while the selected profile's SSO session
-/// is no longer valid - names the sso-session that needs a login and logs
-/// into exactly that one (one login revives every profile sharing it).
+/// Strip shown above the content while the selected profile's SSO session is no longer valid.
 struct ExpiredProfileBanner: View {
     let profile: AWSProfile
 

@@ -22,15 +22,11 @@ import type {
   HttpApiAuthorizer,
 } from '../../domain/entities/index.js';
 
-// API Gateway v2 covers HTTP APIs and WebSocket APIs. REST APIs (v1) stay in
-// api-gateway.ts - the two are separate AWS APIs with different models
-// (v1: resources + methods; v2: routes "METHOD /path" + integrations).
-
 function createClient(profile: string, region: string): ApiGatewayV2Client {
   return new ApiGatewayV2Client({ region, credentials: cachedCredentials(profile) });
 }
 
-/** v2 list calls page with NextToken (string page size). */
+/** V2 list calls page with NextToken (string page size). */
 async function collect<T>(fetchPage: (nextToken?: string) => Promise<{ Items?: T[]; NextToken?: string }>): Promise<T[]> {
   const items: T[] = [];
   let nextToken: string | undefined;
@@ -58,8 +54,6 @@ export async function listHttpApis(profile: string, region: string): Promise<Htt
 }
 
 function integrationTarget(i: Integration): string | undefined {
-  // Lambda proxy: the function ARN (or invoke URI); HTTP proxy: the URL;
-  // AWS service integrations: the subtype (e.g. SQS-SendMessage).
   return i.IntegrationUri || i.IntegrationSubtype || undefined;
 }
 
@@ -86,7 +80,6 @@ export async function getHttpApiDetail(profile: string, region: string, apiId: s
 
   const mappedRoutes: HttpApiRoute[] = routes
     .map((r) => {
-      // Route target is "integrations/<id>" when attached.
       const integrationId = r.Target?.startsWith('integrations/') ? r.Target.slice('integrations/'.length) : undefined;
       return {
         routeId: r.RouteId || '',
@@ -175,7 +168,7 @@ function routeSortKey(routeKey: string): string {
   return `${path} ${method}`;
 }
 
-/** For stages without auto-deploy - the console's "Deploy" button. */
+/** For stages without auto-deploy. */
 export async function deployHttpApi(profile: string, region: string, apiId: string, stageName: string, description?: string): Promise<HttpApiDetail> {
   const client = createClient(profile, region);
   await client.send(new CreateDeploymentCommand({ ApiId: apiId, StageName: stageName, Description: description || undefined }));

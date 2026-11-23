@@ -75,7 +75,6 @@ async function byService(c: CostExplorerClient, id: string): Promise<ResourcePag
   const now = new Date();
   const cur = thisMonth(now);
   const lastStart = day(monthStart(now, -1));
-  // One request covering last month + this month (two MONTHLY periods).
   const results = await grouped(c, 'SERVICE', { Start: cur.label === 'Last month' ? day(monthStart(now, -2)) : lastStart, End: cur.End });
   const [prev, curr] = results.length >= 2 ? [results[0], results[results.length - 1]] : [undefined, results[0]];
   const current = totals(curr ? [curr] : []);

@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// An HTTP or WebSocket API (API Gateway v2), laid out like the console's
-/// HTTP API page: API details, then Develop (Routes, Integrations,
-/// Authorization, CORS) and Deploy (Stages), plus Tags. Deploy and Delete
-/// sit in the action bar. Built from the shared detail components.
+/// An HTTP or WebSocket API (API Gateway v2), laid out like the console's HTTP API page: API details, then Develop.
 struct HttpApiDetailView: View {
     let apiId: String
     var onDeleted: () -> Void
@@ -67,8 +64,7 @@ struct HttpApiDetailView: View {
         }
     }
 
-    /// "Deploy" only matters for stages without auto-deploy - auto-deploy
-    /// stages pick up every change on their own.
+    /// "Deploy" only matters for stages without auto-deploy.
     private func actionBar(_ detail: HttpApiDetail) -> some View {
         let manualStages = detail.stages.filter { !$0.autoDeploy }
         return DetailActionBar(
@@ -335,7 +331,7 @@ private struct HttpApiIntegrationsTab: View {
         }
     }
 
-    /// Lambda invoke URIs are long; show "function:name" when possible.
+    /// Lambda invoke URIs are long.
     static func shortTarget(_ target: String) -> String {
         if let range = target.range(of: ":function:") {
             let rest = target[range.upperBound...]

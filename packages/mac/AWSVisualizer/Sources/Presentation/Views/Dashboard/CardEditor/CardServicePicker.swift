@@ -1,14 +1,6 @@
 import SwiftUI
 
-/// Picks the service of a dashboard card:
-/// - **Favorites** first, as large tiles;
-/// - then **your services** (the ones selected in Settings), medium tiles,
-///   with "Note" at the front;
-/// - then an underlined "Show other services" link that reveals the rest
-///   of the catalog as small tiles.
-/// Heights follow the content (no fixed box). A search field filters every
-/// group, and the others open by themselves while searching or when the
-/// current choice is one of them.
+/// Picks the service of a dashboard card.
 struct CardServicePicker: View {
     let selection: String
     let language: AppLanguage
@@ -161,8 +153,7 @@ struct CardServicePicker: View {
     }
 }
 
-/// The chosen service as a large button; clicking it opens the same picker
-/// in a popover (favorites / your services / others).
+/// The chosen service as a large button.
 struct CardServiceButton: View {
     let selection: String
     let language: AppLanguage

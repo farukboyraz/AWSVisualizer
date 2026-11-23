@@ -8,13 +8,6 @@ import { handleApiError } from '../../infrastructure/aws/credentials.js';
 const router = Router();
 
 // POST /api/sso-login
-// Body (all optional): `profile` - log in the sso-session that profile uses;
-// `ssoSession` - log in that session directly. Without either, the first
-// configured session is used (the original boot-time behaviour).
-//
-// The session / profile name is only ever taken from ~/.aws/config itself
-// (the request value just selects one) and passed to `aws` as a separate
-// argv entry via execFile - never interpolated into a shell command string.
 router.post('/sso-login', async (req, res) => {
   try {
     const config = loadConfig();

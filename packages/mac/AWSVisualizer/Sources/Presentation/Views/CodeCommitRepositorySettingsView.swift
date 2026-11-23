@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Mirrors the "Settings" page of a repository in the AWS CodeCommit
-/// console: general info (name, description, default branch) and tags,
-/// each independently editable and saved with its own AWS API call -
-/// same per-field save pattern as the app's own Settings screen.
+/// Mirrors the "Settings" page of a repository in the AWS CodeCommit console: general info.
 struct CodeCommitRepositorySettingsView: View {
     let repositoryName: String
     let detail: CodeCommitRepositoryDetail
@@ -275,9 +272,7 @@ struct CodeCommitRepositorySettingsView: View {
     }
 }
 
-/// Reusable "label + Save button + field + error" row for simple per-field
-/// settings forms - used by CodeCommit repo settings, SQS queue
-/// configuration, and KMS key details.
+/// Reusable "label + Save button + field + error" row for simple per-field settings forms.
 struct SettingsFieldRow<Field: View>: View {
     let label: String
     let isSaving: Bool
@@ -314,10 +309,7 @@ struct SettingsFieldRow<Field: View>: View {
 
 private let triggerEventOptions = ["all", "createReference", "updateReference", "deleteReference"]
 
-/// Mirrors the console's repo Settings → Triggers page - SNS/Lambda
-/// notifications on push/branch events, used for CI/CD integration.
-/// `PutRepositoryTriggers` always replaces the *entire* trigger set (it's
-/// not additive), so every add/remove here re-saves the full array.
+/// Mirrors the console's repo Settings → Triggers page.
 struct CodeCommitTriggersSection: View {
     let repositoryName: String
 
@@ -501,9 +493,7 @@ struct CodeCommitTriggersSection: View {
 }
 
 private extension LoadState {
-    /// Read-only convenience for a screen that treats `.loaded`/`.empty` the
-    /// same way (an array that happens to be empty) but still wants
-    /// `.loading`/`.failed` handled separately above.
+    /// Read-only convenience for a screen that treats `.loaded`/`.empty` the same way.
     var loadedValue: Value? {
         if case .loaded(let value) = self { return value }
         return nil

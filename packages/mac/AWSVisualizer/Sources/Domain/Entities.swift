@@ -10,12 +10,9 @@ struct AWSProfile: Identifiable, Hashable {
     /// The `[sso-session ...]` this profile signs in through.
     let ssoSession: String?
     /// Whether STS accepted this profile's credentials at the last check.
-    /// Invalid profiles stay in the list (flagged) instead of vanishing -
-    /// usually it just means their sso-session needs a fresh login.
     let isValid: Bool
     let identity: CallerIdentity?
-    /// AWS couldn't be reached at the last check (throttled / offline):
-    /// `isValid` is the sidecar's best guess, not a fresh answer.
+    /// AWS couldn't be reached at the last check (throttled / offline): `isValid` is the sidecar's best guess.
     var isUnverified = false
     /// When the SSO sign-in runs out, when known.
     var expiresAt: Date?
@@ -26,8 +23,7 @@ struct AWSProfile: Identifiable, Hashable {
         name
     }
 
-    /// Menu label for the profile pickers - expired ones are marked so it's
-    /// clear why they'd fail, rather than silently hidden.
+    /// Menu label for the profile pickers.
     var pickerLabel: String {
         isValid ? name : "\(name)  ⚠︎ session expired"
     }
@@ -60,7 +56,6 @@ struct AWSProfile: Identifiable, Hashable {
         if let date = f.date(from: text) { return date }
         f.formatOptions = [.withInternetDateTime]
         if let date = f.date(from: text) { return date }
-        // ~/.aws/sso/cache writes e.g. "2026-11-17T18:00:00UTC" too.
         let legacy = DateFormatter()
         legacy.locale = Locale(identifier: "en_US_POSIX")
         legacy.timeZone = TimeZone(identifier: "UTC")
@@ -502,19 +497,16 @@ struct DdbScanResult: Codable {
     let lastEvaluatedKey: [String: DdbAttributeValue]?
 }
 
-/// One call's worth of a whole-table Filter Builder search
-/// (`POST /api/dynamodb/search/:name`).
+/// One call's worth of a whole-table Filter Builder search (`POST /api/dynamodb/search/:name`).
 struct DdbSearchResult: Codable {
     let items: [[String: DdbAttributeValue]]
     /// Items examined by this call, matched or not.
     let scannedCount: Int
-    /// Opaque resume token of the server's parallel scan - nil once the
-    /// whole table has been searched.
+    /// Opaque resume token of the server's parallel scan.
     let cursor: String?
     /// Parallel scan segments the server is using.
     let totalSegments: Int
-    /// Set when the conditions pin a partition key and the server Queries
-    /// that one partition instead of scanning the table.
+    /// Set when the conditions pin a partition key and the server Queries that one partition instead of scanning the table.
     let route: DdbSearchRoute?
 }
 
@@ -530,7 +522,7 @@ struct DdbSearchRoute: Codable, Equatable {
         let value: String
     }
 
-    /// `GSI1PK = "USER#ALL" AND GSI1SK = "X"` - for tooltips.
+    /// `GSI1PK = "USER#ALL" AND GSI1SK = "X"`.
     var keyCondition: String {
         var text = "\"\(attribute)\" = \"\(value)\""
         if let sortKey { text += " AND \"\(sortKey.attribute)\" = \"\(sortKey.value)\"" }
@@ -599,9 +591,7 @@ enum AnyCodableValue: Codable {
         }
     }
 
-    /// A plain Foundation value (String/NSNumber/Bool/[Any]/[String:Any]/NSNull),
-    /// suitable for `JSONSerialization.data(withJSONObject:)` - used to pull a
-    /// primary key's value back out of an already-decoded item for DeleteItem.
+    /// A plain Foundation value (String/NSNumber/Bool/[Any]/[String:Any]/NSNull).
     var jsonValue: Any {
         switch self {
         case .string(let s): return s
@@ -620,7 +610,7 @@ enum AnyCodableValue: Codable {
 struct DdbIndexInfo: Codable, Identifiable, Hashable {
     var id: String { indexName }
     let indexName: String
-    /// "GSI" | "LSI"
+    /// "GSI" | "LSI".
     let indexType: String
     let keySchema: [DdbKeySchemaElement]
     let projectionType: String?
@@ -1026,8 +1016,7 @@ struct GitCommandResult: Codable {
 
 struct WorkspaceStatus: Codable {
     let localPath: String?
-    /// `localPath` is set but the folder is missing or no longer a git repo
-    /// (moved/deleted outside the app).
+    /// `localPath` is set but the folder is missing or no longer a git repo (moved/deleted outside the app).
     let isMissing: Bool
     let currentBranch: String?
     let isDirty: Bool
@@ -1081,9 +1070,7 @@ struct CodeCommitFileContent: Codable {
     var imageData: Data? { imageBase64.flatMap { Data(base64Encoded: $0) } }
 }
 
-/// One page of the quick file switcher's server-side search - `nextCursor`
-/// is an opaque token (the backend's serialized remaining BFS queue) to
-/// pass back for "Load More", `nil` once the whole tree has been walked.
+/// One page of the quick file switcher's server-side search.
 struct CodeCommitFileSearchPage: Codable {
     let paths: [String]
     /// Matching folders (optional: older sidecars only sent files).
@@ -1102,9 +1089,7 @@ struct CodeCommitCommit: Codable, Identifiable {
     let parents: [String]
 }
 
-/// One page of path-scoped history (`getCommitsForPath` in the backend) -
-/// `nextCursor` is the commit ID to resume the walk from for "Load More",
-/// `nil` once the branch's history has been fully walked.
+/// One page of path-scoped history (`getCommitsForPath` in the backend).
 struct CodeCommitPathHistoryPage: Codable {
     let commits: [CodeCommitCommit]
     let nextCursor: String?
@@ -1263,9 +1248,7 @@ struct SecretsManagerVersionStage: Codable, Identifiable {
     let stages: [String]
 }
 
-/// No field for the secret's actual value on purpose - `GetSecretValue` is
-/// only ever called on demand (the "Reveal Secret Value" button), never
-/// bundled into loading this detail automatically.
+/// No field for the secret's actual value on purpose.
 struct SecretsManagerSecretDetail: Codable {
     let name: String
     let arn: String
@@ -1395,7 +1378,7 @@ struct HttpApiRoute: Codable, Identifiable, Hashable {
     let integrationId: String?
     let apiKeyRequired: Bool?
 
-    /// "GET /items" -> ("GET", "/items"); "$default" -> (nil, "$default").
+    /// "GET /items" -> ("GET", "/items").
     var method: String? { routeKey.contains(" ") ? String(routeKey.split(separator: " ", maxSplits: 1)[0]) : nil }
     var path: String { routeKey.contains(" ") ? String(routeKey.split(separator: " ", maxSplits: 1)[1]) : routeKey }
 }
@@ -1569,8 +1552,7 @@ struct KmsKeyDetail: Codable {
 
 // MARK: - Shared resource tag (ECS, RDS, Route53, ELB, SNS, ECR)
 
-/// The one key/value tag shape every service uses (the per-service
-/// `XxxTag` names are aliases of it), so `ResourceTagsEditor` serves all.
+/// The one key/value tag shape every service uses (the per-service `XxxTag` names are aliases of it).
 struct ResourceTag: Codable, Identifiable, Hashable {
     var id: String { key }
     let key: String
@@ -1931,8 +1913,7 @@ struct SnsSubscription: Codable, Identifiable {
     let pendingConfirmation: Bool
 }
 
-/// `{ policy?: string }` - shared by every "maybe there's no policy yet" GET
-/// (SNS access/delivery policy, ECR lifecycle and repository policy).
+/// `{ policy?: string }` - shared by every "maybe there's no policy yet" GET.
 struct OptionalPolicyResponse: Codable {
     let policy: String?
 }
@@ -1988,8 +1969,7 @@ struct EcrScanFindings: Codable {
 
 // MARK: - App Config
 
-/// One AWS access portal (IAM Identity Center start URL). `id` is its
-/// `[sso-session]` name in ~/.aws/config.
+/// One AWS access portal (IAM Identity Center start URL).
 struct SsoPlatformConfig: Codable, Equatable, Identifiable, Hashable {
     let id: String
     var name: String
@@ -2020,8 +2000,7 @@ struct KnownSsoSession: Codable, Hashable, Identifiable {
     let region: String?
 }
 
-/// A profile signed in directly to an AWS account (outside IAM Identity
-/// Center): `login` = `aws login` console credentials, `keys` = IAM access keys.
+/// A profile signed in directly to an AWS account.
 struct PersonalAccount: Codable, Identifiable, Hashable {
     var id: String { profile }
     let profile: String
@@ -2077,6 +2056,8 @@ struct AppConfig: Codable {
     let layoutMode: String?
     let wordWrap: Bool?
     let fileIconTheme: String?
+    /// Optional: older sidecars don't send it.
+    let sidebarMode: String?
     let historyLayout: String?
     /// Optional: older sidecars don't send it.
     let dashboard: DashboardPrefs?

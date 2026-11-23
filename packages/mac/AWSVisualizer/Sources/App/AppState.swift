@@ -6,9 +6,7 @@ enum AppScreen: String, CaseIterable {
     case main
 }
 
-/// Every AWS service id we can actually render a real view for. The rawValue
-/// matches the backend service catalog's `id`. Anything selected by the user
-/// that isn't one of these cases falls back to a "not implemented yet" view.
+/// Every AWS service id we can actually render a real view for.
 enum ServiceScreen: String, CaseIterable {
     case elasticbeanstalk
     case lambda
@@ -263,9 +261,7 @@ enum AppLanguage: String, CaseIterable {
         }
     }
 
-    /// Generic "you have unsaved changes" exit warning - shared by the
-    /// Filter Builder popup and Settings (any screen with a draft-then-
-    /// Save model whose close button should warn before discarding).
+    /// Generic "you have unsaved changes" exit warning.
     var discardChangesTitle: String {
         switch self {
         case .en: "Changes not applied"
@@ -280,10 +276,7 @@ enum AppLanguage: String, CaseIterable {
         }
     }
 
-    /// Shown automatically before every `DeleteButton` actually runs its
-    /// action (see `DeleteButton.swift`) - a single, consistent "are you
-    /// sure" for every delete across the app, rather than each screen
-    /// wording its own.
+    /// Shown automatically before every `DeleteButton` actually runs its action (see `DeleteButton.swift`).
     var deleteConfirmationTitle: String {
         switch self {
         case .en: "Delete this data?"
@@ -355,17 +348,10 @@ final class AppState {
         didSet {
             if let match = profiles.first(where: { $0.name == currentProfile }) {
                 currentRegion = match.region
-                // Account info in the popover follows the selected profile
-                // (it used to stay on whichever profile the app booted with).
                 if let identity = match.identity {
                     callerIdentity = identity
                 }
             }
-            // Switching profiles (top-right picker or the popover's own
-            // picker) points every open tab at a different AWS account -
-            // whatever was selected in the sidebar/tab bar no longer means
-            // the same thing, so land back on a single fresh Dashboard tab,
-            // as if the app had just been opened.
             if oldValue != currentProfile {
                 resetToDashboard()
             }
@@ -373,7 +359,6 @@ final class AppState {
     }
     var currentRegion: String = "eu-west-1"
     var language: AppLanguage = .en {
-        // Error text built outside a view (`friendlyMessage`) follows it too.
         didSet { AppLanguage.current = language }
     }
     var appearance: AppAppearance = .system
@@ -395,53 +380,54 @@ final class AppState {
         didSet { clampTabsToMax() }
     }
     var tabLimitWarningVisible: Bool = false
-    /// Tools offered by the right-edge Dev Tools panel (Settings ›
-    /// Developer); the panel only shows when at least one is enabled.
+    /// Tools offered by the right-edge Dev Tools panel (Settings › Developer).
     var devTools: DevToolsConfig = .empty
-    /// Set to open the Settings window on a given page (e.g. the sidebar's
-    /// "Select Services..." opens Settings › Services).
+    /// Set to open the Settings window on a given page (e.g. the sidebar's "Select Services..." opens Settings › Services).
     var requestedSettingsPage: SettingsPage?
-    /// Whether DynamoDB's scan-results grid sizes each column to fit its
-    /// longest value/header, vs. splitting the available width evenly -
-    /// persisted in `~/.awsvisualizer`, on by default.
+    /// Whether DynamoDB's scan-results grid sizes each column to fit its longest value/header.
     var dynamoDbAutoColumnWidth: Bool = true
     var dynamoDbItemView: DynamoItemViewMode = .json
     var codeTheme: CodeThemeID = .vscode
-    /// List + detail screens side by side, or one page at a time with a
-    /// Back button (Settings → Layout, persisted in `~/.awsvisualizer`).
+    /// List + detail screens side by side, or one page at a time with a Back button.
     var layoutMode: LayoutMode = .sideBySide
     /// Settings' default word wrap (persisted).
     var wordWrapDefault = false
-    /// What text viewers use right now - starts from `wordWrapDefault`,
-    /// View → Word Wrap (⌥Z) flips it for the session only.
+    /// What text viewers use right now.
     var wordWrap = false
     /// File / folder icons in file lists (Settings → Layout, persisted).
     var fileIconTheme: FileIconTheme = .colorful
+    /// How the collapsed left menu opens (Settings › Display, persisted).
+    var sidebarMode: SidebarMode = .push
     /// CodeCommit file History over the file or next to it (Settings, persisted).
     var historyLayout: LayoutMode = .singlePage
     /// Settings › Display › Dashboard.
     var dashboardPrefs = DashboardPrefs.defaults
-    /// The dashboard asked this session whether to install the packages its
-    /// sections need (asked at most once per launch).
+    /// The dashboard asked this session whether to install the packages its sections need (asked at most once per launch).
     var dashboardPackagePromptShown = false
-    /// The local API's version (GET /api/config `app.version`) - shown in Settings › About.
+    /// The local API's version (GET /api/config `app.version`).
     var apiVersion: String?
-    /// Where a dashboard card (or an action's result) wants to go; the
-    /// service's screen picks it up after loading its list and clears it.
+    /// Where a dashboard card (or an action's result) wants to go.
     var pendingDeepLink: CardLinkTarget?
 
     /// A card's search for the opened service's filter field (`ScreenFilterField`).
     var pendingFilter: (service: String, text: String)?
 
-    /// Opens a service, and in it one resource / tab when the screen
-    /// supports it; a card's search goes into the screen's filter field.
+    /// A running CodeCommit "Search everywhere" on screen: leaving it asks first (AppState+LeaveGuard.swift).
+    var searchLeaveGuard: SearchLeaveGuard?
+    /// Leaving the search, waiting for the Continue / Stop answer.
+    var pendingLeave: PendingLeave?
+    /// Set while an answered leave runs, so it doesn't ask again.
+    var isLeaveApproved = false
+
+    /// Opens a service, and in it one resource / tab when the screen supports it.
     func open(_ target: CardLinkTarget) {
-        pendingDeepLink = target.resource == nil && target.query == nil && target.prefix == nil ? nil : target
+        let hasLink = target.resource != nil || target.query != nil || target.prefix != nil || target.key != nil || target.codeSearch != nil
+        pendingDeepLink = hasLink ? target : nil
         pendingFilter = target.filter.flatMap { $0.isEmpty ? nil : (target.service, $0) }
         selectedService = target.service
     }
 
-    /// The pending filter text when it is for the service on screen; cleared once taken.
+    /// The pending filter text when it is for the service on screen.
     func takePendingFilter() -> String? {
         guard let pending = pendingFilter, pending.service == selectedService else { return nil }
         pendingFilter = nil
@@ -454,14 +440,9 @@ final class AppState {
         pendingDeepLink = nil
         return link
     }
-    /// Per-kind background colors for `AppButton` (New/Edit/Delete/Save/
-    /// Clone/Refresh/Approve) - Settings-editable, persisted in
-    /// `~/.awsvisualizer`. Text/icon color is never stored here, always
-    /// derived from the background for contrast (see `AppButton.swift`).
+    /// Per-kind background colors for `AppButton` (New/Edit/Delete/Save/Clone/Refresh/Approve).
     var buttonColors: ButtonColorConfig = .defaults
-    /// Bundle identifier of the IDE `OpenInIDEControl` (Lambda's Code tab)
-    /// preselects - persisted in `~/.awsvisualizer`. Empty means "no
-    /// preference," the control falls back to the first installed IDE.
+    /// Bundle identifier of the IDE `OpenInIDEControl` (Lambda's Code tab) preselects.
     var defaultIDEBundleIdentifier: String = ""
 
     init() {
@@ -485,7 +466,8 @@ final class AppState {
     var selectedService: String {
         get { activeTab?.serviceID ?? dashboardServiceID }
         set {
-            guard let index = tabs.firstIndex(where: { $0.id == activeTabID }) else { return }
+            guard let index = tabs.firstIndex(where: { $0.id == activeTabID }), tabs[index].serviceID != newValue else { return }
+            if askBeforeLeavingSearch({ [weak self] in self?.selectedService = newValue }) { return }
             tabs[index].serviceID = newValue
         }
     }
@@ -494,9 +476,7 @@ final class AppState {
         tabs.first { $0.id == activeTabID }
     }
 
-    /// Closes every open tab and lands on a single fresh Dashboard tab -
-    /// used after the selected-services set changes, since previously open
-    /// tabs may point at a service that's no longer selected.
+    /// Closes every open tab and lands on a single fresh Dashboard tab.
     func resetToDashboard() {
         let tab = WorkspaceTab(serviceID: dashboardServiceID)
         tabs = [tab]
@@ -505,12 +485,11 @@ final class AppState {
 
     func openInNewTab(_ serviceID: String) {
         if let existing = tabs.first(where: { $0.serviceID == serviceID }) {
+            guard existing.id != activeTabID else { return }
+            if askBeforeLeavingSearch({ [weak self] in self?.openInNewTab(serviceID) }) { return }
             activeTabID = existing.id
             return
         }
-        // Single-tab mode: there's nowhere else to open a new tab, so just
-        // navigate the one tab in place instead of ever hitting the tab
-        // limit warning.
         guard maxTabs > 1 else {
             selectedService = serviceID
             return
@@ -519,26 +498,33 @@ final class AppState {
             tabLimitWarningVisible = true
             return
         }
+        if askBeforeLeavingSearch({ [weak self] in self?.openInNewTab(serviceID) }) { return }
         let tab = WorkspaceTab(serviceID: serviceID)
         tabs.append(tab)
         activeTabID = tab.id
     }
 
+    /// Any tab can be closed; closing the last one opens the Dashboard.
     func closeTab(_ id: WorkspaceTab.ID) {
-        guard tabs.count > 1, let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        if askBeforeLeavingSearch(tab: id, { [weak self] in self?.closeTab(id) }) { return }
         tabs.remove(at: index)
-        if activeTabID == id {
+        if tabs.isEmpty {
+            resetToDashboard()
+        } else if activeTabID == id {
             activeTabID = tabs[max(0, index - 1)].id
         }
     }
 
     func activateTab(_ id: WorkspaceTab.ID) {
-        guard tabs.contains(where: { $0.id == id }) else { return }
+        guard id != activeTabID, tabs.contains(where: { $0.id == id }) else { return }
+        if askBeforeLeavingSearch({ [weak self] in self?.activateTab(id) }) { return }
         activeTabID = id
     }
 
     func closeOtherTabs(keeping id: WorkspaceTab.ID) {
         guard let kept = tabs.first(where: { $0.id == id }) else { return }
+        if id != activeTabID, askBeforeLeavingSearch({ [weak self] in self?.closeOtherTabs(keeping: id) }) { return }
         tabs = [kept]
         activeTabID = kept.id
     }
@@ -572,13 +558,10 @@ final class AppState {
         profiles.first { $0.name == currentProfile }
     }
 
-    /// When the profile list was last re-checked - used to debounce the
-    /// automatic refreshes (app activation, "Not Authorized" responses).
+    /// When the profile list was last re-checked.
     var lastProfileRefresh: Date?
 
-    /// Replaces the profile list with a fresh `check-profiles` result,
-    /// keeping the current selection when it still exists. Every profile
-    /// in ~/.aws/config is kept - expired ones are flagged, not dropped.
+    /// Replaces the profile list with a fresh `check-profiles` result, keeping the current selection when it still exists.
     func applyProfileCheck(_ results: [ProfileCheckResult]) {
         profiles = results.map(AWSProfile.init(checkResult:))
         lastProfileRefresh = Date()

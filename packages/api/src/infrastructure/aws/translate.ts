@@ -48,7 +48,6 @@ export const translateAdapter: PageServiceAdapter = {
       ]);
     }
     if (kind === 'term') {
-      // TerminologyDataLocation is a presigned download link - not shown.
       const t = (await c.send(new GetTerminologyCommand({ Name: name }))).TerminologyProperties;
       const { tags } = await settle({ tags: t?.Arn ? c.send(new TlListTags({ ResourceArn: t.Arn })) : Promise.resolve(undefined) }, errors);
       return basicPage(

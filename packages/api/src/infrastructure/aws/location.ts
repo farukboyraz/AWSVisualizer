@@ -20,11 +20,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagMap, clientConfig, byName, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * Amazon Location Service: maps, place indexes, route calculators,
- * trackers, geofence collections and API keys (names / restrictions only -
- * the key values are never read).
- */
+/** Amazon Location Service: maps, place indexes, route calculators, trackers, geofence collections and API keys. */
 const client = (p: string, r: string) => new LocationClient(clientConfig(p, r));
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {

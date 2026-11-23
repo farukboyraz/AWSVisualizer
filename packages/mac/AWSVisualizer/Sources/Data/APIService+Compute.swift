@@ -1,7 +1,6 @@
 import Foundation
 
-/// Calls for the Compute services beyond EC2 / Lambda / Elastic Beanstalk
-/// (routes in packages/api/src/presentation/routes/compute.ts).
+/// Calls for the Compute services beyond EC2 / Lambda / Elastic Beanstalk.
 extension APIService {
     private func pq(_ profile: String, _ region: String, _ extra: [String: String]) -> [String: String] {
         pq(profile, region).merging(extra) { _, new in new }

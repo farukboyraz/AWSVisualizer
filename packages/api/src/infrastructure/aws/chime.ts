@@ -17,12 +17,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagList, clientConfig, byName, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * Chime: the Amazon Chime app was shut down on 20 February 2026; the
- * Chime SDK (PSTN / SIP voice for your own apps) continues, so this page
- * shows Chime SDK Voice: Voice Connectors, phone numbers, SIP media
- * applications and SIP rules.
- */
+/** Chime: the Amazon Chime app was shut down on 20 February 2026. */
 const client = (p: string, r: string) => new ChimeSDKVoiceClient(clientConfig(p, r));
 const NUMBER_LIMIT = 500;
 
@@ -52,7 +47,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
   if (kind === 'vc') {
     const v = (await c.send(new GetVoiceConnectorCommand({ VoiceConnectorId: rest }))).VoiceConnector;
     if (!v) throw httpError(`Voice Connector not found: ${rest}`, 404);
-    // Termination: calling plan and allowed CIDRs only (SIP credentials are never read).
     const parts = await settle({ term: c.send(new GetVoiceConnectorTerminationCommand({ VoiceConnectorId: rest })), orig: c.send(new GetVoiceConnectorOriginationCommand({ VoiceConnectorId: rest })) }, errors, (err) => (err as { name?: string })?.name === 'NotFoundException');
     const t = parts.term?.Termination;
     return {

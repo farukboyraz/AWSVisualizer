@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Shown instead of a service screen whose npm packages aren't installed:
-/// what's missing, an Install button (progress popup), the last recorded
-/// error if an install failed, and the terminal command.
+/// Shown instead of a service screen whose npm packages aren't installed: what's missing, an Install button.
 struct ServicePackageMissingView: View {
     let entry: AWSServiceCatalogEntry
 
@@ -79,7 +77,6 @@ struct ServicePackageMissingView: View {
         guard let status = try? await api.getPackagesStatus() else { return }
         state = status.services[entry.id]
         failure = status.failures[entry.id]
-        // Installed meanwhile (Terminal, another service sharing the package).
         if state?.installed == true { await appState.reloadServiceCatalog(using: api) }
     }
 }

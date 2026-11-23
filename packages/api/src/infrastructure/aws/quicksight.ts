@@ -182,7 +182,6 @@ async function dataSourcePage(c: QuickSightClient, AwsAccountId: string, id: str
   if (!d) throw httpError(`Data source not found: ${dataSourceId}`, 404);
   const errors: string[] = [];
   const { tags } = await settle({ tags: c.send(new ListTagsForResourceCommand({ ResourceArn: d.Arn })) }, errors);
-  // Connection parameters (host, port, database…) - QuickSight never returns credentials.
   const params = Object.entries(d.DataSourceParameters || {})[0];
   return {
     id,

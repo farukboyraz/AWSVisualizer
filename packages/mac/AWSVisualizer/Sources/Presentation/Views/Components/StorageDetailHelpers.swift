@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Orange warning lines for the parts of a screen that failed while the
-/// rest loaded (missing IAM permission for one call, etc.).
+/// Orange warning lines for the parts of a screen that failed while the rest loaded.
 struct PartialErrorsView: View {
     let errors: [String]
 

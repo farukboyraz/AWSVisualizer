@@ -56,7 +56,7 @@ async function walkOus(c: OrganizationsClient, rootId: string): Promise<(Organiz
 
 type TypedPolicy = PolicySummary & { type: PolicyType };
 
-/** Every policy of every type (org-wide, or attached to `targetId`); types that aren't enabled list nothing. */
+/** Every policy of every type (org-wide, or attached to `targetId`). */
 async function allPolicies(c: OrganizationsClient, targetId?: string): Promise<TypedPolicy[]> {
   const perType = await Promise.all(
     POLICY_TYPES.map((Filter) =>

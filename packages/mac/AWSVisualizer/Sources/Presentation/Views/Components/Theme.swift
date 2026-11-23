@@ -1,22 +1,12 @@
 import SwiftUI
 
-/// The window's three background tiers, darkest on the left:
-///
-/// | Tier            | Dark mode          | Light mode        |
-/// |-----------------|--------------------|-------------------|
-/// | Sidebar         | black              | gray              |
-/// | List (master)   | lighter black      | light gray        |
-/// | Detail / pages  | dark gray          | lighter gray      |
-///
-/// `SideBySideLayout` / `SinglePageLayout` paint the list and detail tiers,
-/// so every service screen (all built on `MasterDetailView`) follows it.
+/// The window's three background tiers, darkest on the left: | Tier | Dark mode | Light mode |.
 enum Theme {
     static func sidebarBackground(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(white: 0.035) : Color(white: 0.80)
     }
 
-    /// A step lighter than `sidebarBackground` - the sidebar's internal
-    /// panels (header, service list, footer) on the darkest outer frame.
+    /// A step lighter than `sidebarBackground`.
     static func sidebarPanelBackground(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(white: 0.065) : Color(white: 0.835)
     }

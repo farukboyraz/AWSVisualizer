@@ -15,7 +15,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagMap, clientConfig, byName, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/** Ground Station: mission profiles, configs, dataflow endpoint groups, satellites and a contacts page (past and next 7 days). */
+/** Ground Station: mission profiles, configs, dataflow endpoint groups, satellites and a contacts page. */
 const client = (p: string, r: string) => new GroundStationClient(clientConfig(p, r));
 const DAY = 86_400_000;
 

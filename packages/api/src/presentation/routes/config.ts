@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, saveButtonColors, saveDefaultIde, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
+import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, SIDEBAR_MODES, saveButtonColors, saveDefaultIde, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
 import { layoutProblems, readSizes, sizeProblems } from '../../config/dashboard-layout.js';
 
 import { findTemplate, validateParams } from '../../infrastructure/dashboard-cards/registry.js';
@@ -20,7 +20,6 @@ router.get('/config', async (_req, res) => {
 });
 
 // PUT /api/config/dynamodb-auto-column-width - persist whether DynamoDB's
-// grid auto-sizes columns to fit content vs. splitting width evenly
 router.put('/config/dynamodb-auto-column-width', async (req, res) => {
   try {
     const { enabled } = req.body || {};
@@ -39,7 +38,6 @@ router.put('/config/dynamodb-auto-column-width', async (req, res) => {
 });
 
 // PUT /api/config/dynamodb-item-view - persist the default view of
-// DynamoDB's item popup ("json" | "dynamodb-json" | "form")
 router.put('/config/dynamodb-item-view', async (req, res) => {
   try {
     const { view } = req.body || {};
@@ -73,10 +71,13 @@ router.put('/config/code-theme', async (req, res) => {
 });
 
 // PUT /api/config/view-preferences - layout mode (side by side / single
-// page) and the default word wrap of text viewers; either key may be sent
 router.put('/config/view-preferences', async (req, res) => {
   try {
-    const { layoutMode, wordWrap, fileIconTheme, historyLayout } = req.body || {};
+    const { layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode } = req.body || {};
+    if (sidebarMode !== undefined && !SIDEBAR_MODES.includes(sidebarMode)) {
+      res.status(400).json({ error: `sidebarMode must be one of ${SIDEBAR_MODES.join(', ')}` });
+      return;
+    }
     if (historyLayout !== undefined && !HISTORY_LAYOUTS.includes(historyLayout)) {
       res.status(400).json({ error: `historyLayout must be one of ${HISTORY_LAYOUTS.join(', ')}` });
       return;
@@ -93,7 +94,7 @@ router.put('/config/view-preferences', async (req, res) => {
       res.status(400).json({ error: 'wordWrap must be a boolean' });
       return;
     }
-    saveViewPreferences({ layoutMode, wordWrap, fileIconTheme, historyLayout });
+    saveViewPreferences({ layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode });
     res.json(loadConfig());
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to update config', message: err.message });
@@ -101,7 +102,6 @@ router.put('/config/view-preferences', async (req, res) => {
 });
 
 // PUT /api/config/dashboard - Settings › Display › Dashboard. The whole
-// object is sent; anything malformed is rejected instead of half-saved.
 router.put('/config/dashboard', async (req, res) => {
   try {
     const body = req.body || {};
@@ -145,7 +145,6 @@ router.put('/config/dashboard', async (req, res) => {
       return;
     }
     const prefs = readDashboardPrefs(body);
-    // Kind and icon always come from the template, never from the client.
     prefs.cards = prefs.cards.map((c) => {
       const tpl = findTemplate(c.service, c.template)!;
       return { ...c, kind: tpl.kind, icon: tpl.icon };
@@ -158,7 +157,6 @@ router.put('/config/dashboard', async (req, res) => {
 });
 
 // PUT /api/config/button-colors - persist Settings' per-kind AppButton
-// background colors (any subset of keys; merged into the stored config)
 router.put('/config/button-colors', async (req, res) => {
   try {
     saveButtonColors(req.body || {});
@@ -172,7 +170,6 @@ router.put('/config/button-colors', async (req, res) => {
 });
 
 // GET /api/config/raw - the literal ~/.awsvisualizer file contents, for the
-// Settings "view raw config" popup.
 router.get('/config/raw', async (_req, res) => {
   try {
     res.json({ text: readConfigFileRaw() });
@@ -269,7 +266,6 @@ router.put('/config/kiro-cli-panel', async (req, res) => {
 });
 
 // PUT /api/config/default-ide - persist which IDE the "Open in <IDE>"
-// control (OpenInIDEControl on the Swift side) preselects
 router.put('/config/default-ide', async (req, res) => {
   try {
     const { bundleIdentifier } = req.body || {};

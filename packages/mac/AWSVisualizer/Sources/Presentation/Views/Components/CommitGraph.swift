@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// `git log --graph`-style lanes for a newest-first commit list, from each
-/// commit's `parents`. Every row knows the line segments in its top half
-/// (from the row above down to the commit dot) and bottom half (from the
-/// dot down to the row below), so rows drawn one under the other join up
-/// into continuous branch lines: a branch splitting off, a merge joining,
-/// and unrelated branches passing straight through.
+/// `git log --graph`-style lanes for a newest-first commit list, from each commit's `parents`.
 struct CommitGraphRow {
     /// Lane of this commit's dot.
     let lane: Int
@@ -25,7 +20,6 @@ struct CommitGraph {
     init(commits: [CodeCommitCommit]) {
         var rows: [String: CommitGraphRow] = [:]
         var children: [String: [String]] = [:]
-        // Commit ID each lane is heading down to (nil = free lane).
         var lanes: [String?] = []
         var widest = 1
 
@@ -36,17 +30,12 @@ struct CommitGraph {
             let lane = incoming.first ?? lanes.firstIndex(where: { $0 == nil }) ?? lanes.count
             if lane == lanes.count { lanes.append(nil) }
 
-            // Top half: lanes coming into this commit bend into its dot,
-            // every other busy lane passes straight through.
             var top: [(Int, Int)] = []
             for i in lanes.indices {
                 guard let target = lanes[i] else { continue }
                 top.append(target == commit.commitId ? (i, lane) : (i, i))
             }
 
-            // Bottom half: this commit's lane continues to its first parent,
-            // further parents (a merge) branch out to other lanes - or join
-            // a lane already heading to that parent.
             var next = lanes
             for i in incoming { next[i] = nil }
             next[lane] = nil
@@ -55,8 +44,6 @@ struct CommitGraph {
             for (index, parent) in commit.parents.enumerated() {
                 if let existing = next.firstIndex(where: { $0 == parent }) {
                     if index == 0, existing > lane, next[lane] == nil {
-                        // Two lines meet at this parent: keep the leftmost
-                        // lane (the main line) and bend the other into it.
                         next[existing] = nil
                         next[lane] = parent
                         startedHere.insert(lane)
@@ -102,8 +89,7 @@ struct CommitGraph {
     var width: CGFloat { CGFloat(laneCount) * Self.laneSpacing + 10 }
 }
 
-/// One row's slice of the graph. Drawn a little taller than the cell so
-/// the lines meet the rows above and below across the table's row gaps.
+/// One row's slice of the graph.
 struct CommitGraphCell: View {
     let row: CommitGraphRow
     var isSelected = false

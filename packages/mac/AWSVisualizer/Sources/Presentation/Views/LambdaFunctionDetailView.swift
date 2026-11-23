@@ -1,12 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Mirrors a function's page in the Lambda console - both its tab order
-/// (Code, Test, Monitor, Configuration, Aliases, Versions) and its
-/// navigation model: opening a function replaces the list entirely (no
-/// permanent list-plus-detail split like KMS/EC2/SQS use), matching how the
-/// console itself has no "all functions" panel once you're on one
-/// function's page. `onBack` returns to `LambdaView`'s list.
+/// Mirrors a function's page in the Lambda console.
 struct LambdaFunctionDetailView: View {
     let functionName: String
     var onBack: () -> Void
@@ -109,30 +104,7 @@ private func lambdaReadOnlyRow(_ label: String, _ value: String) -> some View {
 
 // MARK: - Code
 
-/// Read-only source browser - viewing in place is supported (unzips the
-/// same deployment package the console's "Download" button links to, see
-/// `loadCodeZip`/`getCodeEntryContent` in `lambda.ts`), but *editing* isn't:
-/// there's no `UpdateFunctionCode` call anywhere here. Deploy through the
-/// usual pipeline (SAM/CDK/CLI/an IDE) and use the other tabs to manage
-/// this function's configuration, triggers, and versions.
-///
-/// **"Open in <IDE>"** (`OpenInIDEControl`, `Components/IDELauncher.swift`)
-/// exists because the in-app preview is plain text - no per-language syntax
-/// highlighting - and can't show anything for binary entries (compiled
-/// `.dll`/`.class`/etc., see `getCodeEntryContent`'s binary check). Rather
-/// than building a multi-language highlighter from scratch, the backend
-/// unzips the deployment package to a local temp folder
-/// (`exportCodeToLocalDirectory`, `lambda.ts` - sidecar and Swift app share
-/// the same Mac, so a plain filesystem path is all that's needed) and the
-/// chosen IDE opens that folder directly - the same thing the console's own
-/// "Open in Visual Studio Code" button does, just not limited to VS Code.
-/// **This doesn't make compiled languages any more readable in any IDE** -
-/// a .NET function's package contains compiled `.dll` assemblies, never the
-/// original C# source (AWS's own console can't show source for compiled
-/// runtimes either, only Node.js/Python/Ruby get inline editing) - whatever
-/// IDE opens it will show the same "binary, not displayed" as this app's
-/// own preview for those files, just with the rest of the tree browsable
-/// around them.
+/// Read-only source browser - viewing in place is supported.
 private struct LambdaCodeView: View {
     let detail: LambdaFunctionDetail
 
@@ -462,14 +434,6 @@ private struct LambdaMonitorView: View {
 }
 
 // MARK: - Configuration
-//
-// AWS's own Configuration tab has its own left-hand list of sub-sections
-// (General configuration / Triggers / Permissions / Environment variables /
-// Tags / ...) - deliberately not mirrored here (no nested list-inside-a-tab)
-// since the whole point of dropping the outer function list was one level
-// of list navigation being enough. Instead every sub-section is stacked in
-// one scrollable tab, the same pattern CloudFormation's "Info" tab already
-// uses for termination protection + parameters + tags + delete together.
 
 private struct LambdaConfigurationView: View {
     let detail: LambdaFunctionDetail
@@ -727,10 +691,7 @@ private struct LambdaEnvironmentSection: View {
         }
     }
 
-    /// A plain icon button, not `DeleteButton` - these rows are draft state
-    /// that only takes effect on Save, so a confirmation dialog per row
-    /// would just be friction (same reasoning as the Filter Builder's
-    /// condition-row remove button).
+    /// A plain icon button, not `DeleteButton`.
     private func removeRowButton(_ id: UUID) -> some View {
         Button {
             rows.removeAll { $0.id == id }

@@ -5,7 +5,7 @@ import { ensureSsoSession, normalizeStartUrl, parseAwsConfig, suggestSessionName
 import { validTokenExpiries } from '../../infrastructure/aws/sso.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
 
-// First-run setup and access-portal ("platform") management.
+/** First-run setup and access-portal ("platform") management. */
 const router = Router();
 
 const SSO_REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;

@@ -2,8 +2,6 @@ import { CloudWatchClient, DescribeAlarmsCommand, type StateValue } from '@aws-s
 import { clientConfig } from '../aws/page-common.js';
 import { t, type ServiceCards, type CardContext } from './types.js';
 
-/** CloudWatch cards: how many alarms are in a given state. */
-
 const client = (profile: string, region: string) => new CloudWatchClient(clientConfig(profile, region));
 const STATES = ['ALARM', 'OK', 'INSUFFICIENT_DATA'];
 
@@ -49,7 +47,6 @@ export const cloudwatchCards: ServiceCards = {
       async value(ctx) {
         return { value: (await alarms(ctx)).length, unit: t('alarms', 'alarm') };
       },
-      // The alarm list filtered by the same state and name words.
       link: (ctx) => ({ service: 'cloudwatch', tab: 'alarms', filter: [ctx.params.prefix, ctx.params.state].filter((x) => x && x.trim()).join(' ') || undefined }),
       async preview(ctx) {
         const list = await alarms(ctx);

@@ -1,10 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 
-/**
- * The sidecar's version is packages/api/package.json's (kept equal to the
- * app's Info.plist and the root package.json - see the README's
- * "Versioning"). Read once at start; a saved ~/.awsvisualizer can't override it.
- */
+/** The sidecar's version is packages/api/package.json's. */
 export const APP_VERSION: string = (() => {
   try {
     return JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8')).version || '0.0.0';
@@ -25,9 +21,10 @@ export const FILE_ICON_THEMES = ['colorful', 'monochrome', 'minimal'] as const;
 export type FileIconTheme = (typeof FILE_ICON_THEMES)[number];
 export const HISTORY_LAYOUTS = ['singlePage', 'sideBySide'] as const;
 export type HistoryLayout = (typeof HISTORY_LAYOUTS)[number];
+/** Collapsed left menu: `push` opens it beside the screen (narrowing it). */
+export const SIDEBAR_MODES = ['push', 'hover'] as const;
+export type SidebarMode = (typeof SIDEBAR_MODES)[number];
 export type LayoutMode = (typeof LAYOUT_MODES)[number];
-
-// ---- Dashboard (Settings › Display › Dashboard)
 
 export const DASHBOARD_WIDGETS = ['resourcesKpi', 'activeKpi', 'costKpi', 'attentionKpi', 'customCards', 'distribution', 'topServices', 'costTrend', 'costByService', 'services'] as const;
 export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
@@ -38,21 +35,16 @@ export const COST_WIDGETS: DashboardWidget[] = ['costKpi', 'costTrend', 'costByS
 export const COST_VIEWS = ['daily', 'monthly', 'month'] as const;
 export type CostView = (typeof COST_VIEWS)[number];
 export const COST_MONTH_RANGES = [3, 6, 12] as const;
-/** How the spend chart draws its series (switchable on the dashboard; this is the default). */
+/** How the spend chart draws its series. */
 export const COST_CHART_STYLES = ['bar', 'line', 'points'] as const;
 export const DASHBOARD_COLOR_STYLES = ['muted', 'vivid'] as const;
-/** categories = one block per catalog category; flat = one row of icons, most resources first. */
+/** Categories = one block per catalog category. */
 export const DASHBOARD_SERVICE_LAYOUTS = ['categories', 'flat'] as const;
-/** Refresh interval: 0 = manual only, otherwise 1 minute .. 24 hours. */
+/** Refresh interval: 0 = manual only, otherwise 1 minute .. */
 export const REFRESH_MINUTES_MAX = 24 * 60;
 export const MAX_CARDS = 30;
 
-/**
- * A card the user added to their dashboard: a template of a service
- * (packages/api/src/infrastructure/dashboard-cards) with its parameters.
- * Metric and action cards carry the profile / region they work on; link
- * and note cards ignore them.
- */
+/** A card the user added to their dashboard: a template of a service. */
 export interface DashboardCard {
   id: string;
   title: string;
@@ -60,14 +52,11 @@ export interface DashboardCard {
   service: string;
   /** Template id, e.g. "codecommit.createPullRequest". */
   template: string;
-  /** metric | action | link | note - copied from the template when saved, so the app needn't ask. */
+  /** Metric | action | link | note. */
   kind: string;
   /** SF Symbol, copied from the template. */
   icon: string;
-  /**
-   * true: shown on every profile's dashboard. false: only on `profiles`.
-   * Either way the card runs with the profile in use at the time.
-   */
+  /** True: shown on every profile's dashboard. */
   allProfiles: boolean;
   /** Kept for older files: the first of `profiles`. */
   profile: string;
@@ -80,14 +69,9 @@ export interface DashboardCard {
 
 const str = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '');
 
-/**
- * Shape check only (the template's own rules are checked by the route
- * that saves cards). Cards saved before templates (`kind: s3Prefix |
- * dynamoCount | note`) are converted.
- */
+/** Shape check only (the template's own rules are checked by the route that saves cards). */
 export function readDashboardCard(raw: any): DashboardCard | null {
   if (!raw || typeof raw.id !== 'string' || !raw.id) return null;
-  // `profiles` (several); older cards had one `profile`, none = everywhere.
   const profiles: string[] = Array.isArray(raw.profiles)
     ? [...new Set<string>(raw.profiles.filter((p: unknown) => typeof p === 'string' && p).map((p: string) => p.slice(0, 128)))].slice(0, 50)
     : str(raw.profile, 128) ? [str(raw.profile, 128)] : [];
@@ -98,7 +82,6 @@ export function readDashboardCard(raw: any): DashboardCard | null {
     if (raw.params && typeof raw.params === 'object' && !Array.isArray(raw.params)) {
       for (const [k, v] of Object.entries(raw.params).slice(0, 30)) if (typeof v === 'string') params[k.slice(0, 64)] = v.slice(0, 10_000);
     }
-    // The DynamoDB "query count" card became the "search" card (mode: query).
     if (raw.template === 'dynamodb.queryCount') {
       let search = '';
       try {
@@ -118,12 +101,12 @@ export function readDashboardCard(raw: any): DashboardCard | null {
 }
 
 export interface DashboardPrefs {
-  /** Widget id -> shown. A hidden widget's data is never requested. */
+  /** Widget id -> shown. */
   widgets: Record<DashboardWidget, boolean>;
   /** Selected services left out of the dashboard: not counted, no AWS call. */
   excludedServices: string[];
   cost: {
-    /** daily = last 30 days by day, monthly = last N months by month, month = one month by day. */
+    /** Daily = last 30 days by day, monthly = last N months by month, month = one month by day. */
     view: CostView;
     months: (typeof COST_MONTH_RANGES)[number];
     showEstimate: boolean;
@@ -140,7 +123,7 @@ export interface DashboardPrefs {
   refreshOnOpen: boolean;
   /** The user's own cards, in display order (drag and drop). */
   cards: DashboardCard[];
-  /** Sections as rows, top to bottom (the layout editor; see dashboard-layout.ts). */
+  /** Sections as rows, top to bottom. */
   layout: string[][];
   /** Each section's size: small / medium / large (see dashboard-layout.ts). */
   sizes: Record<string, WidgetSize>;
@@ -165,7 +148,6 @@ export function readDashboardPrefs(raw: any): DashboardPrefs {
   const d = DEFAULT_DASHBOARD;
   const widgets = { ...d.widgets };
   for (const w of DASHBOARD_WIDGETS) if (typeof raw?.widgets?.[w] === 'boolean') widgets[w] = raw.widgets[w];
-  // Older files had autoRefreshMinutes (0 / 5 / 15 / 30).
   const minutes = typeof raw?.refreshMinutes === 'number' ? raw.refreshMinutes : typeof raw?.autoRefreshMinutes === 'number' && raw.autoRefreshMinutes > 0 ? raw.autoRefreshMinutes : d.refreshMinutes;
   const seen = new Set<string>();
   const sizes = readSizes(raw?.sizes);
@@ -193,8 +175,6 @@ export function readDashboardPrefs(raw: any): DashboardPrefs {
   };
 }
 
-// ---- Saved dashboard data (`dashboardCache` in ~/.awsvisualizer)
-
 /** One saved answer: counts, a cost view or a card value. */
 export interface DashboardCacheEntry {
   fetchedAt: string;
@@ -218,32 +198,27 @@ export interface AppConfig {
   selectedServices: string[];
   favoriteServices: string[];
   maxTabs: number;
-  /** Independent switches for the right-edge Dev Tools panel's two tools -
-   * the panel itself only renders if at least one is on. Both off by
-   * default for new installs, the user explicitly opts each in. */
+  /** Independent switches for the right-edge Dev Tools panel's two tools. */
   terminalPanelEnabled: boolean;
   kiroCliPanelEnabled: boolean;
   /** Right-edge Dev Tools panel: which tools it offers (built-in ids or custom ones). */
   devTools: DevToolsConfig;
   /** CodeCommit repository name -> absolute local path of its git clone (Workspace tab). */
   workspaces: Record<string, string>;
-  /** Whether DynamoDB's scan-results grid sizes each column to fit its
-   * longest value/header (on) or splits the available width evenly across
-   * columns (off). On by default. */
+  /** Whether DynamoDB's scan-results grid sizes each column to fit its longest value/header. */
   dynamoDbAutoColumnWidth: boolean;
-  /** Which view DynamoDB's item popup opens in: plain JSON, typed DynamoDB
-   * JSON ({"S": ...}), or the console-style attribute form. */
+  /** Which view DynamoDB's item popup opens in: plain JSON, typed DynamoDB JSON ({"S": ...}). */
   dynamoDbItemView: DynamoDbItemView;
   /** Syntax-color theme of the code / file viewers (default: VS Code). */
   codeTheme: CodeTheme;
-  /** List + detail screens: side by side (list left, detail right - the
-   * default) or one page at a time with a Back button. */
+  /** List + detail screens: side by side. */
   layoutMode: LayoutMode;
-  /** Whether text / code viewers open with word wrap on (View → Word Wrap
-   * still flips it for the session). */
+  /** Whether text / code viewers open with word wrap on (View → Word Wrap still flips it for the session). */
   wordWrap: boolean;
   /** File / folder icons in every file list (S3, CodeCommit, Lambda, archives). */
   fileIconTheme: FileIconTheme;
+  /** How the collapsed left menu opens. */
+  sidebarMode: SidebarMode;
   /** CodeCommit file History: over the file (single page, default) or next to it. */
   historyLayout: HistoryLayout;
   /** Dashboard layout, colors and which data it may request. */
@@ -252,16 +227,11 @@ export interface AppConfig {
   dashboardCache: Record<string, DashboardCacheEntry>;
   /** Per profile: when its sign-in runs out and what the last check said (see sts.ts `checkAllProfiles`). */
   profileSessions: Record<string, ProfileSession>;
-  /** Background color (as `#RRGGBB`) for each semantic `AppButton` kind on
-   * the Swift side - text/icon color is never stored, always derived from
-   * the background for contrast. */
+  /** Background color (as `#RRGGBB`) for each semantic `AppButton` kind on the Swift side. */
   buttonColors: ButtonColorConfig;
-  /** Bundle identifier (e.g. `com.microsoft.VSCode`) of the IDE the "Open
-   * in <IDE>" control (Lambda's Code tab, `OpenInIDEControl` on the Swift
-   * side) preselects. Empty string means "no preference" - the control
-   * falls back to the first installed IDE from its own registry. */
+  /** Bundle identifier (e.g. `com.microsoft.VSCode`) of the IDE the "Open in <IDE>" control. */
   defaultIdeBundleIdentifier: string;
-  /** Services the user picked on first sign-in; their SDK packages are installed right after. */
+  /** Services the user picked on first sign-in. */
   userDefaultServices: string[];
   /** Node / npm the sidecar last ran on (written on every start). */
   runtime: RuntimeInfo;
@@ -271,7 +241,7 @@ export interface AppConfig {
 
 export interface RuntimeInfo {
   node?: { version: string; path: string; managedByApp: boolean };
-  /** Node bin directory picked in Settings › Node.js & Packages (unset: automatic). Read by the app before the sidecar starts. */
+  /** Node bin directory picked in Settings › Node.js & Packages (unset: automatic). */
   preferredNodeBin?: string;
   npm?: { version: string };
   checkedAt?: string;
@@ -290,17 +260,13 @@ export interface PackageFailure {
 export interface PackageRecords {
   sdkVersion: string;
   modulesDir: string;
-  /** npm package name -> version + install time (packages installed by the app). */
+  /** Npm package name -> version + install time (packages installed by the app). */
   installed: Record<string, { version: string; installedAt: string }>;
-  /** Catalog service id -> its last failed install; cleared once the packages are present. */
+  /** Catalog service id -> its last failed install. */
   failures: Record<string, PackageFailure>;
 }
 
-/**
- * One AWS access portal. `id` is the `[sso-session <id>]` name in
- * ~/.aws/config, so `aws sso login --sso-session <id>` (app or terminal)
- * logs in every profile of that portal at once.
- */
+/** One AWS access portal. */
 export interface SsoPlatform {
   id: string;
   name: string;
@@ -308,7 +274,7 @@ export interface SsoPlatform {
   region: string;
 }
 
-/** A user-defined panel tool: any command run in a login shell (PATH, nvm... work). */
+/** A user-defined panel tool: any command run in a login shell. */
 export interface CustomDevTool {
   id: string;
   name: string;
@@ -383,6 +349,7 @@ const DEFAULT_CONFIG: AppConfig = {
   layoutMode: 'sideBySide',
   wordWrap: false,
   fileIconTheme: 'colorful',
+  sidebarMode: 'push',
   historyLayout: 'singlePage',
   dashboard: DEFAULT_DASHBOARD,
   dashboardCache: {},
@@ -409,28 +376,15 @@ export function readConfigFileRaw(): string {
 
 let cachedConfig: AppConfig | null = null;
 
-/**
- * The file is only created with the user's consent (first-run setup);
- * until then every change lives in memory for the current session and the
- * setup screen asks again on the next launch.
- */
+/** The file is only created with the user's consent (first-run setup). */
 export function isConfigPersisted(): boolean {
   return existsSync(getConfigPath());
 }
 
-/**
- * What goes into ~/.awsvisualizer. Display settings are grouped the way
- * Settings › Display shows them:
- *   display.general    - layoutMode, wordWrap, fileIconTheme, codeTheme
- *   display.codeCommit - historyLayout
- *   display.dashboard  - DashboardPrefs
- * In memory (and in GET /api/config) the first two stay flat, so the
- * routes and the app read them as before. Files written before this
- * layout are read through the old top-level keys and rewritten once.
- */
+/** What goes into ~/.awsvisualizer. */
 function toFile(config: AppConfig): Record<string, unknown> {
-  const { layoutMode, wordWrap, fileIconTheme, codeTheme, historyLayout, dashboard, ...rest } = config;
-  return { ...rest, display: { general: { layoutMode, wordWrap, fileIconTheme, codeTheme }, codeCommit: { historyLayout }, dashboard } };
+  const { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode, historyLayout, dashboard, ...rest } = config;
+  return { ...rest, display: { general: { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode }, codeCommit: { historyLayout }, dashboard } };
 }
 
 const LEGACY_DISPLAY_KEYS = ['layoutMode', 'wordWrap', 'fileIconTheme', 'codeTheme', 'historyLayout'];
@@ -510,7 +464,6 @@ export function loadConfig(): AppConfig {
 
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf-8'));
-    // New layout first, then the old top-level keys.
     const general = parsed.display?.general ?? parsed;
     const codeCommitDisplay = parsed.display?.codeCommit ?? parsed;
     cachedConfig = {
@@ -532,6 +485,7 @@ export function loadConfig(): AppConfig {
       layoutMode: LAYOUT_MODES.includes(general.layoutMode) ? general.layoutMode : DEFAULT_CONFIG.layoutMode,
       wordWrap: typeof general.wordWrap === 'boolean' ? general.wordWrap : DEFAULT_CONFIG.wordWrap,
       fileIconTheme: FILE_ICON_THEMES.includes(general.fileIconTheme) ? general.fileIconTheme : DEFAULT_CONFIG.fileIconTheme,
+      sidebarMode: SIDEBAR_MODES.includes(general.sidebarMode) ? general.sidebarMode : DEFAULT_CONFIG.sidebarMode,
       historyLayout: HISTORY_LAYOUTS.includes(codeCommitDisplay.historyLayout) ? codeCommitDisplay.historyLayout : DEFAULT_CONFIG.historyLayout,
       dashboard: readDashboardPrefs(parsed.display?.dashboard),
       dashboardCache: parsed.dashboardCache && typeof parsed.dashboardCache === 'object' && !Array.isArray(parsed.dashboardCache) ? parsed.dashboardCache : {},
@@ -542,7 +496,6 @@ export function loadConfig(): AppConfig {
       runtime: parsed.runtime && typeof parsed.runtime === 'object' ? parsed.runtime : {},
       packages: readPackageRecords(parsed.packages),
     };
-    // One-time move of an old file to the grouped layout.
     if (!parsed.display || LEGACY_DISPLAY_KEYS.some((k) => k in parsed)) writeConfig(cachedConfig);
   } catch {
     cachedConfig = freshDefaults();
@@ -571,11 +524,9 @@ export function saveDashboardCache(key: string, data: unknown): DashboardCacheEn
   return entry;
 }
 
-// ---- Profile sign-in state (`profileSessions` in ~/.awsvisualizer)
-
 /** What the last profile check found for one profile. */
 export interface ProfileSession {
-  /** When its SSO sign-in (or exported credentials) run out; ISO time. */
+  /** When its SSO sign-in (or exported credentials) run out. */
   expiresAt?: string;
   /** When it was last checked; ISO time. */
   checkedAt: string;
@@ -677,8 +628,9 @@ export function saveCodeTheme(theme: CodeTheme): void {
   cachedConfig = config;
 }
 
-export function saveViewPreferences(update: { layoutMode?: LayoutMode; wordWrap?: boolean; fileIconTheme?: FileIconTheme; historyLayout?: HistoryLayout }): void {
+export function saveViewPreferences(update: { layoutMode?: LayoutMode; wordWrap?: boolean; fileIconTheme?: FileIconTheme; historyLayout?: HistoryLayout; sidebarMode?: SidebarMode }): void {
   const config = loadConfig();
+  if (update.sidebarMode !== undefined) config.sidebarMode = update.sidebarMode;
   if (update.historyLayout !== undefined) config.historyLayout = update.historyLayout;
   if (update.layoutMode !== undefined) config.layoutMode = update.layoutMode;
   if (update.fileIconTheme !== undefined) config.fileIconTheme = update.fileIconTheme;
@@ -719,7 +671,7 @@ export function saveUserDefaultServices(services: string[]): void {
   cachedConfig = config;
 }
 
-/** Replaces the detected node / npm; the user's preferred node is kept. */
+/** Replaces the detected node / npm. */
 export function saveRuntimeInfo(runtime: RuntimeInfo): void {
   const config = loadConfig();
   config.runtime = { ...runtime, preferredNodeBin: runtime.preferredNodeBin ?? config.runtime.preferredNodeBin };
@@ -752,9 +704,7 @@ export function getWorkspacePath(repositoryName: string): string | undefined {
   return loadConfig().workspaces[repositoryName];
 }
 
-/** Every repo -> local path association currently saved, regardless of
- * whether that folder still exists on disk - used for the global Settings
- * list ("which projects have a workspace") and app-startup preloading. */
+/** Every repo -> local path association currently saved, regardless of whether that folder still exists on disk. */
 export function listWorkspaces(): { repositoryName: string; localPath: string }[] {
   return Object.entries(loadConfig().workspaces).map(([repositoryName, localPath]) => ({ repositoryName, localPath }));
 }

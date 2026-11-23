@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// EKS clusters: list with version/status, the console's cluster page on
-/// the right.
+/// EKS clusters: list with version/status, the console's cluster page on the right.
 struct EksView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

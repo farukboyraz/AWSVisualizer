@@ -1,9 +1,5 @@
 import Foundation
 
-// CloudWatch graphs (G2). Field names match
-// packages/api/src/domain/entities/metrics.ts; the data comes from
-// POST /api/cloudwatch/metric-data.
-
 struct MetricDimension: Codable, Hashable {
     let name: String
     let value: String
@@ -53,7 +49,7 @@ extension MetricChartSpec {
 /// One graph: a title, a unit and the series drawn in it.
 struct MetricChartSpec: Codable, Hashable {
     let title: String
-    /// "%", "Bytes", "ms", "Count"... drives value formatting.
+    /// "%", "Bytes", "ms", "Count"...
     var unit: String?
     let queries: [MetricQuery]
 }

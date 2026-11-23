@@ -1,9 +1,3 @@
-// Shared resource page model for the services listed in PAGE_SERVICES
-// (infrastructure/aws/page-services.ts) - the Database, Networking and
-// Security headings so far. These services share one page model: the backend builds the console's tabs as sections of
-// label/value settings, tables and JSON documents, and the Mac app renders
-// any service from it with one view.
-
 import type { StorageSetting, StorageTag } from './storage.js';
 import type { MetricQuery } from './metrics.js';
 
@@ -62,16 +56,11 @@ export interface PageText {
   tr: string;
 }
 
-/**
- * One field of a page form. Same shape as a dashboard card template's
- * `ParamSpec` (infrastructure/dashboard-cards/types.ts), so the app draws it
- * with the same field view and both sides check it with the same rules
- * (infrastructure/form-fields.ts).
- */
+/** One field of a page form. */
 export interface PageFormField {
   key: string;
   label: PageText;
-  /** combo = text with a dropdown filled from the adapter's `options[source]`. */
+  /** Combo = text with a dropdown filled from the adapter's `options[source]`. */
   type: 'text' | 'textarea' | 'select' | 'combo';
   required?: boolean;
   hint?: PageText;
@@ -94,11 +83,7 @@ export interface PageAction {
   confirmTitle: string;
   confirmMessage: string;
   destructive: boolean;
-  /**
-   * Fields asked before the action runs (snapshot name, new size...). Without
-   * a form the action is a plain confirm button; with one the app opens a
-   * form sheet and sends the values as `params`.
-   */
+  /** Fields asked before the action runs (snapshot name, new size...). */
   form?: PageFormField[];
 }
 
@@ -109,7 +94,7 @@ export interface ResourcePage {
   status?: string;
   arn?: string;
   tabs: PageTab[];
-  /** Present when the resource supports tagging - the app adds a Tags tab. */
+  /** Present when the resource supports tagging. */
   tags?: StorageTag[];
   actions: PageAction[];
   errors: string[];

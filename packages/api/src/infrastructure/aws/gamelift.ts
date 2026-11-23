@@ -16,11 +16,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagList, clientConfig, byName, mapLimited } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * GameLift: fleets (capacity, locations), builds, scripts, aliases and
- * game session queues. Server launch parameters are not shown (they can
- * carry secrets passed to the game server).
- */
+/** GameLift: fleets (capacity, locations), builds, scripts, aliases and game session queues. */
 const client = (p: string, r: string) => new GameLiftClient(clientConfig(p, r));
 const size = (b?: number) => (b === undefined ? undefined : `${(b / 1e6).toFixed(1)} MB`);
 

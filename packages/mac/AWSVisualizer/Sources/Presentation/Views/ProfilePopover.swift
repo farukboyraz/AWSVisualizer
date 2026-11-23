@@ -63,7 +63,6 @@ struct ProfilePopover: View {
         do {
             try await api.logout()
         } catch {
-            // continue with local logout regardless
         }
         appState.isAuthenticated = false
         appState.callerIdentity = nil

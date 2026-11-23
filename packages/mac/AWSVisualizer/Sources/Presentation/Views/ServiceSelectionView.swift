@@ -7,9 +7,7 @@ enum ServiceSelectionMode {
     case settings
 }
 
-/// Search + "select default" + ALL + category groups of service checkboxes
-/// with favorite stars. Owns no saving: it edits `selection`, which in
-/// Settings › Services is part of the Settings draft.
+/// Search + "select default" + ALL + category groups of service checkboxes with favorite stars.
 struct ServiceSelectionList: View {
     let mode: ServiceSelectionMode
     @Binding var selection: Set<String>
@@ -57,10 +55,7 @@ struct ServiceSelectionList: View {
         return groups.keys.sorted().map { key in (key, groups[key]!.sorted { $0.name < $1.name }) }
     }
 
-    /// ALL selects every listed service; when they're all selected it
-    /// clears them (with a search, only the services the search shows).
-    /// An empty list is allowed while editing - Save / Continue stay
-    /// disabled until something is picked again.
+    /// ALL selects every listed service.
     private var allSelectedBinding: Binding<Bool> {
         Binding(
             get: { !filteredEntries.isEmpty && Set(filteredEntries.map { $0.id }).isSubset(of: selection) },
@@ -188,8 +183,7 @@ struct ServiceSelectionList: View {
         )
     }
 
-    /// Favorites save immediately (they don't change which services exist
-    /// in the sidebar, only their order).
+    /// Favorites save immediately (they don't change which services exist in the sidebar, only their order).
     private func toggleFavorite(_ id: String) {
         var favorites = appState.favoriteServiceIDs
         if favorites.contains(id) {
@@ -209,7 +203,6 @@ struct ServiceSelectionList: View {
         if let failure = status.failures[entry.id] {
             errorItem = InstallStepItem(failure: failure, name: entry.name)
         } else {
-            // Resolved meanwhile (e.g. installed from Terminal).
             await appState.reloadServiceCatalog(using: api)
         }
     }
@@ -230,8 +223,7 @@ struct ServiceSelectionList: View {
 }
 
 extension AppState {
-    /// Saves the sidebar's service list. Open tabs may point at a service
-    /// that was just deselected, so the workspace goes back to Dashboard.
+    /// Saves the sidebar's service list.
     @MainActor
     func saveSelectedServices(_ selection: Set<String>, using api: APIService) async throws {
         let ids = Array(selection)
@@ -241,11 +233,7 @@ extension AppState {
     }
 }
 
-/// One row in the service list - the checkbox/name sit far from the star
-/// (a `Spacer()` between them), so on hover the whole row gets a tinted,
-/// rounded background tying them together visually, making it obvious
-/// which star belongs to which service without having to line them up by
-/// eye across a wide row.
+/// One row in the service list.
 private struct ServiceRow: View {
     let entry: AWSServiceCatalogEntry
     let isSelected: Bool
@@ -295,7 +283,6 @@ private struct ServiceRow: View {
                     .help("Install failed - show the error recorded in ~/.awsvisualizer")
                 }
                 if showsInstall {
-                    // Icon only, plain: keeps the row at its normal height.
                     Button(action: onInstall) {
                         Image(systemName: "arrow.down.circle")
                             .font(.system(size: 13))

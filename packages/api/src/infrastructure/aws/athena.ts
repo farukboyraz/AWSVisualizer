@@ -116,7 +116,6 @@ async function catalogPage(c: AthenaClient, profile: string, region: string, id:
   const parts = await settle(
     {
       databases: pageAll((NextToken) => c.send(new ListDatabasesCommand({ CatalogName: name, NextToken })), (r) => r.DatabaseList, (r) => r.NextToken, 500),
-      // The built-in AwsDataCatalog can't be tagged.
       tags: name === 'AwsDataCatalog' ? Promise.resolve(undefined) : c.send(new ListTagsForResourceCommand({ ResourceARN: arn })),
     },
     errors,

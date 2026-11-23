@@ -13,8 +13,7 @@ import {
 import { cachedCredentials } from './credential-cache.js';
 import type { HostedZone, Route53ZoneDetail, Route53Record, Route53RecordPage } from '../../domain/entities/index.js';
 
-// Route53 is global - every call goes to us-east-1 regardless of the
-// region picked in the app (same as CloudFront).
+/** Route53 is global - every call goes to us-east-1 regardless of the region picked in the app (same as CloudFront). */
 function createClient(profile: string): Route53Client {
   return new Route53Client({ region: 'us-east-1', credentials: cachedCredentials(profile) });
 }
@@ -107,12 +106,7 @@ function normalizeName(name: string): string {
   return decoded.endsWith('.') ? decoded : `${decoded}.`;
 }
 
-/**
- * Re-reads the exact record set as AWS has it. A DELETE has to match the
- * existing record field for field, and an edit has to carry over alias /
- * routing-policy fields this app doesn't expose - so both start from the
- * live record instead of trusting whatever the client sent back.
- */
+/** Re-reads the exact record set as AWS has it. */
 async function findExactRecord(client: Route53Client, zoneId: string, name: string, type: string, setIdentifier?: string): Promise<ResourceRecordSet> {
   const res = await client.send(
     new ListResourceRecordSetsCommand({
@@ -135,8 +129,6 @@ async function findExactRecord(client: Route53Client, zoneId: string, name: stri
 
 export async function createRecord(profile: string, zoneId: string, name: string, type: string, ttl: number, values: string[]): Promise<void> {
   const client = createClient(profile);
-  // CREATE (not UPSERT) so adding a record can never silently overwrite
-  // an existing one with the same name and type.
   await client.send(
     new ChangeResourceRecordSetsCommand({
       HostedZoneId: zoneId,

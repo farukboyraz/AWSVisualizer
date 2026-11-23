@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Mirrors an ECS service's console page: Health (counts + desired-count
-/// editor + service events), Tasks, Deployments, Configuration (task
-/// definition + networking + load balancers) and Tags.
+/// Mirrors an ECS service's console page: Health (counts + desired-count editor + service events), Tasks, Deployments.
 struct EcsServiceDetailView: View {
     let clusterArn: String
     let serviceName: String

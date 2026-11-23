@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Settings › General › About: the app's version, the local API's
-/// (sidecar) version, the Node.js it runs on and the AWS SDK version the
-/// service packages are pinned to. Warns when the app and the API differ
-/// (an old sidecar still running, or a half-updated install).
+/// Settings › General › About: the app's version, the local API's (sidecar) version.
 struct AboutSection: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api

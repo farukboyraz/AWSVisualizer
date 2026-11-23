@@ -29,7 +29,6 @@ const config = (a: ActionDeclaration) =>
 async function list(profile: string, region: string): Promise<PageSummary[]> {
   const c = client(profile, region);
   const pipelines = await pageAll((nextToken) => c.send(new ListPipelinesCommand({ nextToken })), (r) => r.pipelines, (r) => r.nextToken);
-  // Latest execution status per pipeline (one cheap call each).
   const latest = await mapLimited(pipelines, 5, (p) =>
     c.send(new ListPipelineExecutionsCommand({ pipelineName: p.name, maxResults: 1 })).then((r) => r.pipelineExecutionSummaries?.[0]).catch(() => undefined),
   );
@@ -62,7 +61,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
   );
   const states = new Map((parts.state?.stageStates || []).map((s) => [s.stageName, s]));
   const runs = parts.executions?.pipelineExecutionSummaries || [];
-  // The action token is an approval secret - only status / summary / links are used.
   const stageRows = (p.stages || []).flatMap((stage) => {
     const st = states.get(stage.name);
     const actions = new Map((st?.actionStates || []).map((a) => [a.actionName, a]));

@@ -1,17 +1,3 @@
-/**
- * The dashboard's section layout: rows of section ids, top to bottom, left
- * to right (`display.dashboard.layout` in ~/.awsvisualizer), and each
- * section's size (`display.dashboard.sizes`). The app drags sections
- * around and resizes them in its layout editor; this file holds the rules
- * both sides share - keep it in step with `DashboardLayout.swift`.
- *
- * A row is 4 columns wide. Like macOS widgets a section is small (1
- * column), medium (2) or large (the whole row); `WIDGET_SIZES` lists the
- * sizes each section offers (the spend chart, My cards and Services have
- * no small size). A row may hold sections while their sizes add up to at
- * most 4 columns.
- */
-
 export const LAYOUT_COLUMNS = 4;
 
 export const SIZE_SPAN = { small: 1, medium: 2, large: 4 } as const;
@@ -78,11 +64,7 @@ export function sizeProblems(raw: unknown): string[] {
 const span = (w: string, sizes: Record<string, WidgetSize>) => SIZE_SPAN[sizes[w] ?? DEFAULT_SIZES[w]] ?? LAYOUT_COLUMNS;
 const rowSpan = (row: string[], sizes: Record<string, WidgetSize>) => row.reduce((sum, w) => sum + span(w, sizes), 0);
 
-/**
- * Why a layout sent by the app can't be saved (empty = fine): not a list of
- * lists, unknown or repeated sections, or a row whose sections don't fit
- * at their sizes. Missing sections are allowed - they're added back when it's read.
- */
+/** Why a layout sent by the app can't be saved (empty = fine): not a list of lists, unknown or repeated sections. */
 export function layoutProblems(raw: unknown, sizes: Record<string, WidgetSize> = DEFAULT_SIZES): string[] {
   if (!Array.isArray(raw) || raw.some((row) => !Array.isArray(row))) return ['layout must be a list of rows (lists of section ids)'];
   const problems: string[] = [];
@@ -99,11 +81,7 @@ export function layoutProblems(raw: unknown, sizes: Record<string, WidgetSize> =
   return problems;
 }
 
-/**
- * A saved layout made safe to draw: unknown and repeated ids dropped, an
- * overfull row split, empty rows removed, and sections missing from it
- * (new ones, or a hand-edited file) added back as their default rows.
- */
+/** A saved layout made safe to draw: unknown and repeated ids dropped, an overfull row split, empty rows removed. */
 export function readLayout(raw: unknown, sizes: Record<string, WidgetSize> = DEFAULT_SIZES): string[][] {
   const source: unknown[] = Array.isArray(raw) ? raw : DEFAULT_LAYOUT;
   const seen = new Set<string>();

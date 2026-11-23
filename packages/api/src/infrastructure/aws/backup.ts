@@ -120,7 +120,7 @@ async function listProtectedResources(client: BackupClient): Promise<BackupOverv
   return out.sort((a, b) => (b.lastBackupTime || '').localeCompare(a.lastBackupTime || ''));
 }
 
-/** Backup plans, vaults and protected resources for the list panel; each part may fail on its own. */
+/** Backup plans, vaults and protected resources for the list panel. */
 export async function getBackupOverview(profile: string, region: string): Promise<BackupOverview> {
   const client = createClient(profile, region);
   const [plans, vaults, resources] = await Promise.allSettled([

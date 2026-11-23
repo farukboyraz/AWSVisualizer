@@ -195,7 +195,7 @@ export async function getJobDefinition(profile: string, region: string, arn: str
   return mapJobDefinition(d);
 }
 
-/** One status at a time, like the console's Jobs filter; newest first. */
+/** One status at a time, like the console's Jobs filter. */
 export async function listJobs(profile: string, region: string, queue: string, status: string): Promise<BatchJobSummary[]> {
   const client = createClient(profile, region);
   const jobs: BatchJobSummary[] = [];

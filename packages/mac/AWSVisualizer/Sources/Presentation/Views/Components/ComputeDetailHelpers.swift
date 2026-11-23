@@ -1,10 +1,6 @@
 import SwiftUI
 
-// Small pieces the newer Compute detail views share on top of
-// ResourceDetailComponents.
-
-/// Wrapped capsules for a short list of values (AZs, instance types,
-/// labels) - "-" when empty.
+/// Wrapped capsules for a short list of values (AZs, instance types, labels).
 struct ValueChips: View {
     let values: [String]
     var monospaced: Bool = true
@@ -67,7 +63,7 @@ struct DetailNote: View {
 }
 
 enum ComputeFormat {
-    /// "arn:...:targetgroup/web/abc" -> "web"; "arn:...:role/x" -> "x".
+    /// "arn:...:targetgroup/web/abc" -> "web".
     static func arnResourceName(_ arn: String) -> String {
         let tail = arn.split(separator: ":").last.map(String.init) ?? arn
         let parts = tail.split(separator: "/").map(String.init)

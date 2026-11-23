@@ -28,7 +28,6 @@ async function list(profile: string, region: string): Promise<PageSummary[]> {
   try {
     session = await c.send(new GetMacieSessionCommand({}));
   } catch (err) {
-    // "Macie is not enabled" comes back as AccessDenied.
     if (isNotEnabled(err)) return [];
     throw err;
   }

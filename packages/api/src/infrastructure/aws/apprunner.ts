@@ -80,7 +80,6 @@ export async function getAppRunnerService(profile: string, region: string, arn: 
     runtime: codeValues?.Runtime,
     buildCommand: codeValues?.BuildCommand,
     environmentVariables: Object.entries(env).map(([key, value]) => ({ key, value })),
-    // Only the names - values are Secrets Manager / SSM references, never fetched.
     secretNames: Object.keys(secrets),
     cpu: s.InstanceConfiguration?.Cpu,
     memory: s.InstanceConfiguration?.Memory,

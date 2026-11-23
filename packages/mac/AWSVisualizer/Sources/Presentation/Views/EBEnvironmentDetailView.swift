@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Mirrors an environment's page in the Elastic Beanstalk console: the
-/// Actions menu (Restart app servers, Rebuild, Swap environment domain,
-/// Terminate) above the tabs, then Overview, Health, Events,
-/// Configuration, Application versions, Logs, Managed updates,
-/// Environment variables and Tags.
+/// Mirrors an environment's page in the Elastic Beanstalk console: the Actions menu.
 struct EBEnvironmentDetailView: View {
     let environmentName: String
     var onTerminated: () -> Void
@@ -193,8 +189,7 @@ private struct EBActionBar: View {
     }
 }
 
-/// "Environment overview" + "Platform" cards, the AWS resources behind the
-/// environment, and the latest events.
+/// "Environment overview" + "Platform" cards, the AWS resources behind the environment, and the latest events.
 private struct EBOverviewView: View {
     let detail: EbEnvironmentDetail
     let showHealth: () -> Void

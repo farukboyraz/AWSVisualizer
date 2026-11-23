@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Settings → Layout (persisted as `layoutMode` in ~/.awsvisualizer):
-/// how list + detail screens (tables → items, buckets → objects,
-/// functions → details…) are arranged. `MasterDetailView` reads it.
+/// Settings → Layout (persisted as `layoutMode` in ~/.awsvisualizer): how list + detail screens.
 enum LayoutMode: String, CaseIterable, Identifiable {
     /// List on the left, the selected item on the right (default).
     case sideBySide
@@ -34,8 +32,7 @@ extension EnvironmentValues {
         set { self[LayoutModeKey.self] = newValue }
     }
 
-    /// Whether text / code viewers wrap long lines - Settings' default,
-    /// flipped for the session by View → Word Wrap (`AppState.wordWrap`).
+    /// Whether text / code viewers wrap long lines.
     var wordWrap: Bool {
         get { self[WordWrapKey.self] }
         set { self[WordWrapKey.self] = newValue }

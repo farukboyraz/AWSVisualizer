@@ -15,7 +15,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
 /** Amplify Hosting: apps with branches, recent builds, domains and webhooks. */
 const client = (p: string, r: string) => new AmplifyClient(clientConfig(p, r));
-/** Environment variables with these names are shown masked; basic-auth credentials are never used. */
+/** Environment variables with these names are shown masked. */
 const SECRET_KEY = /pass(word)?|secret|token|credential|private.?key|api.?key|\bkey\b/i;
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {

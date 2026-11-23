@@ -31,12 +31,7 @@ const CATEGORY_ICON: Record<string, string> = {
   'Game Tech': 'gamecontroller',
 };
 
-/**
- * One distinct SF Symbol per service, so no two sidebar rows look the
- * same (related services get related symbols - e.g. memorychip /
- * memorychip.fill for ElastiCache / MemoryDB). All names exist on
- * macOS 14; a service missing here falls back to its category icon.
- */
+/** One distinct SF Symbol per service, so no two sidebar rows look the same. */
 const SERVICE_ICONS: Record<string, string> = {
   'ec2': 'desktopcomputer',
   'lambda': 'bolt.fill',
@@ -273,7 +268,6 @@ export const AWS_SERVICE_CATALOG: AwsServiceCatalogEntry[] = [
   entry('appmesh', 'App Mesh', 'Networking & Content Delivery'),
   entry('vpnclient', 'Client VPN', 'Networking & Content Delivery'),
 
-  // Security, Identity & Compliance
   entry('iam', 'IAM', 'Security, Identity & Compliance'),
   entry('kms', 'KMS', 'Security, Identity & Compliance'),
   entry('secretsmanager', 'Secrets Manager', 'Security, Identity & Compliance'),

@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// The app's standard "New / Create" action button - a thin, fixed-
-/// `.newItem` wrapper around the shared `AppButton` engine (color/style
-/// config lives there, see `AppButton.swift`), broken out into its own
-/// type/file for the same reason as `EditButton`/`DeleteButton`/
-/// `SaveButton`. Named `NewButton` (not `NewItemButton`) since it covers
-/// every "New X"/"Create X" action in the app (New Item, New Repository,
-/// Create Branch, ...), not just DynamoDB's specific "New Item".
+/// The app's standard "New / Create" action button.
 struct NewButton: View {
     var title: String?
     var systemImage: String?

@@ -26,7 +26,7 @@ function routeTarget(r: Route): string {
   return r.GatewayId || r.NatGatewayId || r.TransitGatewayId || r.VpcPeeringConnectionId || r.NetworkInterfaceId || r.InstanceId || r.EgressOnlyInternetGatewayId || r.LocalGatewayId || r.CarrierGatewayId || r.CoreNetworkArn || '-';
 }
 
-/** One row per source of a rule - the console's flattened rule list. */
+/** One row per source of a rule. */
 function ruleRows(perms: IpPermission[] | undefined): unknown[][] {
   const rows: unknown[][] = [];
   for (const p of perms || []) {
@@ -88,7 +88,6 @@ async function vpcPage(profile: string, region: string, vpcId: string): Promise<
   );
   const subnetName = new Map((p.subnets || []).map((s) => [s.SubnetId, nameTag(s.Tags) ?? s.SubnetId]));
   const mainRt = (p.routeTables || []).find((rt) => rt.Associations?.some((a) => a.Main));
-  // Subnets without an explicit association use the main route table.
   const rtOfSubnet = new Map<string | undefined, string | undefined>();
   for (const rt of p.routeTables || []) for (const a of rt.Associations || []) if (a.SubnetId) rtOfSubnet.set(a.SubnetId, rt.RouteTableId);
   const publicRts = new Set((p.routeTables || []).filter((rt) => rt.Routes?.some((r) => r.GatewayId?.startsWith('igw-'))).map((rt) => rt.RouteTableId));

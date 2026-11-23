@@ -1,18 +1,6 @@
 import SwiftUI
 
-/// What a KPI card's click opens:
-/// - Resources: every service, most resources first;
-/// - Active services: the services that have resources, most first;
-/// - Spend: by month (newest first, each month's total on the right and its
-///   services under it, most expensive first) or All (services over the
-///   whole period) - the switch shows only when the data spans more than one month;
-/// - One spend period (a click on the spend chart's bar / point): its
-///   services, most expensive first;
-/// - One service's spend (a click in spend by service): the same window as
-///   Spend, listing that service's months / days, newest first;
-/// - Needs attention: services whose packages are missing (Install) and
-///   services whose count failed (open the service to see why).
-/// A service row opens that service's screen.
+/// What a KPI card's click opens.
 struct DashboardKPIDetailSheet: View {
     let detail: DashboardKPIDetail
     let model: DashboardModel
@@ -25,7 +13,7 @@ struct DashboardKPIDetailSheet: View {
 
     @State private var search = ""
     @State private var costMode: CostMode = .byMonth
-    /// Open months in the Month based tree; nil = only the newest one.
+    /// Open months in the Month based tree.
     @State private var expandedMonths: Set<String>?
 
     enum CostMode: Hashable { case byMonth, all }
@@ -96,9 +84,6 @@ struct DashboardKPIDetailSheet: View {
     @ViewBuilder private var toolbar: some View {
         HStack(spacing: 10) {
             if isSpendList {
-                // Left: expand / collapse all, middle: Month based / All, right: total.
-                // The side columns always take their share (also when empty, e.g.
-                // no expand button under All), so the switch stays in the middle.
                 Color.clear
                     .frame(maxWidth: .infinity, minHeight: Self.segmentHeight, maxHeight: Self.segmentHeight)
                     .overlay(alignment: .leading) {
@@ -260,7 +245,7 @@ struct DashboardKPIDetailSheet: View {
         }
     }
 
-    /// Months to group by. One service by month is already a flat list of months.
+    /// Months to group by.
     private var showsCostSwitch: Bool {
         months.count > 1 && !(serviceName != nil && model.cost?.monthly == true)
     }
@@ -284,7 +269,6 @@ struct DashboardKPIDetailSheet: View {
             } else if serviceName != nil && months.isEmpty {
                 empty(language.dashNoBreakdown)
             } else if showsCostSwitch && costMode == .byMonth {
-                // A tree: each month a row that opens / closes, its services under it.
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(months) { month in
                         let isOpen = isExpanded(month.key)
@@ -320,7 +304,6 @@ struct DashboardKPIDetailSheet: View {
                                 }
                                 .padding(.leading, 18)
                                 .overlay(alignment: .leading) {
-                                    // Tree guide line from the month to its services.
                                     Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1).padding(.leading, 16)
                                 }
                                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -339,8 +322,7 @@ struct DashboardKPIDetailSheet: View {
         }
     }
 
-    /// Services (ranked, each in its fixed color) or one service's periods
-    /// (in that service's color).
+    /// Services (ranked, each in its fixed color) or one service's periods (in that service's color).
     private func spendRows(_ rows: [(name: String, amount: Double)], total: Double, currency: String) -> some View {
         let service = serviceName
         let maxAmount = max(rows.map(\.amount).max() ?? 1, 0.0001)
@@ -440,7 +422,7 @@ struct DashboardKPIDetailSheet: View {
     }
 }
 
-/// A row of the KPI detail lists; highlighted on hover when it opens something.
+/// A row of the KPI detail lists.
 private struct DashboardDetailRow<Content: View>: View {
     var onTap: (() -> Void)?
     @ViewBuilder var content: () -> Content

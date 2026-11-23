@@ -14,7 +14,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
 const client = (p: string, r: string) => new DataPipelineClient({ region: r, credentials: cachedCredentials(p) });
 
-/** Data Pipeline marks encrypted fields with a leading `*` (e.g. `*password`); those and secret-looking keys are never shown. */
+/** Data Pipeline marks encrypted fields with a leading `*` (e.g. `*password`). */
 const SECRET_KEY = /^\*|pass(word)?|secret|token|credential|private.?key|\bkey\b/i;
 const fieldValue = (f: Field) => (SECRET_KEY.test(f.key || '') ? '•••• (hidden)' : f.stringValue ?? (f.refValue ? `→ ${f.refValue}` : undefined));
 const field = (fields: Field[] | undefined, key: string) => fields?.find((f) => f.key === key)?.stringValue;

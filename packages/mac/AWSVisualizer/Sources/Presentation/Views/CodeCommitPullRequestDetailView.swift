@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// A pull request's detail popup - header (state, approve/merge/close
-/// actions), and a tabbed bottom section: Changes (the diff, same as the
-/// AWS console's PR "Changes" tab), Comments (general + file-scoped
-/// discussion), and Activity (the event timeline).
+/// A pull request's detail popup.
 struct CodeCommitPullRequestDetailView: View {
     let repositoryName: String
     let pullRequestId: String
@@ -178,10 +175,7 @@ struct CodeCommitPullRequestDetailView: View {
     }
 }
 
-/// Inline merge confirmation - strategy, live mergeability check, and the
-/// actual merge action. Kept inline (not a nested sheet) so the diff below
-/// it stays visible the whole time, matching what was asked for: the
-/// changes should still be showing once you've clicked "Merge".
+/// Inline merge confirmation - strategy, live mergeability check, and the actual merge action.
 private struct MergePanel: View {
     let repositoryName: String
     let pullRequest: CodeCommitPullRequest

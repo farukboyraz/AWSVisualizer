@@ -129,9 +129,7 @@ export async function setInstanceState(profile: string, region: string, instance
   }
 }
 
-// Only takes effect while the instance is stopped - AWS itself rejects this
-// on a running instance (IncorrectInstanceState), surfaced as a normal API
-// error rather than pre-validated here.
+/** Only takes effect while the instance is stopped. */
 export async function setInstanceType(profile: string, region: string, instanceId: string, instanceType: string): Promise<Ec2InstanceDetail> {
   const client = createEc2Client(profile, region);
   await client.send(new ModifyInstanceAttributeCommand({ InstanceId: instanceId, InstanceType: { Value: instanceType } }));
@@ -170,16 +168,12 @@ export async function listKeyPairs(profile: string, region: string): Promise<Ec2
   return (response.KeyPairs || []).map((k) => ({ keyName: k.KeyName || '', keyPairId: k.KeyPairId }));
 }
 
-// A minimal, power-user launch (AMI ID + instance type typed in by hand,
-// not a guided wizard) - a full "Launch Instance" experience needs an AMI
-// browser, VPC/subnet picker, storage config, etc. that's out of scope here.
+/** A minimal, power-user launch (AMI ID + instance type typed in by hand, not a guided wizard). */
 export async function launchInstance(profile: string, region: string, params: Ec2LaunchParams): Promise<Ec2InstanceDetail> {
   const client = createEc2Client(profile, region);
   const response = await client.send(
     new RunInstancesCommand({
       ImageId: params.imageId,
-      // The SDK types InstanceType as a huge closed enum; users type
-      // whatever they need (e.g. "t3.micro") and AWS itself validates it.
       InstanceType: params.instanceType as ConstructorParameters<typeof RunInstancesCommand>[0]['InstanceType'],
       MinCount: 1,
       MaxCount: 1,

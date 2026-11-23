@@ -1,8 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Read-only selectable text (formatted JSON / XML / plain values). Wraps
-/// long lines or scrolls sideways per View → Word Wrap (`\.wordWrap`).
+/// Read-only selectable text (formatted JSON / XML / plain values).
 struct SelectableTextView: NSViewRepresentable {
     let attributedString: NSAttributedString
 

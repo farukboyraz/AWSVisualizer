@@ -9,10 +9,7 @@ export function profileRegion(req: Request): { profile: string; region: string }
   };
 }
 
-/**
- * The try / `res.json` / `handleApiError` block every detail and mutation
- * route repeats - `undefined` results answer `{ ok: true }`.
- */
+/** The try / `res.json` / `handleApiError` block every detail and mutation route repeats. */
 export async function respond<T>(res: Response, fn: () => Promise<T>): Promise<void> {
   try {
     const result = await fn();
@@ -23,7 +20,7 @@ export async function respond<T>(res: Response, fn: () => Promise<T>): Promise<v
   }
 }
 
-/** Sends a 400 naming the missing fields; returns true when any are missing. */
+/** Sends a 400 naming the missing fields. */
 export function rejectMissing(res: Response, fields: Record<string, unknown>): boolean {
   const missing = Object.entries(fields)
     .filter(([, v]) => v === undefined || v === null || v === '')

@@ -3,10 +3,7 @@ import { SERVICE_PACKAGES } from '../../domain/service-packages.js';
 import { getUserDefaultServices, saveUserDefaultServices, savePreferredNodeBin, loadConfig, isConfigPersisted } from '../../config/index.js';
 import { packagesStatus, startInstall, getJob, runningJob } from '../../infrastructure/packages/installer.js';
 
-/**
- * Service SDK packages: status, step-by-step installs (polled), and the
- * user's default services picked on first sign-in.
- */
+/** Service SDK packages: status, step-by-step installs (polled), and the user's default services picked on first sign-in. */
 const router = Router();
 
 // GET /api/packages/status

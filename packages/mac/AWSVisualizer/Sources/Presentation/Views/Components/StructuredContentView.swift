@@ -95,7 +95,6 @@ struct StructuredContentView: View {
                 SelectableTextView(attributedString: processedJSON.formatted)
             case .tree:
                 if let tree = processedJSON.tree {
-                    // Both directions - deep trees / long values scroll sideways.
                     ScrollView([.vertical, .horizontal]) {
                         JSONTreeView(value: tree, key: nil)
                             .frame(maxWidth: .infinity, alignment: .leading)

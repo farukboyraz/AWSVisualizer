@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS OpsWorks: shut down by AWS on 1 May 2024 - information page only. */
+/** AWS OpsWorks: shut down by AWS on 1 May 2024. */
 export const opsWorksAdapter = infoPageAdapter({
   title: "AWS OpsWorks",
   subtitle: "Chef / Puppet configuration management",

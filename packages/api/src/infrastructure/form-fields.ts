@@ -1,24 +1,11 @@
 import { t, CardInputError, type ParamSpec, type Text } from './dashboard-cards/types.js';
 
-/**
- * Form fields shared by dashboard card templates and ResourcePage forms
- * (create / action forms, see domain/entities/resource-page.ts). The app
- * draws both with the same field view and checks the same rules before
- * sending; this is the sidecar's copy of those rules.
- */
-
 export const isFieldVisible = (p: ParamSpec, params: Record<string, string>) =>
   !p.visibleWhen || p.visibleWhen.in.includes(params[p.visibleWhen.key] ?? '');
 
 const labelled = (label: Text, message: Text): Text => t(`${label.en}: ${message.en}`, `${label.tr}: ${message.tr}`);
 
-/**
- * Checks values against field specs: required, length, pattern, choices.
- * `scope: 'card'` checks fields saved with a card; 'run' adds run-time
- * fields (ResourcePage forms always use 'run' - every field counts).
- * Unknown keys are dropped; failures throw a `CardInputError` (400 with
- * English and Turkish text).
- */
+/** Checks values against field specs: required, length, pattern, choices. */
 export function validateFields(fields: ParamSpec[], raw: unknown, scope: 'card' | 'run'): Record<string, string> {
   const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const params: Record<string, string> = {};

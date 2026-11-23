@@ -1,7 +1,6 @@
 import Foundation
 
-/// Settings › Display › Dashboard, stored in ~/.awsvisualizer under
-/// `display.dashboard` (see packages/api/src/config/index.ts).
+/// Settings › Display › Dashboard, stored in ~/.awsvisualizer under `display.dashboard`.
 struct DashboardPrefs: Codable, Equatable {
     enum Widget: String, CaseIterable, Codable {
         case resourcesKpi, activeKpi, costKpi, attentionKpi, customCards, distribution, topServices, costTrend, costByService, services
@@ -16,7 +15,7 @@ struct DashboardPrefs: Codable, Equatable {
     /// How the spend chart draws its series.
     enum ChartStyle: String, Codable, CaseIterable { case bar, line, points }
     enum ColorStyle: String, Codable, CaseIterable { case muted, vivid }
-    /// categories = a block per catalog category; flat = one row of icons, most resources first.
+    /// Categories = a block per catalog category.
     enum ServicesLayout: String, Codable, CaseIterable { case categories, flat }
 
     struct Cost: Codable, Equatable {
@@ -57,7 +56,7 @@ struct DashboardPrefs: Codable, Equatable {
 
     static let defaults = DashboardPrefs()
     static let monthRanges = [3, 6, 12]
-    /// Suggested intervals; any 1 minute .. 24 hours can be typed in.
+    /// Suggested intervals; any 1 minute ..
     static let refreshPresets = [5, 15, 60]
     static let refreshMax = 24 * 60
     static let maxCards = 30
@@ -136,15 +135,13 @@ struct DashboardPrefs: Codable, Equatable {
     }
 }
 
-/// A card the user added: a template of a service (see
-/// packages/api/src/infrastructure/dashboard-cards) with its parameters.
-/// `kind` and `icon` are filled in by the sidecar from the template.
+/// A card the user added: a template of a service.
 struct DashboardCard: Codable, Equatable, Identifiable {
     var id: String = UUID().uuidString.lowercased()
     var title = ""
     /// Catalog service id, or "note".
     var service = ""
-    /// e.g. "codecommit.createPullRequest".
+    /// E.g. "codecommit.createPullRequest".
     var template = ""
     var kind: CardTemplate.Kind = .metric
     var icon = "square.dashed"
@@ -164,8 +161,7 @@ struct DashboardCard: Codable, Equatable, Identifiable {
     /// Shown on this profile's dashboard.
     func isVisible(on profile: String) -> Bool { allProfiles || profiles.isEmpty || profiles.contains(profile) }
 
-    /// The profile / region the card runs with right now: always the
-    /// profile in use; its own region, or the one in use when it has none.
+    /// The profile / region the card runs with right now: always the profile in use.
     func context(currentProfile: String, currentRegion: String) -> (profile: String, region: String) {
         (currentProfile, region.isEmpty ? currentRegion : region)
     }
@@ -214,7 +210,7 @@ struct DashboardCached<T> {
     let fetchedAt: Date
     let data: T
 
-    /// Older than `minutes` (0 = never stale - manual refresh only).
+    /// Older than `minutes`.
     func isStale(after minutes: Int, now: Date = Date()) -> Bool {
         minutes > 0 && now.timeIntervalSince(fetchedAt) >= Double(minutes) * 60
     }
@@ -233,8 +229,7 @@ enum DashboardCacheKey {
 // MARK: - Sections that need extra packages
 
 extension DashboardPrefs {
-    /// The catalog service whose SDK packages a section needs on top of the
-    /// selected services' own: Cost Explorer for the cost sections.
+    /// The catalog service whose SDK packages a section needs on top of the selected services' own: Cost Explorer for the.
     static func requiredService(for widget: Widget) -> String? {
         widget.usesCost ? "costexplorer" : nil
     }
@@ -244,9 +239,7 @@ extension DashboardPrefs {
         Set(Widget.allCases.compactMap(requiredService(for:)))
     }
 
-    /// What the dashboard draws and fetches: a section whose packages are
-    /// missing counts as off. The saved setting itself is left alone, so
-    /// the section comes back on its own once the packages are installed.
+    /// What the dashboard draws and fetches: a section whose packages are missing counts as off.
     func available(missing: Set<String>) -> DashboardPrefs {
         guard !missing.isEmpty else { return self }
         var copy = self

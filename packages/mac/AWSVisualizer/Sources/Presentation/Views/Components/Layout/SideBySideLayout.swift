@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// List left, detail right, drag-resizable divider - the default layout
-/// (see `MasterDetailView`).
+/// List left, detail right, drag-resizable divider.
 struct SideBySideLayout<Master: View, Detail: View>: View {
     var initialWidth: CGFloat
     var minWidth: CGFloat

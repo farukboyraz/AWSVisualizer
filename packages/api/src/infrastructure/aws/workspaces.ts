@@ -57,7 +57,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
     };
   }
   if (kind === 'dir') {
-    // The registration code is left out - it lets clients connect to the directory.
     const d = (await c.send(new DescribeWorkspaceDirectoriesCommand({ DirectoryIds: [rest] }))).Directories?.[0];
     if (!d) throw httpError(`Directory not found: ${rest}`, 404);
     const wcp = d.WorkspaceCreationProperties;

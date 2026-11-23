@@ -83,7 +83,6 @@ async function detail(profile: string, _region: string, id: string): Promise<Res
     errors,
   );
   const rows = (resources || []).sort(bySeverity);
-  // Metadata keys differ per check; the first few become columns.
   const metaKeys = [...new Set(rows.flatMap((x) => Object.keys(x.metadata || {})))].slice(0, 6);
   const agg = r.resourcesAggregates;
   return {

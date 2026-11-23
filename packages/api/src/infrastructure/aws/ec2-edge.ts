@@ -15,13 +15,6 @@ import type {
   Ec2Instance,
 } from '../../domain/entities/index.js';
 
-/**
- * Wavelength Zones, Local Zones and Nitro Enclaves have no API of their
- * own - they're all EC2: zones are `DescribeAvailabilityZones` entries of
- * zone-type `wavelength-zone` / `local-zone` (opted in per zone group),
- * enclaves are an option on an EC2 instance.
- */
-
 export type EdgeZoneType = 'wavelength-zone' | 'local-zone';
 
 function createClient(profile: string, region: string): EC2Client {
@@ -52,7 +45,7 @@ export async function listEdgeZones(profile: string, region: string, zoneType: E
     .sort((a, b) => a.groupName.localeCompare(b.groupName) || a.zoneName.localeCompare(b.zoneName));
 }
 
-/** Counted only once opted in - not-opted-in zones exist in every account. */
+/** Counted only once opted in. */
 export async function listOptedInZones(profile: string, region: string, zoneType: EdgeZoneType): Promise<EdgeZone[]> {
   return (await listEdgeZones(profile, region, zoneType)).filter((z) => z.optInStatus === 'opted-in');
 }
@@ -117,7 +110,7 @@ export async function setZoneGroupOptIn(
   return getEdgeZoneGroup(profile, region, zoneType, groupName);
 }
 
-/** Instances launched with `EnclaveOptions.Enabled` - the hosts of Nitro Enclaves. */
+/** Instances launched with `EnclaveOptions.Enabled`. */
 export async function listEnclaveInstances(profile: string, region: string): Promise<Ec2Instance[]> {
   const client = createClient(profile, region);
   const out: Ec2Instance[] = [];

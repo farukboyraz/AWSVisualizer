@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// AWS Outposts - racks/servers installed on premises. Read-only: ordering
-/// and site changes go through AWS.
+/// AWS Outposts - racks/servers installed on premises.
 struct OutpostsView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Secondary" button - a thin, fixed-`.secondary` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Neutral actions - Cancel, Close, Hide, Load more, Retry. Tinted so it stays visible next to a filled primary action without competing with it; no icon unless one is passed.
+/// The app's "Secondary" button.
 struct SecondaryButton: View {
     var title: String?
     var systemImage: String?

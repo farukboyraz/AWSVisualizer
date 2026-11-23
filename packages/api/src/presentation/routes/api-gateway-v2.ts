@@ -9,7 +9,7 @@ import {
 } from '../../infrastructure/aws/api-gateway-v2.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
 
-// API Gateway v2 (HTTP + WebSocket APIs). REST APIs live under /apigateway/*.
+/** API Gateway v2 (HTTP + WebSocket APIs). */
 const router = Router();
 
 function pr(req: { query: Record<string, unknown> }) {

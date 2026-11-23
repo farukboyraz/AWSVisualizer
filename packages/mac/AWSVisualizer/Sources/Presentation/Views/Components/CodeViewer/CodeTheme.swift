@@ -1,14 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// What a highlighter can color. Split the way VS Code's themes split it:
-/// control-flow keywords (`if`, `return`, `await`, `import`) apart from
-/// declaration keywords (`public`, `class`, `var`), function/method names
-/// apart from types, and XML tag / attribute names apart from code.
+/// What a highlighter can color.
 enum CodeToken: String, CaseIterable {
     case comment, string, preprocessor, attribute, control, keyword, function, type, number
     case key, tag, attrName, heading, emphasis, link, code
-    /// Lower-case identifiers (locals, parameters) - VS Code's light blue.
+    /// Lower-case identifiers (locals, parameters).
     case variable
 }
 
@@ -38,14 +35,11 @@ enum CodeThemeID: String, CaseIterable, Identifiable {
     var theme: CodeTheme { CodeTheme.make(self) }
 }
 
-/// A full color scheme for code: token colors plus the editor's own text,
-/// background and line-number colors. Adaptive themes use dynamic NSColors
-/// (resolved at draw time), so highlighting can still run off the main
-/// thread and follow light/dark mode.
+/// A full color scheme for code: token colors plus the editor's own text, background and line-number colors.
 struct CodeTheme: @unchecked Sendable {
     let id: CodeThemeID
     let foreground: NSColor
-    /// nil = transparent (the surrounding view's background shows through).
+    /// Nil = transparent (the surrounding view's background shows through).
     let background: NSColor?
     let lineNumber: NSColor
     let colors: [CodeToken: NSColor]
@@ -133,7 +127,6 @@ struct CodeTheme: @unchecked Sendable {
         case .github: pair(id, light: githubLight, dark: githubDark)
         case .monokai: fixed(id, monokai)
         case .xcode:
-            // The app's original look: system colors, no editor background.
             CodeTheme(id: id, foreground: .labelColor, background: nil, lineNumber: .tertiaryLabelColor, colors: [
                 .comment: .secondaryLabelColor, .string: .systemRed, .preprocessor: .systemOrange, .attribute: .systemBrown,
                 .control: .systemPink, .keyword: .systemPink, .function: .systemIndigo, .type: .systemTeal,
@@ -151,8 +144,7 @@ private struct CodeThemeKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The code theme picked in Settings - injected at the app root so the
-    /// viewers don't need `AppState` (and stay renderable on their own).
+    /// The code theme picked in Settings.
     var codeTheme: CodeTheme {
         get { self[CodeThemeKey.self] }
         set { self[CodeThemeKey.self] = newValue }

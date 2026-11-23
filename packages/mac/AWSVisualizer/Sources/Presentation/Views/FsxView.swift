@@ -1,8 +1,6 @@
 import SwiftUI
 
 /// FSx file systems (Windows File Server, Lustre, NetApp ONTAP, OpenZFS).
-/// Type-specific parts - volumes, SVMs, data repository associations -
-/// share the Storage tab and only show what the file system type has.
 struct FsxView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

@@ -74,9 +74,7 @@ import type {
   CodeCommitRepositoryTrigger,
 } from '../../domain/entities/index.js';
 
-// Matches AWS CodeCommit's own CreatePullRequestInput constraints, so the
-// client-side counter/limit in the "New Pull Request" form always agrees
-// with what the API will actually accept.
+/** Matches AWS CodeCommit's own CreatePullRequestInput constraints. */
 export const PR_TITLE_MAX_LENGTH = 100;
 export const PR_DESCRIPTION_MAX_LENGTH = 10240;
 
@@ -86,12 +84,16 @@ function createClient(profile: string, region: string): CodeCommitClient {
 
 export async function listRepositories(profile: string, region: string): Promise<CodeCommitRepository[]> {
   const client = createClient(profile, region);
-  const response = await client.send(new ListRepositoriesCommand({}));
-
-  return (response.repositories || []).map((r) => ({
-    repositoryName: r.repositoryName || '',
-    repositoryId: r.repositoryId || '',
-  }));
+  const repositories: CodeCommitRepository[] = [];
+  let nextToken: string | undefined;
+  do {
+    const response = await client.send(new ListRepositoriesCommand({ nextToken }));
+    for (const r of response.repositories || []) {
+      repositories.push({ repositoryName: r.repositoryName || '', repositoryId: r.repositoryId || '' });
+    }
+    nextToken = response.nextToken;
+  } while (nextToken);
+  return repositories;
 }
 
 export async function getRepositoryDetail(
@@ -170,8 +172,13 @@ export async function listBranches(
   repositoryName: string
 ): Promise<CodeCommitBranch[]> {
   const client = createClient(profile, region);
-  const response = await client.send(new ListBranchesCommand({ repositoryName }));
-  const names = response.branches || [];
+  const names: string[] = [];
+  let nextToken: string | undefined;
+  do {
+    const response = await client.send(new ListBranchesCommand({ repositoryName, nextToken }));
+    names.push(...(response.branches || []));
+    nextToken = response.nextToken;
+  } while (nextToken);
 
   return Promise.all(
     names.map(async (name) => {
@@ -218,16 +225,9 @@ export async function getFolder(
   };
 }
 
-const MAX_FILE_PREVIEW_SIZE = 1024 * 1024; // 1MB
+const MAX_FILE_PREVIEW_SIZE = 1024 * 1024;
 
-/**
- * Sniffs actual bytes rather than trusting the file extension - a repo has
- * far more genuinely-text files (Dockerfile, LICENSE, .tf, .gitignore, .kt,
- * .c, ...) than any fixed extension whitelist can enumerate, and treating
- * all of those as "binary" was why most files silently failed to preview.
- * Same heuristic git/GitHub use: a NUL byte anywhere in the first few KB
- * means binary.
- */
+/** Sniffs actual bytes rather than trusting the file extension. */
 function isLikelyBinaryContent(bytes: Uint8Array): boolean {
   const sampleLength = Math.min(bytes.length, 8000);
   for (let i = 0; i < sampleLength; i++) {
@@ -259,7 +259,6 @@ export async function getFile(
     content = Buffer.from(bytes).toString('utf-8');
   }
 
-  // Images come back as base64 so the preview can show them.
   const mimeType = imageMimeType(path);
   const imageBase64 = !isText && mimeType && bytes && size <= MAX_IMAGE_PREVIEW_SIZE ? Buffer.from(bytes).toString('base64') : undefined;
 
@@ -296,11 +295,7 @@ function mapCommit(commit: Commit): CodeCommitCommit {
   };
 }
 
-/**
- * GetCommit needs a real commit SHA, but GetFolder/GetFile happily accept a
- * branch name as a "commit specifier". Resolve branch names to their tip
- * commit ID first so callers can pass either.
- */
+/** GetCommit needs a real commit SHA, but GetFolder/GetFile happily accept a branch name as a "commit specifier". */
 async function resolveCommitId(client: CodeCommitClient, repositoryName: string, ref: string): Promise<string> {
   if (/^[0-9a-f]{40}$/i.test(ref)) return ref;
   try {
@@ -326,13 +321,7 @@ async function fetchCommits(client: CodeCommitClient, repositoryName: string, id
   return result;
 }
 
-/**
- * The branch's history like `git log`: every parent is followed (not only
- * the first), newest commit first, so commits that came in through a merge
- * are listed too and the app can draw the real branch / merge graph.
- * Each step takes the newest commit from the frontier and fetches its
- * not-yet-seen parents in one BatchGetCommits call.
- */
+/** The branch's history like `git log`: every parent is followed (not only the first), newest commit first. */
 export async function getCommits(
   profile: string,
   region: string,
@@ -370,15 +359,7 @@ export async function getCommits(
   return commits;
 }
 
-// How many commits a single page walks the first-parent chain through.
-// Discovering each commit is one sequential GetCommit call (no way around
-// that - CodeCommit has no "walk N ancestors" batch API, and each hop's ID
-// is only known once the previous one is fetched), so this bounds a page's
-// worst-case latency to roughly PATH_HISTORY_PAGE_SIZE round trips instead
-// of the old fixed 300 - which, sequentially, took minutes and is exactly
-// what was timing out the client. Diffing (the other expensive part, one
-// GetDifferences per candidate) happens after the chain is collected, in
-// concurrent batches, so it doesn't add to that total serially.
+/** How many commits a single page walks the first-parent chain through. */
 const PATH_HISTORY_PAGE_SIZE = 30;
 const PATH_HISTORY_DIFF_CONCURRENCY = 15;
 
@@ -387,15 +368,7 @@ export interface PathHistoryPage {
   nextCursor: string | null;
 }
 
-/**
- * "git log -- <path>" - CodeCommit has no direct API for this, so it walks
- * commit history from `commitSpecifier` (or resumes from `cursor`) and, for
- * each commit examined this page, diffs it against its first parent to see
- * whether `path` was touched. A folder path matches any commit that
- * touched a file under it (including subfolders); a file path matches only
- * commits that touched that exact file. `nextCursor` is the commit ID to
- * resume the walk from on the next page, `null` once history is exhausted.
- */
+/** "git log -- <path>" - CodeCommit has no direct API for this, so it walks commit history from `commitSpecifier`. */
 export async function getCommitsForPath(
   profile: string,
   region: string,
@@ -459,12 +432,7 @@ export async function getCommit(
   return commit ? mapCommit(commit) : undefined;
 }
 
-/**
- * Commits reachable from `sourceRef` that aren't reachable from
- * `destinationRef` - i.e. what a pull request from source into destination
- * would actually bring in. Used to prefill the PR title with the real
- * "new" commit instead of guessing from just the source branch tip.
- */
+/** Commits reachable from `sourceRef` that aren't reachable from `destinationRef`. */
 export async function getCommitsAhead(
   profile: string,
   region: string,
@@ -537,7 +505,7 @@ export async function getDifferences(
   return entries;
 }
 
-const MAX_DIFF_BLOB_SIZE = 512 * 1024; // 512KB per side - keep the diff computation snappy
+const MAX_DIFF_BLOB_SIZE = 512 * 1024;
 
 async function fetchBlob(client: CodeCommitClient, repositoryName: string, blobId: string | undefined): Promise<Uint8Array | undefined> {
   if (!blobId) return undefined;
@@ -637,9 +605,7 @@ export async function getPullRequest(profile: string, region: string, pullReques
   return response.pullRequest ? mapPullRequest(response.pullRequest, pullRequestId) : undefined;
 }
 
-// AWS only allows OPEN->OPEN, OPEN->CLOSED, or CLOSED->CLOSED - there's no
-// "reopen a closed PR" and no true delete, this is the console's "Close
-// pull request" action.
+/** AWS only allows OPEN->OPEN, OPEN->CLOSED, or CLOSED->CLOSED. */
 export async function closePullRequest(profile: string, region: string, pullRequestId: string): Promise<CodeCommitPullRequest> {
   const client = createClient(profile, region);
   const response = await client.send(
@@ -681,12 +647,7 @@ export async function createPullRequest(
 
 const MAX_CONFLICT_FILES = 200;
 
-/**
- * Checks whether a pull request can actually be merged with the given
- * strategy before we let the user click the merge button - mirrors the
- * AWS console, which runs this same check and blocks the merge UI when
- * there are conflicts instead of surprising the user with a failed API call.
- */
+/** Checks whether a pull request can actually be merged with the given strategy before we let the user click the merge. */
 export async function checkMergeConflicts(
   profile: string,
   region: string,
@@ -851,9 +812,6 @@ export async function getPullRequestComments(
   afterCommitId?: string
 ): Promise<CodeCommitCommentThread[]> {
   const client = createClient(profile, region);
-  // Without commit ids AWS returns every revision's threads (the diff view
-  // uses that to tell current from outdated line comments). Paged; capped
-  // so a runaway PR can't stall the sidecar.
   const threads: CodeCommitCommentThread[] = [];
   let nextToken: string | undefined;
   do {
@@ -880,11 +838,7 @@ export interface PostPullRequestCommentParams {
 /** AWS's own limit on a comment's text. */
 export const COMMENT_MAX_LENGTH = 10240;
 
-/**
- * Rejects bad comment input before it reaches AWS (400 CardInput, shown in
- * the app's language): empty or over-long text, a line without a file, a
- * line that isn't a positive whole number, an unknown file side.
- */
+/** Rejects bad comment input before it reaches AWS. */
 export function checkCommentInput(input: { content?: unknown; filePath?: unknown; filePosition?: unknown; relativeFileVersion?: unknown }): void {
   const content = typeof input.content === 'string' ? input.content.trim() : '';
   if (!content) throw new CardInputError(t('The comment is empty', 'Yorum boş'));
@@ -909,10 +863,7 @@ export function checkCommentInput(input: { content?: unknown; filePath?: unknown
   }
 }
 
-// A general PR comment and an inline diff comment are the same API call -
-// only whether `location` is set differs. One function covers both, which
-// is what keeps the two "comment" features (general PR discussion, inline
-// diff-line comments) from becoming two parallel, drifting code paths.
+/** A general PR comment and an inline diff comment are the same API call. */
 export async function postPullRequestComment(profile: string, region: string, params: PostPullRequestCommentParams): Promise<CodeCommitCommentThread> {
   const client = createClient(profile, region);
   const response = await client.send(
@@ -956,10 +907,7 @@ export async function deletePullRequestComment(profile: string, region: string, 
 
 // MARK: - Pull request approvals
 
-// Scoped to what the console's own "Approve"/"Revoke" button does for the
-// calling user - authoring approval RULES (who must approve, how many)
-// is a separate, much more involved JSON-rule-authoring flow that's out
-// of scope here, same call as CloudFormation's "no full stack update".
+/** Scoped to what the console's own "Approve"/"Revoke" button does for the calling user. */
 export async function getPullRequestApprovals(profile: string, region: string, pullRequestId: string, revisionId: string): Promise<CodeCommitApproval[]> {
   const client = createClient(profile, region);
   const response = await client.send(new GetPullRequestApprovalStatesCommand({ pullRequestId, revisionId }));
@@ -1080,20 +1028,10 @@ export async function deleteRepositoryFile(
 
 // MARK: - Paginated file search (for the quick file switcher)
 
-// Bounds how many folders a single page request will walk regardless of
-// how rare the query match is - without this, a query that matches
-// nothing (or a huge repo) would walk the *entire* tree in one HTTP
-// request before responding, which is exactly what was timing out the
-// client. Capping per-page work means every request returns quickly;
-// rare queries just take more "Load More" pages instead of one slow one.
+/** Bounds how many folders a single page request will walk regardless of how rare the query match is. */
 const FILE_SEARCH_MAX_FOLDERS_PER_PAGE = 150;
 
-// GetFolder is called round-by-round, `FILE_SEARCH_CONCURRENCY` folders at
-// once via Promise.all rather than one at a time - each call is a network
-// round-trip to CodeCommit (measured ~400ms), so walking the per-page cap
-// serially took over a minute on a large repo (well past any reasonable
-// client timeout). Fetching in concurrent batches cuts that to roughly
-// (folders / concurrency) round-trips instead of one per folder.
+/** GetFolder is called round-by-round, `FILE_SEARCH_CONCURRENCY` folders at once via Promise.all rather than one at a time. */
 const FILE_SEARCH_CONCURRENCY = 20;
 
 export interface FileSearchPage {
@@ -1103,15 +1041,7 @@ export interface FileSearchPage {
   nextCursor: string | null;
 }
 
-/**
- * BFS-walks the folder tree (CodeCommit has no recursive listing or search
- * API) collecting files whose path contains `query`, stopping once `limit`
- * matches are found or the per-page folder cap is hit. `cursor` resumes a
- * previous page's walk - it's just the serialized remaining BFS queue, so
- * "Load More" continues exactly where the last page left off instead of
- * re-walking from the root. An empty `query` matches everything, which
- * doubles as plain paginated browsing.
- */
+/** BFS-walks the folder tree (CodeCommit has no recursive listing or search API) collecting files whose path contains. */
 export async function searchFilePaths(
   profile: string,
   region: string,
@@ -1125,7 +1055,6 @@ export async function searchFilePaths(
   const queue: string[] = cursor ? JSON.parse(cursor) : ['/'];
   const needle = query.trim().toLowerCase();
   const matches: string[] = [];
-  /** Folders whose own name matches - listed alongside the files. */
   const folders: string[] = [];
   let foldersExamined = 0;
 

@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Approve / Confirm" action button - a thin, fixed-
-/// `.confirm` wrapper around the shared `AppButton` engine (color/style
-/// config lives there, see `AppButton.swift`), broken out into its own
-/// type/file for the same reason as `EditButton`/`DeleteButton`/
-/// `SaveButton`/`NewButton`. Covers "positive confirmation" actions
-/// (approve, merge, rotate-now, enable-rotation, restore-secret, ...).
+/// The app's standard "Approve / Confirm" action button.
 struct ConfirmButton: View {
     var title: String?
     var systemImage: String?

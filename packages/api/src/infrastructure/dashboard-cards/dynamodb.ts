@@ -4,24 +4,6 @@ import { executePartiQL, queryTable } from '../aws/dynamodb-table.js';
 import type { DdbFilterCondition, DdbQueryRequest } from '../../domain/entities/index.js';
 import { t, type ServiceCards, type CardContext, type Preview, type Text, CardInputError } from './types.js';
 
-/**
- * DynamoDB cards.
- *
- * **Search** - the main one: a search built exactly like on the DynamoDB
- * screen, in one of its three ways:
- * - `query`:   key condition on the table or an index (+ Filter Builder conditions)
- * - `scan`:    Filter Builder conditions over the whole table (the grid's search)
- * - `partiql`: a PartiQL SELECT statement
- * The card shows how many items the search returns; its Run button opens
- * the table on the DynamoDB screen and runs the same search there.
- *
- * The `search` param is JSON:
- *   { mode: 'query' | 'scan' | 'partiql',
- *     index?, pk?: { name, type, value }, sk?: { name, type, operator, value, value2? },
- *     conditions?: DdbFilterCondition[],   // Filter Builder rows, at most 5
- *     statement?: string }                 // partiql
- */
-
 const TABLE_PATTERN = '^[A-Za-z0-9_.-]{3,255}$';
 const SORT_OPERATORS = ['none', '=', '<', '<=', '>', '>=', 'begins_with', 'between'];
 const MATCH_OPERATORS = ['equal', 'notEqual', 'contains', 'onlyBNN', 'notBNN', 'in'];
@@ -64,7 +46,7 @@ function checkStatement(statement: unknown): string {
   return text;
 }
 
-/** Parses and checks the search JSON; the messages name what is missing. */
+/** Parses and checks the search JSON. */
 export function parseSearch(raw: string | undefined): DynamoCardSearch {
   let q: any;
   try {
@@ -175,7 +157,7 @@ export const dynamodbCards: ServiceCards = {
     async 'dynamodb.tables'({ profile, region }) {
       return (await listTables(profile, region)).map((name) => ({ value: name, label: name }));
     },
-    /** The table and its indexes with their key schema - the Query form's "query on" list. */
+    /** The table and its indexes with their key schema. */
     async 'dynamodb.keySchema'({ profile, region, deps }) {
       if (!new RegExp(TABLE_PATTERN).test(deps.table || '')) return [];
       const table = (await createDdbClient(profile, region).send(new DescribeTableCommand({ TableName: deps.table }))).Table;
@@ -194,7 +176,7 @@ export const dynamodbCards: ServiceCards = {
         ...(table.LocalSecondaryIndexes || []).map((i) => ({ value: i.IndexName || '', label: `LSI ${i.IndexName}`, detail: describe(keys(i.KeySchema)), meta: keys(i.KeySchema) })),
       ];
     },
-    /** Attribute names for the Filter Builder, A → Z - sparse ones too (see getTableAttributeNames). */
+    /** Attribute names for the Filter Builder, A → Z. */
     async 'dynamodb.attributes'({ profile, region, deps }) {
       if (!new RegExp(TABLE_PATTERN).test(deps.table || '')) return [];
       const { names } = await getTableAttributeNames(profile, region, deps.table);
@@ -245,7 +227,6 @@ export const dynamodbCards: ServiceCards = {
           s.mode === 'partiql' ? undefined : t(`${result.read} items were read.`, `${result.read} kayıt okundu.`),
         );
       },
-      // Run: the table on the DynamoDB screen, with the same search run there.
       link: (ctx) => ({ service: 'dynamodb', resource: ctx.params.table, query: ctx.params.search }),
     },
     {

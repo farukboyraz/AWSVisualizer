@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Runs an action card: asks its run-time inputs (prefilled from the card),
-/// says exactly what will happen, and only then calls the sidecar with
-/// `confirm: true`. The result (and where to see it) stays on the card.
+/// Runs an action card: asks its run-time inputs (prefilled from the card), says exactly what will happen.
 struct DashboardCardRunSheet: View {
     let card: DashboardCard
     let language: AppLanguage
@@ -86,7 +84,7 @@ struct DashboardCardRunSheet: View {
         .task { await loadTemplate() }
     }
 
-    /// {repository}, {source}… from the card and this run's inputs; {date} = today.
+    /// {repository}, {source}… from the card and this run's inputs.
     private func fill(_ text: String) -> String {
         var out = text.replacingOccurrences(of: "{date}", with: Date().formatted(.iso8601.year().month().day()))
         for (key, value) in card.params.merging(inputs, uniquingKeysWith: { $1 }) {
@@ -118,9 +116,7 @@ struct DashboardCardRunSheet: View {
         }
     }
 
-    /// Empty run fields with a prefill source get their value from AWS -
-    /// e.g. a pull request's title / description from the source branch's
-    /// last commit message. The user can still change them before running.
+    /// Empty run fields with a prefill source get their value from AWS.
     private func prefill(_ template: CardTemplate) async {
         let empty = template.runParams.filter { $0.prefill != nil && (inputs[$0.key] ?? "").isEmpty }
         guard !empty.isEmpty else { return }

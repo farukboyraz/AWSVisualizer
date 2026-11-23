@@ -32,7 +32,7 @@ struct DashboardCostSelection {
     @Binding var month: String
     @Binding var months: Int
     @Binding var chartStyle: DashboardPrefs.ChartStyle
-    /// The chart in one color (switch in the panel header; default from Settings).
+    /// The chart in one color.
     @Binding var singleColor: Bool
 
     /// "This month" / "October 2026" / "Last 30 days" / "Last 6 months".
@@ -52,9 +52,7 @@ struct DashboardCostSelection {
 
 // MARK: - Resources by category + largest services
 
-/// Resources by category (donut) or the largest services, at its size:
-/// small = the ring alone / top 4, medium = ring and legend of 11 / top 8,
-/// large = bigger ring with a two-column legend of 22 / top 16 in two columns.
+/// Resources by category (donut) or the largest services, at its size: small = the ring alone / top 4.
 struct DashboardResourceWidget: View {
     let widget: DashboardPrefs.Widget
     let size: DashboardPrefs.WidgetSize
@@ -68,13 +66,13 @@ struct DashboardResourceWidget: View {
                 DashboardPanel(title: language.dashDistribution, icon: "chart.pie.fill") {
                     DashboardCategoryDonut(
                         categories: model.categories, total: model.totalResources, language: language,
-                        size: size == .small ? 170 : size == .medium ? 200 : 260,
+                        size: size == .small ? 190 : size == .medium ? 240 : 300,
                         legendLimit: size == .small ? 0 : size == .medium ? 11 : 22,
                         legendColumns: size == .large ? 2 : 1
                     )
                 }
             } else {
-                let limit = size == .small ? 4 : size == .medium ? 8 : 16
+                let limit = size == .small ? 4 : size == .medium ? 7 : 16
                 let services = Array(model.services.filter { ($0.count ?? 0) > 0 }.sorted { ($0.count ?? 0) > ($1.count ?? 0) }.prefix(limit))
                 DashboardPanel(title: language.dashTopServices, icon: "chart.bar.fill") {
                     DashboardTopServicesChart(services: services, language: language, onOpen: ctx.onOpen, columns: size == .large ? 2 : 1)
@@ -87,8 +85,7 @@ struct DashboardResourceWidget: View {
 
 // MARK: - Spend
 
-/// The spend chart or spend by service. The gear on the chart's panel (on
-/// spend by service when the chart is off) opens every spend filter.
+/// The spend chart or spend by service.
 struct DashboardCostWidget: View {
     let widget: DashboardPrefs.Widget
     let size: DashboardPrefs.WidgetSize
@@ -119,12 +116,10 @@ struct DashboardCostWidget: View {
                 }
             }
             let byService = DashboardPanel(title: language.dashSpendByService, titleDetail: title, icon: "list.bullet.rectangle.fill") {
-                // Without the trend panel the filters live here.
                 if !ctx.on(.costTrend) { settingsButton }
             } content: {
                 costBody(height: 220) { c in
                     DashboardSpendByService(cost: c, language: language, limit: size == .small ? 4 : size == .medium ? 6 : 16, columns: size == .large ? 2 : 1) { service in
-                        // A service: its own spend, period by period. "Other": every service.
                         ctx.onKPI(service.map(DashboardKPIDetail.costService) ?? .cost)
                     }
                 }
@@ -141,8 +136,7 @@ struct DashboardCostWidget: View {
         return false
     }
 
-    /// The gear: its popover grows out of it over the dashboard (nothing
-    /// moves or dims) and closes on a click anywhere else.
+    /// The gear: its popover grows out of it over the dashboard (nothing moves or dims) and closes on a click anywhere else.
     private var settingsButton: some View {
         SecondaryButton(systemImage: "gearshape", compactSize: 26, help: language.dashSpendSettings) {
             if isSettingsOpen {
@@ -159,8 +153,7 @@ struct DashboardCostWidget: View {
         }
     }
 
-    /// The click that dismissed the popover (on the gear or on a bar) must
-    /// not also reopen it or open that bar's details.
+    /// The click that dismissed the popover (on the gear or on a bar) must not also reopen it or open that bar's details.
     private var justClosedSettings: Bool {
         settingsClosedAt.map { Date().timeIntervalSince($0) < 0.4 } ?? false
     }
@@ -187,9 +180,7 @@ struct DashboardCostWidget: View {
 
 // MARK: - Services
 
-/// Favorites first (always), then every shown service - one block per
-/// category, or one row of icons sorted by resources. Each tile shows its
-/// own loader until its count arrives.
+/// Favorites first (always), then every shown service.
 struct DashboardServicesSection: View {
     let ctx: DashboardSectionContext
 
@@ -220,7 +211,6 @@ struct DashboardServicesSection: View {
                 .padding(16)
                 .dashboardSurface()
             } else {
-                // Category cards side by side; each wraps its own tiles.
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 330), spacing: ctx.spacing, alignment: .top)], alignment: .leading, spacing: ctx.spacing) {
                     ForEach(ctx.model.categories) { category in
                         let services = category.services.filter { service in visible.contains { $0.id == service.id } }
@@ -258,8 +248,7 @@ struct DashboardServicesSection: View {
     }
 }
 
-/// The Install button beside a section switch whose packages are missing
-/// (the dashboard's Sections menu and Settings › Display › Dashboard).
+/// The Install button beside a section switch whose packages are missing.
 struct DashboardSectionInstallButton: View {
     let service: String
     let language: AppLanguage

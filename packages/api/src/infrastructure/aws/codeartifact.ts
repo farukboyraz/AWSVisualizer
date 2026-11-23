@@ -89,7 +89,6 @@ async function repoPage(c: CodeartifactClient, id: string, rest: string): Promis
     errors,
     noPolicy,
   );
-  // Endpoints only for formats the repository actually holds (one call each).
   const formats = [...new Set((parts.packages || []).map((p) => p.format).filter(Boolean))] as (typeof FORMATS)[number][];
   const endpoints = await mapLimited(formats, 4, (format) => c.send(new GetRepositoryEndpointCommand({ domain, domainOwner, repository, format })).then((x) => x.repositoryEndpoint).catch(() => undefined));
   const pkgs = parts.packages || [];

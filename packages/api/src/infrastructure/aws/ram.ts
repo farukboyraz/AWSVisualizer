@@ -107,7 +107,6 @@ async function sharePage(c: RAMClient, id: string, kind: string, arn: string): P
         tables: [table(['Permission', 'Resource type', 'Version', 'Default version', 'Status'], (parts.permissions || []).map((p) => [p.name, p.resourceType, p.version, p.defaultVersion, p.status]), { statusColumn: 4, emptyMessage: 'No permissions' })],
       }),
     ],
-    // Only the owner can tag a share.
     tags: kind === 'own' ? (s.tags || []).map((t) => ({ key: t.key || '', value: t.value || '' })) : undefined,
     actions: [],
     errors,

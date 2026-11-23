@@ -43,7 +43,7 @@ function getBy(path: string, param: string, fn: Fetch) {
   });
 }
 
-/** POST add/remove tag routes; `idField` names the body field identifying the resource. */
+/** POST add/remove tag routes. */
 function tagRoutes(
   path: string,
   idField: string,

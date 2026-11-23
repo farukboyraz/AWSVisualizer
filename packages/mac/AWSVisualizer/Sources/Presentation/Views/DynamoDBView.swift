@@ -6,26 +6,19 @@ struct DynamoScanData {
 }
 
 private enum ItemSheetMode {
-    case view    // starts read-only, can toggle to Edit; Save overwrites this item
-    case create  // starts blank and editable; Save creates a new item
-    case clone   // starts prefilled and editable; Save creates a new item (own key)
+    case view
+    case create
+    case clone
 }
 
-/// Identity wrapper so the item sheet uses `.sheet(item:)` instead of a
-/// separately-tracked `isPresented` bool + optional item - with the latter,
-/// the sheet's content closure could occasionally run before the item
-/// state had actually landed, showing a blank popup the first time you
-/// opened one after switching tables. `.sheet(item:)` only ever presents
-/// once the wrapped value is non-nil, so the item is always there.
+/// Identity wrapper so the item sheet uses `.sheet(item:)` instead of a separately-tracked `isPresented` bool + optional.
 private struct ItemSheetTarget: Identifiable {
     let id = UUID()
     let item: [String: DdbAttributeValue]?
     let mode: ItemSheetMode
 }
 
-/// Wraps a scanned item with a stable, position-based identity for
-/// `DataGridView`'s `ForEach` - mirrors the previous `id: \.offset` used
-/// directly on the raw items array.
+/// Wraps a scanned item with a stable, position-based identity for `DataGridView`'s `ForEach`.
 private struct DynamoRow: Identifiable {
     let id: Int
     let item: [String: DdbAttributeValue]
@@ -40,30 +33,20 @@ struct DynamoDBView: View {
     @State private var tableInfo: DdbTableInfo?
     @State private var scanState: LoadState<DynamoScanData> = .empty
     @State private var sheetTarget: ItemSheetTarget?
-    /// The item a context-menu "Delete Item" is pending confirmation for -
-    /// context menu rows can't host an `AppButton` (they need plain menu
-    /// items, not colored pills), so this path gets its own
-    /// `.confirmationDialog` instead of the one `DeleteButton()`
-    /// bakes in automatically.
+    /// The item a context-menu "Delete Item" is pending confirmation for.
     @State private var pendingDeleteItem: [String: DdbAttributeValue]?
 
     private let pageSize = 25
-    /// `pageStartKeys[i]` is the `ExclusiveStartKey` that produced page `i`
-    /// (page 0's is always nil) - a growing stack rather than a single
-    /// cursor, so "Previous" can go back without re-scanning from page 0.
+    /// `pageStartKeys[i]` is the `ExclusiveStartKey` that produced page `i` (page 0's is always nil).
     @State private var pageStartKeys: [[String: Any]?] = [nil]
     @State private var currentPage = 0
     @State private var hasNextPage = false
 
-    // Whole-table search (Filter Builder). While `searchConditions` is
-    // non-empty the grid shows server-side search results instead of the
-    // current scan page - the builder used to filter only the 25 rows on
-    // screen, so matches on any other page were silently missed.
+    /// Whole-table search (Filter Builder).
     @State private var searchConditions: [FilterCondition] = []
     @State private var searchItems: [[String: DdbAttributeValue]] = []
     @State private var searchScannedCount = 0
-    /// Resume token of the server's parallel scan; nil before the first
-    /// step and after the last one (`searchFinished` tells them apart).
+    /// Resume token of the server's parallel scan.
     @State private var searchCursor: String?
     @State private var searchFinished = false
     @State private var isSearching = false
@@ -72,39 +55,29 @@ struct DynamoDBView: View {
     @State private var isSearchStopped = false
     @State private var searchError: String?
     @State private var searchTask: Task<Void, Never>?
-    /// The search keeps stepping on its own until it has this many matches
-    /// (or the table ends); scrolling near the bottom of the results raises
-    /// it - infinite scrolling instead of "Keep searching" / "Load more".
+    /// The search keeps stepping on its own until it has this many matches (or the table ends).
     @State private var searchTarget = 0
     @State private var searchSegments = 1
     @State private var searchRoute: DdbSearchRoute?
-    /// Bumped on every new search / clear so a slow in-flight response from
-    /// an older search can't overwrite the newer one's results.
+    /// Bumped on every new search / clear so a slow in-flight response from an older search can't overwrite the newer one's.
     @State private var searchGeneration = 0
-    /// Attribute names of the last scanned page - keeps the grid's columns
-    /// (and so the filter popover's column picker) when a search has few or
-    /// no matches to derive columns from.
+    /// Attribute names of the last scanned page.
     @State private var pageColumnKeys: [String] = []
     /// Every attribute name of the table (sparse ones too) for the Filter Builder.
     @State private var tableAttributeNames: [String] = []
 
     @State private var tableTab: DynamoTableTab = .items
-    /// PartiQL console docked under the Items grid; its results replace the
-    /// Scan/Query rows in that grid until cleared.
+    /// PartiQL console docked under the Items grid.
     @State private var partiql = PartiQLSession()
     @State private var showPartiQL = false
-    /// The Query form, docked under the items like the PartiQL console
-    /// (there's no separate Query tab - a Filter Builder search on a key
-    /// attribute already runs as a Query; this is for sort key ranges,
-    /// begins_with, index choice and sort order).
+    /// The Query form, docked under the items like the PartiQL console.
     @State private var showQueryPanel = false
     @State private var showCreateTable = false
 
-    // Items → Query (the console's "Explore items → Query"): partition key
-    // equality + optional sort key condition, on the table or an index.
+    /// Items → Query (the console's "Explore items → Query"): partition key equality + optional sort key condition.
     private enum ItemsMode: String, CaseIterable { case scan = "Scan", query = "Query" }
     @State private var itemsMode: ItemsMode = .scan
-    /// nil = the table itself.
+    /// Nil = the table itself.
     @State private var queryIndexName: String?
     @State private var queryPKValue = ""
     @State private var querySKOperator = "none"
@@ -120,8 +93,7 @@ struct DynamoDBView: View {
     @State private var isQuerying = false
     @State private var queryError: String?
     @State private var queryHasRun = false
-    /// Filter Builder conditions on the query results - sent to the server,
-    /// which applies them to the whole partition (not just loaded rows).
+    /// Filter Builder conditions on the query results.
     @State private var queryConditions: [FilterCondition] = []
     @State private var queryGeneration = 0
     @State private var queryStopwatch = QueryStopwatch()
@@ -232,8 +204,6 @@ struct DynamoDBView: View {
                     .padding(.horizontal)
                     .padding(.top, 8)
                     .padding(.bottom, 2)
-                // Smaller and higher than the other screens' tabs, with room
-                // below - so the strip doesn't run into the grid's column headers.
                 TabBar(selection: $tableTab, height: 28, icon: { $0.systemImage })
                     .padding(.bottom, 4)
 
@@ -283,9 +253,7 @@ struct DynamoDBView: View {
         }
     }
 
-    /// PartiQL results in the Items grid - the same grid as Scan (Edit /
-    /// Clone on each row, double-click opens the item popup); 100 rows at a
-    /// time with Load More / Load All.
+    /// PartiQL results in the Items grid.
     private var partiqlResultsSection: some View {
         VStack(spacing: 0) {
             if !partiql.items.isEmpty {
@@ -319,8 +287,7 @@ struct DynamoDBView: View {
         }
     }
 
-    /// Tooltip of the PartiQL bar's count. ExecuteStatement doesn't report
-    /// how many items it read, only what it returned.
+    /// Tooltip of the PartiQL bar's count.
     private var partiqlDetail: String {
         let shown = partiql.shownItems.count, read = partiql.items.count
         var text = "\(shown) item\(shown == 1 ? "" : "s") shown"
@@ -343,8 +310,6 @@ struct DynamoDBView: View {
                     scanResultsView(data.items)
                 }
 
-                // Also shown for an empty table, so New Item (bottom-left)
-                // is always reachable.
                 if selectedTableName != nil, scanState.isSettled {
                     Divider()
                     paginationBar
@@ -361,12 +326,7 @@ struct DynamoDBView: View {
     private let minColumnWidth: CGFloat = 120
     private let maxColumnWidth: CGFloat = 280
 
-    /// Builds the shared `DataGridView` from this page's items - columns
-    /// come from the union of attribute names across the page (sorted for a
-    /// stable order), each individually resizable, and (when
-    /// `dynamoDbAutoColumnWidth` is on) auto-sized to fit its content.
-    /// Which result set a grid shows - decides where its Filter Builder
-    /// goes (whole-table search, re-run the Query, or just the rows loaded).
+    /// Builds the shared `DataGridView` from this page's items.
     private enum GridSource: String { case scan, search, query, partiql }
 
     private func scanResultsView(_ items: [[String: DdbAttributeValue]], source: GridSource = .scan) -> some View {
@@ -399,21 +359,11 @@ struct DynamoDBView: View {
             },
             contextMenu: { row in AnyView(rowContextMenu(row.item)) },
             filterValue: { row, column in row.item[column.id]?.value.displayString },
-            // In Query mode the filter re-runs the query with the conditions
-            // applied server-side to the whole partition; PartiQL results
-            // are filtered where they are (the rows loaded). More rows come
-            // from Load More / Load All in the bottom bar, not from scrolling.
             onFilterApplied: source == .partiql ? nil : (isQuery ? { conditions in applyQueryFilter(conditions) } : { conditions in applyFilter(conditions) }),
             initialFilterConditions: source == .partiql ? [] : (isQuery ? queryConditions : searchConditions),
             onSearchWithPartiQL: source == .partiql ? nil : { conditions in searchWithPartiQL(conditions, fromQuery: isQuery, items: items) },
-            // Attributes no row on screen has can still be filtered on.
             extraFilterColumnIDs: tableAttributeNames
         )
-        // `DataGridView` owns column widths and filter conditions in its own
-        // @State now (see its doc comment) - forcing a fresh identity per
-        // table is how both get reset when the table changes, since a
-        // different table's columns may not even include the ones a stale
-        // width/filter referenced.
         .id("\(selectedTableName ?? "")|\(source.rawValue)")
     }
 
@@ -431,9 +381,7 @@ struct DynamoDBView: View {
         }
     }
 
-    /// Pencil = edit this item in place, doc-on-doc = open the same data
-    /// pre-filled but saved as a brand new item (for near-duplicate rows
-    /// that only differ in a couple of fields).
+    /// Pencil = edit this item in place, doc-on-doc = open the same data pre-filled but saved as a brand new item.
     private func rowActions(_ item: [String: DdbAttributeValue]) -> some View {
         HStack(spacing: 5) {
             EditButton(compactSize: 20, help: "Edit Item") {
@@ -450,7 +398,6 @@ struct DynamoDBView: View {
         do {
             let tableNames = try await api.getDynamoDBTables(profile: appState.currentProfile, region: appState.currentRegion)
             tablesState = tableNames.isEmpty ? .empty : .loaded(tableNames)
-            // A dashboard card asked for one table (the list is new, so its onChange doesn't fire).
             if let link = appState.takeDeepLink(for: "dynamodb"), let name = link.resource, tableNames.contains(name) {
                 selectedTableName = name
                 await loadTableDetails(name)
@@ -469,7 +416,6 @@ struct DynamoDBView: View {
         pageColumnKeys = []
         pageStartKeys = [nil]
         tableAttributeNames = []
-        // In the background - the grid doesn't wait for it.
         Task {
             let names = (try? await api.getDynamoDBAttributeNames(profile: appState.currentProfile, region: appState.currentRegion, tableName: name)) ?? []
             if selectedTableName == name { tableAttributeNames = names }
@@ -482,13 +428,7 @@ struct DynamoDBView: View {
         await loadPage(0)
     }
 
-    /// Fetches `pageSize + 1` items so a full page can tell "there's more"
-    /// from a real peeked-at item rather than trusting `lastEvaluatedKey`'s
-    /// mere presence - DynamoDB can return that even when nothing is left,
-    /// whenever the scan stopped early for any reason other than actually
-    /// running out of items. The (unshown) extra item's own primary key
-    /// becomes the next page's `ExclusiveStartKey`, computed once per page
-    /// and cached in `pageStartKeys` so "Previous" never re-scans.
+    /// Fetches `pageSize + 1` items so a full page can tell "there's more" from a real peeked-at item rather than trusting.
     private func loadPage(_ pageIndex: Int) async {
         guard let selectedTableName, pageIndex < pageStartKeys.count else { return }
         scanState = .loading
@@ -518,19 +458,13 @@ struct DynamoDBView: View {
         }
     }
 
-    /// Total pages is an *estimate* from `DescribeTable`'s `itemCount`
-    /// (itself a periodic AWS estimate, not a live count) - good enough for
-    /// "roughly how many pages" but not something to treat as exact.
+    /// Total pages is an *estimate* from `DescribeTable`'s `itemCount` (itself a periodic AWS estimate, not a live count).
     private var estimatedTotalPages: Int? {
         guard let itemCount = tableInfo?.itemCount, itemCount > 0 else { return nil }
         return max(1, Int((Double(itemCount) / Double(pageSize)).rounded(.up)))
     }
 
-    /// Page buttons for numbers actually reachable without a fresh scan
-    /// (their `ExclusiveStartKey` is already cached in `pageStartKeys`),
-    /// windowed to page 1, the last reachable page, and the immediate
-    /// neighborhood of the current page - avoids a wall of buttons once
-    /// someone has paged deep into a big table.
+    /// Page buttons for numbers actually reachable without a fresh scan.
     private var visiblePageNumbers: [Int] {
         let current = currentPage + 1
         let lastReachable = pageStartKeys.count
@@ -567,14 +501,10 @@ struct DynamoDBView: View {
                 )
             }
         }
-        // Buttons keep their full labels; the counts/status next to them
-        // give way instead.
         .fixedSize()
     }
 
-    /// Load More (next 100 under the rows shown) and Load All (everything
-    /// left, appended as it arrives) - both continue where the last read
-    /// stopped; Stop while loading. Shared by search, Query and PartiQL.
+    /// Load More (next 100 under the rows shown) and Load All (everything left, appended as it arrives).
     private func loadMoreControls(hasMore: Bool, isLoading: Bool, onMore: @escaping () -> Void, onAll: @escaping () -> Void, onStop: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             if isLoading {
@@ -600,8 +530,7 @@ struct DynamoDBView: View {
         }
     }
 
-    /// New Item on the left; item count / page count sit right next to the
-    /// page numbers on the right, so all paging information reads as one group.
+    /// New Item on the left; item count / page count sit right next to the page numbers on the right.
     private var paginationBar: some View {
         HStack(spacing: 12) {
             bottomLeadingButtons
@@ -854,7 +783,6 @@ struct DynamoDBView: View {
                 startKey: more ? queryNextKey : nil,
                 conditions: queryConditions
             )
-            // A newer run (filter changed, re-run) supersedes this one.
             guard generation == queryGeneration else { return }
             queryItems = more ? queryItems + page.items : page.items
             queryScannedCount = (more ? queryScannedCount : 0) + (page.scannedCount ?? page.items.count)
@@ -870,10 +798,7 @@ struct DynamoDBView: View {
         isQuerying = false
     }
 
-    /// Filter Builder → PartiQL console (results in the grid). From Query mode the key condition (and
-    /// index) comes along, so PartiQL reads the same partition instead of
-    /// scanning the table. Number/boolean columns (judged from the loaded
-    /// rows) get unquoted literals - PartiQL comparisons are typed.
+    /// Filter Builder → PartiQL console (results in the grid).
     private func searchWithPartiQL(_ conditions: [FilterCondition], fromQuery: Bool, items: [[String: DdbAttributeValue]]) {
         guard let selectedTableName else { return }
         var key: PartiQLFilterBuilder.KeyCondition?
@@ -919,8 +844,7 @@ struct DynamoDBView: View {
         return text
     }
 
-    /// Next 100 under the rows shown - already-read rows first, then the
-    /// Query continues from its LastEvaluatedKey.
+    /// Next 100 under the rows shown.
     private func queryLoadMore() async {
         guard !isQuerying else { return }
         queryShownLimit = min(queryShownLimit, queryItems.count) + queryPageSize
@@ -957,7 +881,7 @@ struct DynamoDBView: View {
         Task { await runQuery(more: false) }
     }
 
-    /// Back to Scan (or the active search) - results go, the form stays.
+    /// Back to Scan (or the active search).
     private func exitQuery() {
         queryGeneration += 1
         itemsMode = .scan
@@ -970,12 +894,7 @@ struct DynamoDBView: View {
         queryStopwatch = QueryStopwatch()
     }
 
-    /// A dashboard search card's Run: the same search, the way the card
-    /// built it -
-    /// - query: the Query form filled (index, key condition, Filter Builder
-    ///   conditions) and run;
-    /// - scan: the Filter Builder conditions searched over the whole table;
-    /// - partiql: the statement run in the PartiQL console.
+    /// A dashboard search card's Run: the same search, the way the card built it.
     private func runCardSearch(_ json: String) async {
         guard let card = DynamoSearchBuilderField.parse(json) else { return }
         switch card.mode {
@@ -993,7 +912,6 @@ struct DynamoDBView: View {
             }
             return
         case .query:
-            // The filled Query form stays open, so the search is visible (and editable).
             showQueryPanel = true
             showPartiQL = false
         }
@@ -1023,8 +941,7 @@ struct DynamoDBView: View {
 
     // MARK: - Whole-table search
 
-    /// Search results never block the screen: the grid stays up and fills
-    /// in as matches arrive, with progress in the status bar below.
+    /// Search results never block the screen: the grid stays up and fills in as matches arrive.
     @ViewBuilder
     private var searchResultsSection: some View {
         scanResultsView(searchShownItems, source: .search)
@@ -1096,8 +1013,6 @@ struct DynamoDBView: View {
     }
 
     /// Tooltip of the search bar's count.
-    /// The rows on screen - a search call can find a few more than asked;
-    /// those wait here for the next Load More.
     private var searchShownItems: [[String: DdbAttributeValue]] {
         searchItems.count > searchTarget ? Array(searchItems.prefix(searchTarget)) : searchItems
     }
@@ -1152,8 +1067,7 @@ struct DynamoDBView: View {
         runSearchLoop()
     }
 
-    /// Next 100 under the rows shown - from matches already found first,
-    /// then the search continues from its cursor (no restart).
+    /// Next 100 under the rows shown.
     private func searchLoadMore() {
         guard !isSearching else { return }
         isSearchStopped = false
@@ -1171,10 +1085,7 @@ struct DynamoDBView: View {
         runSearchLoop()
     }
 
-    /// Steps the server-side search (~3 s per step, parallel scan) on its
-    /// own until `searchTarget` matches are in or the table ends - no
-    /// confirmation clicks in between. A cancelled step leaves
-    /// `searchCursor` where it was, so Resume simply redoes that step.
+    /// Steps the server-side search.
     private func runSearchLoop() {
         guard let selectedTableName, !isSearching, !searchFinished else { return }
         let generation = searchGeneration
@@ -1219,7 +1130,6 @@ struct DynamoDBView: View {
         searchTask = nil
         isSearching = false
         isSearchStopped = true
-        // After Load All, keep showing everything found so far.
         if searchTarget == .max { searchTarget = searchItems.count }
         searchStopwatch.stop()
     }
@@ -1241,11 +1151,9 @@ struct DynamoDBView: View {
         searchTarget = 0
     }
 
-    /// After an item is saved/deleted: re-run the active search from the
-    /// start (the edit may change what matches), or reload the scan page.
+    /// After an item is saved/deleted: re-run the active search from the start (the edit may change what matches).
     private func refreshAfterMutation() async {
         if partiql.hasResults {
-            // Re-read the same SELECT so the edited/deleted row shows its new state.
             if !PartiQLSession.isWrite(partiql.lastStatement) {
                 partiql.statement = partiql.lastStatement
                 await partiql.run(api: api, profile: appState.currentProfile, region: appState.currentRegion)
@@ -1277,27 +1185,13 @@ struct DynamoDBView: View {
             try await api.deleteDynamoDBItem(profile: appState.currentProfile, region: appState.currentRegion, tableName: selectedTableName, key: key)
             await refreshAfterMutation()
         } catch {
-            // Surfaced via the item sheet's own delete flow for the common
-            // path; a context-menu delete failing here is rare enough to
-            // just leave the item in place and let the user retry.
         }
     }
 }
 
 // MARK: - Item sheet (separate view to break recursive type cycle)
 
-/// The item popup. Three views of the same item, switchable at the top
-/// (default from Settings → DynamoDB → Item view):
-/// - **JSON** - plain JSON, as the grid shows it.
-/// - **DynamoDB JSON** - typed (`{"S": ...}`, `{"SS": [...]}`), exactly as
-///   DynamoDB stores it.
-/// - **Form** - the console's attribute editor (name / value / type rows,
-///   nested Map/List/set rows).
-/// All three read the item fresh from DynamoDB in its typed form and save
-/// through a typed PutItem, so a string set stays a string set and a number
-/// stays a number whichever view it was edited in. Switching views while
-/// editing carries the edits over (or refuses, with the reason, if the
-/// current text doesn't parse).
+/// The item popup.
 private struct DynamoItemSheet: View {
     let tableName: String
     let keySchema: [DdbKeySchemaElement]
@@ -1313,8 +1207,7 @@ private struct DynamoItemSheet: View {
     @State private var viewMode: DynamoItemViewMode = .json
     @State private var isEditing = false
     @State private var loadState: LoadState<Bool> = .loading
-    /// The item as last loaded/saved - the baseline for "Cancel Edit" and
-    /// the type hints when plain JSON is turned back into typed values.
+    /// The item as last loaded/saved.
     @State private var original: [DdbNamedValue] = []
     @State private var plainText = ""
     @State private var typedText = ""
@@ -1470,7 +1363,7 @@ private struct DynamoItemSheet: View {
         }
     }
 
-    /// Nil when the active editor holds a saveable item; otherwise why not.
+    /// Nil when the active editor holds a saveable item.
     private var validationError: String? {
         guard isEditing else { return nil }
         do {
@@ -1496,8 +1389,7 @@ private struct DynamoItemSheet: View {
         return element.keyType == "HASH" ? "Partition key" : "Sort key"
     }
 
-    /// While editing, converts the current editor's content into the new
-    /// view so edits aren't lost; refuses (with the reason) if it doesn't parse.
+    /// While editing, converts the current editor's content into the new view so edits aren't lost.
     private func switchView(to newMode: DynamoItemViewMode) {
         guard newMode != viewMode else { return }
         switchError = nil

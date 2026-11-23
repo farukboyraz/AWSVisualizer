@@ -1,24 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// Regex-based syntax highlighting for the file viewers. Not a parser - a
-/// single alternation of named groups per language, scanned left to right,
-/// so whichever token starts first wins (a quote inside a comment stays
-/// comment-colored, a `//` inside a string stays string-colored). Good
-/// enough for reading code; no semantic analysis.
-///
-/// Colors are AppKit's dynamic system colors, resolved at draw time - so
-/// they follow light/dark mode even though highlighting runs on a
-/// background thread (see `SyntaxHighlighter`'s note on why SwiftUI's
-/// `Color` bridging can't be used here).
+/// Regex-based syntax highlighting for the file viewers.
 enum CodeHighlighter {
-    /// Files above this size are shown uncolored - regex highlighting of
-    /// multi-megabyte files (minified bundles, generated code) costs more
-    /// than it's worth to read them.
+    /// Files above this size are shown uncolored.
     static let maxHighlightBytes = 600_000
 
-    /// Order matters only for picking which named group matched; the regex
-    /// alternation itself decides precedence (earlier alternative wins).
+    /// Order matters only for picking which named group matched.
     private static let tokens = CodeToken.allCases
 
     static func highlight(_ text: String, language: CodeLanguage, theme: CodeTheme = CodeThemeID.vscode.theme, fontSize: CGFloat = 12) -> NSAttributedString {
@@ -43,9 +31,7 @@ enum CodeHighlighter {
         return attributed
     }
 
-    /// Same highlighting as a SwiftUI `AttributedString` - for `Text`
-    /// (Markdown code blocks, the Settings preview). Keeps the dynamic
-    /// NSColors, so adaptive themes still follow light/dark mode.
+    /// Same highlighting as a SwiftUI `AttributedString`.
     static func highlightForText(_ text: String, language: CodeLanguage, theme: CodeTheme, fontSize: CGFloat) -> AttributedString {
         let ns = highlight(text, language: language, theme: theme, fontSize: fontSize)
         var result = AttributedString()
@@ -74,8 +60,7 @@ enum CodeHighlighter {
         return regex
     }
 
-    /// Control-flow keywords - VS Code colors these apart from the
-    /// declaration keywords (purple vs. blue in Dark+).
+    /// Control-flow keywords - VS Code colors these apart from the declaration keywords (purple vs. blue in Dark+).
     private static let controlWords = "if else elif for foreach while do switch case default return break continue try catch except finally throw throws raise await yield goto import export from when match with pass in of"
     /// Lower-case identifiers - last alternative, so only what no other rule claimed.
     private static let variable = #"\b[a-z_][A-Za-z0-9_]*\b"#

@@ -5,9 +5,7 @@ private enum FargateItem: Hashable {
     case profile(String)
 }
 
-/// Fargate isn't a console of its own: it's ECS tasks running on Fargate
-/// plus EKS Fargate profiles. Both are gathered across every cluster in
-/// the region.
+/// Fargate isn't a console of its own: it's ECS tasks running on Fargate plus EKS Fargate profiles.
 struct FargateView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

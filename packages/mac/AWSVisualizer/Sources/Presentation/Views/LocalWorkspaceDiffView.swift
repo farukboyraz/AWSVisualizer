@@ -1,15 +1,6 @@
 import SwiftUI
 
-/// Compares a local workspace (its working tree, including uncommitted
-/// edits - not just its last commit) against a branch, fetched fresh from
-/// origin first. The file-list-with-+/--counts-per-row and the split/
-/// unified diff itself are two different concerns: the counts come from a
-/// cheap `git diff --numstat` pass (`LocalDiffFile`, one call for the whole
-/// list); the actual hunks for one file (`CodeCommitFileDiff`, same shape
-/// CodeCommit's own PR/commit diff uses) are only fetched once that file is
-/// clicked, via `FileDiffContentView` - the same renderer, so Split mode's
-/// "removed on the left, added on the right" coloring is identical either
-/// way.
+/// Compares a local workspace.
 struct LocalWorkspaceDiffView: View {
     let repositoryName: String
     let branch: String
@@ -91,7 +82,6 @@ struct LocalWorkspaceDiffView: View {
                 }
                 .font(.caption2.monospaced())
             }
-            // At the far right, so the badges line up in one column.
             changeTypeBadge(file.changeType)
         }
         .padding(.vertical, 2)

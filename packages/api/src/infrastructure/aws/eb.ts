@@ -241,13 +241,7 @@ export interface CloneEnvironmentParams {
   cnamePrefix?: string;
 }
 
-// Approximates the console's "Clone Environment" action: reuses the source
-// environment's platform, app version and tier. It doesn't replicate every
-// configuration option (instance types, scaling rules, env vars, etc.) -
-// a byte-for-byte clone needs DescribeConfigurationSettings' full option
-// list fed back into CreateEnvironment, which is a lot of surface area for
-// a "minimal but real" launch flow (same scope call as EC2's Launch
-// Instance).
+/** Approximates the console's "Clone Environment" action: reuses the source environment's platform, app version and tier. */
 export async function cloneEnvironment(profile: string, region: string, params: CloneEnvironmentParams): Promise<EbEnvironmentDetail> {
   const client = createEbClient(profile, region);
   const source = await fetchEnvironment(client, params.sourceEnvironmentName);
@@ -266,8 +260,6 @@ export async function cloneEnvironment(profile: string, region: string, params: 
   return getEnvironmentDetail(profile, region, params.newEnvironmentName);
 }
 
-// ---- Health, resources, configuration, versions, logs, managed updates ----
-
 function latency(m?: ApplicationMetrics): EbLatency | undefined {
   const l = m?.Latency;
   if (!l) return undefined;
@@ -280,11 +272,7 @@ function statusCodes(m?: ApplicationMetrics): EbStatusCodes | undefined {
   return { status2xx: c.Status2xx, status3xx: c.Status3xx, status4xx: c.Status4xx, status5xx: c.Status5xx };
 }
 
-/**
- * Enhanced health (DescribeEnvironmentHealth + DescribeInstancesHealth).
- * Environments on basic health reject those calls; then only the
- * environment's color and its instance ids are reported.
- */
+/** Enhanced health (DescribeEnvironmentHealth + DescribeInstancesHealth). */
 export async function getEnvironmentHealth(profile: string, region: string, environmentName: string): Promise<EbEnvironmentHealth> {
   const client = createEbClient(profile, region);
   try {
@@ -459,11 +447,7 @@ async function fetchText(url: string): Promise<{ content?: string; truncated?: b
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * "Request logs": asks every instance for its last 100 lines (tail) or a
- * full bundle, then polls until the new samples arrive (usually 5-20 s).
- * Tail text is downloaded here; bundles come back as presigned S3 URLs.
- */
+/** "Request logs": asks every instance for its last 100 lines (tail) or a full bundle. */
 export async function fetchEnvironmentLogs(
   profile: string,
   region: string,
@@ -480,7 +464,6 @@ export async function fetchEnvironmentLogs(
     const res = await client.send(new RetrieveEnvironmentInfoCommand({ EnvironmentName: environmentName, InfoType: infoType }));
     fresh = (res.EnvironmentInfo || []).filter((i) => (i.SampleTimestamp?.getTime() || 0) >= requestedAt && i.Message);
     if (fresh.length > 0) {
-      // Give slower instances one more round to report.
       await sleep(3000);
       const again = await client.send(new RetrieveEnvironmentInfoCommand({ EnvironmentName: environmentName, InfoType: infoType }));
       fresh = (again.EnvironmentInfo || []).filter((i) => (i.SampleTimestamp?.getTime() || 0) >= requestedAt && i.Message);

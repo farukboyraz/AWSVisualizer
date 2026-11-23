@@ -33,23 +33,12 @@ struct TabBarView: View {
         }
     }
 
-    /// Sits at the far left like an extra "tab" - closes every open tab at
-    /// once (behind a confirmation, since it's the one tab action that
-    /// can't be undone by reopening a single tab).
+    /// Sits at the far left like an extra "tab".
     private var closeAllButton: some View {
-        Button {
+        TabCloseButton(size: 24, cornerRadius: 6, iconSize: 10, help: appState.language.closeAllTabsLabel) {
             showCloseAllConfirmation = true
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color.secondary.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .help(appState.language.closeAllTabsLabel)
+        .padding(.trailing, 2)
     }
 
     private func tabChip(_ tab: WorkspaceTab) -> some View {
@@ -59,7 +48,6 @@ struct TabBarView: View {
             : (appState.serviceCatalog.first { $0.id == tab.serviceID }?.name ?? tab.serviceID)
         let entry = appState.serviceCatalog.first { $0.id == tab.serviceID }
         let icon = tab.serviceID == dashboardServiceID ? "square.grid.2x2" : (entry?.icon ?? "square")
-        let canClose = appState.tabs.count > 1
         return HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.caption)
@@ -67,16 +55,14 @@ struct TabBarView: View {
             Text(name)
                 .font(.caption)
                 .lineLimit(1)
-            if canClose {
-                CloseButton(compactSize: 18, help: appState.language.closeTabLabel) {
-                    appState.closeTab(tab.id)
-                }
+            TabCloseButton(help: appState.language.closeTabLabel) {
+                appState.closeTab(tab.id)
             }
         }
         .frame(minHeight: 18)
         .foregroundStyle(isActive ? Color.primary : Color.secondary)
         .padding(.leading, 10)
-        .padding(.trailing, canClose ? 5 : 10)
+        .padding(.trailing, 5)
         .padding(.vertical, 4)
         .background(isActive ? Color.accentColor.opacity(0.15) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -84,15 +70,13 @@ struct TabBarView: View {
         .onTapGesture {
             appState.activateTab(tab.id)
         }
-        // Middle click anywhere on the tab (its button included) closes it.
         .background {
-            if canClose { MiddleClickMonitor { appState.closeTab(tab.id) } }
+            MiddleClickMonitor { appState.closeTab(tab.id) }
         }
         .contextMenu {
             Button(appState.language.closeTabLabel) {
                 appState.closeTab(tab.id)
             }
-            .disabled(appState.tabs.count <= 1)
 
             Button(appState.language.closeOtherTabsLabel) {
                 appState.closeOtherTabs(keeping: tab.id)
@@ -104,5 +88,35 @@ struct TabBarView: View {
             }
         }
         .animation(.easeInOut(duration: 0.15), value: isActive)
+    }
+}
+
+/// The tab bar's close button: grey, and on hover red with a white ✕.
+private struct TabCloseButton: View {
+    var size: CGFloat = 14
+    var cornerRadius: CGFloat = 7
+    var iconSize: CGFloat = 7
+    let help: String
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: iconSize, weight: .bold))
+                .foregroundStyle(isHovering ? Color.white : Color.secondary)
+                .frame(width: size, height: size)
+                .background(shape.fill(isHovering ? Color.red : Color.secondary.opacity(0.2)))
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovering)
     }
 }

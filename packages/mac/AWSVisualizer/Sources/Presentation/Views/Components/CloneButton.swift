@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Clone" action button - a thin, fixed-`.clone`
-/// wrapper around the shared `AppButton` engine (color/style config lives
-/// there, see `AppButton.swift`), broken out into its own type/file for the
-/// same reason as `EditButton`/`DeleteButton`/`SaveButton`/`NewButton`.
+/// The app's standard "Clone" action button.
 struct CloneButton: View {
     var title: String?
     var systemImage: String?

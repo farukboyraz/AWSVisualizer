@@ -1,8 +1,5 @@
 import Foundation
 
-// Models for EKS, Fargate and App Runner. Field names match
-// packages/api/src/domain/entities/containers.ts.
-
 // MARK: - EKS
 
 struct EksClusterSummary: Codable, Identifiable, Hashable {

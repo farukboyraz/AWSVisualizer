@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Mirrors a topic's console page: Subscriptions, Publish message, Access
-/// policy, Delivery policy, Details (display name, encryption, delete) and
-/// Tags.
+/// Mirrors a topic's console page: Subscriptions, Publish message, Access policy, Delivery policy, Details.
 struct SnsTopicDetailView: View {
     let topicArn: String
     var onDeleted: () -> Void

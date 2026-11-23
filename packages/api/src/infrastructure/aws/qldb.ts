@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** Amazon QLDB: shut down by AWS on 31 July 2025 - information page only. */
+/** Amazon QLDB: shut down by AWS on 31 July 2025. */
 export const qldbAdapter = infoPageAdapter({
   title: "Amazon QLDB",
   subtitle: "Quantum Ledger Database",

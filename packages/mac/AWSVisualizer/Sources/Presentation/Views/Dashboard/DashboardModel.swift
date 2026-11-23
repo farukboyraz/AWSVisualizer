@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// Everything the dashboard shows, computed once from the service counts and
-/// the cost summary. `DashboardContent` only renders this - no environment,
-/// no API - so it can also be drawn with sample data (`placeholder`, snapshot).
+/// Everything the dashboard shows, computed once from the service counts and the cost summary.
 struct DashboardModel {
     struct Service: Identifiable {
         let entry: AWSServiceCatalogEntry
-        /// nil = the count failed (no permission, service not in the region…) - or isn't here yet.
+        /// Nil = the count failed (no permission, service not in the region…).
         let count: Int?
         /// The count is still on its way.
         var isLoading = false
@@ -42,7 +40,7 @@ struct DashboardModel {
             daily.map { point in (point.date, services(on: point.date).first { $0.name == service }?.amount ?? 0) }
         }
 
-        /// Straight-line month-end estimate - only for the running month, by day.
+        /// Straight-line month-end estimate.
         var monthEndEstimate: Double? {
             guard !monthly, daily.count >= 3, let first = daily.first?.date, let last = daily.last?.date else { return nil }
             var calendar = Calendar(identifier: .gregorian)

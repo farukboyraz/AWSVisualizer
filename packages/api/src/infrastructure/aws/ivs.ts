@@ -39,7 +39,6 @@ export const ivsAdapter: PageServiceAdapter = {
     if (kind === 'ch') {
       const x = (await c.send(new GetChannelCommand({ arn }))).channel;
       if (!x) throw httpError(`Channel not found: ${arn}`, 404);
-      // Stream key values (GetStreamKey) and the SRT passphrase are never read or shown.
       const parts = await settle(
         {
           keys: pageAll((nextToken) => c.send(new ListStreamKeysCommand({ channelArn: arn, nextToken })), (r) => r.streamKeys, (r) => r.nextToken),

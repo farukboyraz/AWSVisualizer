@@ -31,7 +31,6 @@ export const mediaConvertAdapter: PageServiceAdapter = {
     return [
       { id: 'jobs:', name: 'Recent jobs', group: 'Jobs', info: `Most recent ${JOB_LIMIT}` },
       ...queues.map((q) => ({ id: `queue:${q.Name}`, name: q.Name || '', group: 'Queues', status: q.Status, info: `${q.PricingPlan} · ${q.ProgressingJobsCount ?? 0} running · ${q.SubmittedJobsCount ?? 0} waiting` })).sort(byName),
-      // Only your own templates / presets - the system ones are the same for every account.
       ...templates.filter((t) => t.Type === 'CUSTOM').map((t) => ({ id: `tpl:${t.Name}`, name: t.Name || '', group: 'Job templates', info: t.Category || t.Description })).sort(byName),
       ...presets.filter((p) => p.Type === 'CUSTOM').map((p) => ({ id: `preset:${p.Name}`, name: p.Name || '', group: 'Output presets', info: p.Category || p.Description })).sort(byName),
     ];

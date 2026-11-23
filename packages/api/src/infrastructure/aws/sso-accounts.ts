@@ -71,13 +71,7 @@ async function listRolesForAccount(
   return roleNames;
 }
 
-/**
- * Enumerates every AWS account + role the current SSO identity has access
- * to, via the SSO ListAccounts/ListAccountRoles APIs - not limited to what
- * happens to have a named profile in ~/.aws/config. Each result is
- * cross-referenced against configured profiles so the caller can tell which
- * ones are ready to use and which still need a profile set up for them.
- */
+/** Enumerates every AWS account + role the current SSO identity has access to. */
 export async function listAccessibleEnvironments(): Promise<AccessibleEnvironment[]> {
   const tokens = getValidCachedTokens();
   if (tokens.length === 0) return [];

@@ -84,11 +84,7 @@ export async function getRepositoryDetail(profile: string, region: string, repos
   };
 }
 
-/**
- * One page of images (DescribeImages has no server-side sort; each page is
- * sorted newest-push-first, which matches the console for repositories
- * that fit in one page and stays stable across "Load more").
- */
+/** One page of images. */
 export async function listImages(profile: string, region: string, repositoryName: string, nextToken?: string): Promise<EcrImagePage> {
   const client = createClient(profile, region);
   const res = await client.send(new DescribeImagesCommand({ repositoryName, nextToken, maxResults: 100 }));
@@ -118,8 +114,6 @@ export async function getScanFindings(profile: string, region: string, repositor
   const f = res.imageScanFindings;
   const attr = (attrs: { key?: string; value?: string }[] | undefined, key: string) => attrs?.find((a) => a.key === key)?.value;
 
-  // Basic scanning fills `findings`, enhanced (Inspector) scanning fills
-  // `enhancedFindings` - normalised into the same row shape.
   const basic = (f?.findings || []).map((x) => ({
     name: x.name || '',
     severity: x.severity || 'UNDEFINED',
@@ -154,7 +148,6 @@ export async function startImageScan(profile: string, region: string, repository
 export async function deleteImage(profile: string, region: string, repositoryName: string, imageDigest: string): Promise<void> {
   const client = createClient(profile, region);
   const res = await client.send(new BatchDeleteImageCommand({ repositoryName, imageIds: [{ imageDigest }] }));
-  // BatchDeleteImage reports per-image failures in the body instead of throwing.
   const failure = res.failures?.[0];
   if (failure) {
     throw Object.assign(new Error(failure.failureReason || 'Image could not be deleted'), {

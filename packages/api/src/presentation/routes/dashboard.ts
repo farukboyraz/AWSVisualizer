@@ -5,21 +5,7 @@ import { checkProfile, checkRegion, ValidationError } from '../middleware/valida
 import { describeTemplate, findTemplate, optionSource, templatesFor, validateParams } from '../../infrastructure/dashboard-cards/registry.js';
 import { CardInputError, type CardTemplate } from '../../infrastructure/dashboard-cards/types.js';
 
-/**
- * Saved dashboard data and the user's cards.
- *
- * Cache keys (also written by /services/counts?source=dashboard and /cost):
- *   counts|<profile>|<region>
- *   cost|<profile>|<view>|<months>|<month>
- *   card|<id>|<profile>|<region>   last value of a metric card
- *   run|<id>|<profile>|<region>    last result of an action card
- * (an "all profiles" card has one entry per profile / region it ran in)
- *
- * Checks before any AWS call: the template exists for the service, params
- * pass the template's rules, profile / region are valid; value / run only
- * for cards saved in ~/.awsvisualizer while "My cards" is on; an action
- * only with `confirm: true`. Options and preview are read-only.
- */
+/** Saved dashboard data and the user's cards. */
 const router = Router();
 
 export const countsKey = (profile: string, region: string) => `counts|${profile}|${region}`;
@@ -27,12 +13,7 @@ export const costKey = (profile: string, view: string, months: number, month: st
 export const cardKey = (id: string, profile: string, region: string) => `card|${id}|${profile}|${region}`;
 export const runKey = (id: string, profile: string, region: string) => `run|${id}|${profile}|${region}`;
 
-/**
- * The profile / region a card runs with: the profile the app is using
- * (`?profile=`) - which must be one of the card's profiles unless it is on
- * every profile - and the card's region, or the one in use (`?region=`)
- * when it has none. Both are checked like on every other route.
- */
+/** The profile / region a card runs with: the profile the app is using (`?profile=`). */
 function contextOf(card: DashboardCard, req: Request): { profile: string; region: string } {
   const profile = String(req.query.profile || '');
   const region = card.region || String(req.query.region || '');
@@ -65,7 +46,7 @@ function templateOrFail(res: Response, service: string, id: string): CardTemplat
   return tpl;
 }
 
-/** A saved card while "My cards" is on - or a reply saying why not. */
+/** A saved card while "My cards" is on. */
 function savedCard(res: Response, id: string): DashboardCard | undefined {
   const prefs = loadConfig().dashboard;
   if (!prefs.widgets.customCards) {
@@ -168,7 +149,6 @@ router.post('/dashboard/cards/:id/run', async (req, res) => {
   }
   try {
     const { profile, region } = contextOf(card, req);
-    // Saved params, with this run's inputs on top (run-scope params only).
     const runKeys = new Set(tpl.params.filter((p) => p.scope === 'run').map((p) => p.key));
     const inputs = Object.fromEntries(Object.entries(req.body?.params || {}).filter(([k]) => runKeys.has(k)));
     const params = validateParams(tpl, { ...card.params, ...inputs }, 'run');

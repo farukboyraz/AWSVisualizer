@@ -100,7 +100,7 @@ export async function listGlacierJobs(profile: string, region: string, vaultName
   return out.sort((a, b) => (b.creationDate || '').localeCompare(a.creationDate || ''));
 }
 
-/** Starts an inventory-retrieval job - Glacier takes hours to prepare it. */
+/** Starts an inventory-retrieval job. */
 export async function requestGlacierInventory(profile: string, region: string, vaultName: string): Promise<{ jobId?: string }> {
   const res = await createClient(profile, region).send(
     new InitiateJobCommand({

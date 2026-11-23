@@ -7,7 +7,7 @@ import { AWS_SERVICE_CATALOG } from '../../domain/aws-service-catalog.js';
 import { loadConfig, updatePackageRecords, saveRuntimeInfo, type PackageFailure } from '../../config/index.js';
 import { ensureModulesDir, installedPackage, modulesDir } from './modules-dir.js';
 
-/** One npm install per service; output is kept per step for the progress / error screens. */
+/** One npm install per service. */
 export interface InstallStep {
   service: string;
   name: string;
@@ -45,8 +45,6 @@ const spec = (pkg: string) => `${pkg}@${pkg.startsWith('@aws-sdk/') ? SDK_VERSIO
 const npmArgs = (pkgs: string[]) => ['install', '--prefix', modulesDir(), '--save-exact', '--no-audit', '--no-fund', '--loglevel=http', ...pkgs.map(spec)];
 /** Copy-pasteable equivalent of what the app runs. */
 export const installCommand = (pkgs: string[]) => `npm install --prefix "${modulesDir()}" --save-exact --no-audit --no-fund ${pkgs.map(spec).join(' ')}`;
-
-// ---------------------------------------------------------------- status
 
 export interface PackageState {
   name: string;
@@ -91,8 +89,6 @@ export function packagesStatus() {
   };
 }
 
-// ---------------------------------------------------------------- runtime
-
 function npmVersion(): Promise<string | undefined> {
   return new Promise((resolve) => {
     execFile(npmPath(), ['-v'], { env: npmEnv(), timeout: 15_000 }, (err, stdout) => resolve(err ? undefined : stdout.trim()));
@@ -113,8 +109,6 @@ export async function recordRuntime(): Promise<void> {
   });
 }
 
-// ---------------------------------------------------------------- jobs
-
 const jobs = new Map<string, InstallJob>();
 let running: InstallJob | undefined;
 
@@ -131,7 +125,6 @@ function errorSummary(output: string, code: number | null, signal: string | null
   const lines = output.split('\n').map((l) => l.trim());
   const npmErr = lines.filter((l) => /^npm (ERR!|error)/.test(l)).map((l) => l.replace(/^npm (ERR!|error)\s*/, '').trim());
   const errCode = npmErr.map((l) => l.match(/^code (\S+)/)?.[1]).find(Boolean);
-  // Skip the `key value` detail lines, stack frames and object dumps npm prints around the message.
   const prose = npmErr.filter((l) => l && !/^(code|syscall|errno|path|dest|type|address|port)\b|^at |^[{}]|^\w+: '|^A complete log|^Log files/i.test(l));
   const message = prose.find((l) => /error|failed|not found|denied|permission|ETARGET|E404|EACCES|ENOTFOUND/i.test(l)) ?? prose[0];
   if (message) return errCode && !message.includes(errCode) ? `${errCode}: ${message}` : message;
@@ -199,7 +192,7 @@ async function runStep(step: InstallStep) {
   });
 }
 
-/** Starts installing `services` one after another; returns immediately with the job to poll. */
+/** Starts installing `services` one after another. */
 export function startInstall(services: string[]): InstallJob {
   if (running) throw Object.assign(new Error('Another install is still running'), { $metadata: { httpStatusCode: 409 }, jobId: running.id });
   ensureModulesDir();
@@ -215,7 +208,6 @@ export function startInstall(services: string[]): InstallJob {
     failedCount: 0,
   };
   jobs.set(job.id, job);
-  // Keep the last few jobs only.
   for (const id of [...jobs.keys()].slice(0, Math.max(0, jobs.size - 10))) jobs.delete(id);
   running = job;
   (async () => {

@@ -1,5 +1,3 @@
-// Storage heading: EFS, FSx, EBS, S3 Glacier, Storage Gateway, Backup.
-
 export interface StorageTag {
   key: string;
   value: string;

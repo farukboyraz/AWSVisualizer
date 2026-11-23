@@ -32,7 +32,7 @@ export function tab(title: string, parts: Partial<PageTab> = {}): PageTab {
 
 export const errorText = (label: string, err: unknown) => `${label}: ${err instanceof Error ? err.message : String(err)}`;
 
-/** Runs named parts in parallel; failed parts land in `errors` and resolve to `fallback`. */
+/** Runs named parts in parallel. */
 export async function settle<T extends Record<string, Promise<unknown>>>(
   parts: T,
   errors: string[],
@@ -79,10 +79,7 @@ export async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) 
   return out;
 }
 
-/**
- * Pages any token-paginated call: `call(token)` returns the response,
- * `pick` the items and `next` the following token.
- */
+/** Pages any token-paginated call: `call(token)` returns the response, `pick` the items and `next` the following token. */
 export async function pageAll<R, T>(
   call: (token?: string) => Promise<R>,
   pick: (r: R) => T[] | undefined,
@@ -119,7 +116,7 @@ export function policyJson(doc?: string): string | undefined {
   try {
     text = decodeURIComponent(doc);
   } catch {
-    // Already decoded.
+    // Already decoded
   }
   try {
     return JSON.stringify(JSON.parse(text), null, 2);
@@ -146,10 +143,7 @@ export const byName = (a: PageSummary, b: PageSummary) => a.name.localeCompare(b
 /** A ResourcePage without actions or errors (simple read-only pages). */
 export const basicPage = (id: string, title: string, subtitle: string, tabs: PageTab[], extra: Partial<ResourcePage> = {}): ResourcePage => ({ id, title, subtitle, tabs, actions: [], errors: [], ...extra });
 
-/**
- * A CloudWatch graph for a page's Monitoring tab: one series per metric,
- * all with the same dimensions (`[name, stat, label?]`).
- */
+/** A CloudWatch graph for a page's Monitoring tab: one series per metric, all with the same dimensions. */
 export function metricChart(title: string, namespace: string, dimensions: Record<string, string>, metrics: [string, string, string?][], unit?: string): PageChart {
   const dims = Object.entries(dimensions).map(([name, value]) => ({ name, value }));
   return {
@@ -162,10 +156,7 @@ export function metricChart(title: string, namespace: string, dimensions: Record
 /** `2026-11-16-1430` - default suffix for manual snapshot names. */
 export const nameStamp = (d = new Date()) => d.toISOString().slice(0, 16).replace('T', '-').replace(':', '');
 
-/**
- * Snapshot name field for RDS-family and Redshift snapshots: 1-255 letters,
- * digits and hyphens, starts with a letter, no "--", doesn't end with "-".
- */
+/** Snapshot name field for RDS-family and Redshift snapshots: 1-255 letters, digits and hyphens, starts with a letter. */
 export function snapshotNameField(defaultValue: string): PageFormField {
   return {
     key: 'name',

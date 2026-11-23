@@ -7,7 +7,7 @@ struct PackageInstallStep: Codable, Equatable {
     let service: String
     let name: String
     let packages: [String]
-    /// pending | running | installed | already | failed
+    /// Pending | running | installed | already | failed.
     let status: String
     let command: String
     let output: String
@@ -18,7 +18,7 @@ struct PackageInstallStep: Codable, Equatable {
 
 struct PackageInstallJob: Codable, Equatable {
     let id: String
-    /// running | finished
+    /// Running | finished.
     let status: String
     let steps: [PackageInstallStep]
     let installedCount: Int
@@ -77,7 +77,7 @@ extension APIService {
         try await get("/api/packages/status")
     }
 
-    /// Starts a step-by-step install; if one is already running, returns that job instead.
+    /// Starts a step-by-step install.
     func installServicePackages(_ services: [String]) async throws -> PackageInstallJob {
         do {
             return try await post("/api/packages/install", body: ["services": services])
@@ -118,7 +118,7 @@ extension APIService {
         try await get("/api/runtime/preference")
     }
 
-    /// nil = automatic.
+    /// Nil = automatic.
     func setRuntimePreference(_ bin: String?) async throws -> RuntimePreference {
         try await post("/api/runtime/preference", body: ["preferredNodeBin": bin ?? NSNull()])
     }

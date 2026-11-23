@@ -1,11 +1,7 @@
 import SwiftUI
 import Charts
 
-/// CloudWatch graphs (G2): the console's Monitoring tab. A range picker
-/// (1h … 1w) over a grid of charts; every series of the grid comes from one
-/// `POST /api/cloudwatch/metric-data` request (split by 20 if needed).
-/// Used by the ResourcePage `charts` and the Lambda / RDS / DynamoDB
-/// Monitor tabs.
+/// CloudWatch graphs (G2): the console's Monitoring tab.
 struct MetricChartGrid: View {
     let charts: [MetricChartSpec]
     /// Changes when the resource changes, so the grid reloads.
@@ -82,7 +78,6 @@ struct MetricChartGrid: View {
             messages = notes
             period = lastPeriod
         } catch where error.isCancellation {
-            // The range or resource changed mid-request; the new load takes over.
             return
         } catch {
             series = [:]

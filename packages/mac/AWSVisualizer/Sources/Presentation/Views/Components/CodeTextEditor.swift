@@ -1,10 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Editable monospaced text view. Long lines scroll horizontally like a
-/// code editor unless View → Word Wrap is on (`\.wordWrap`). SwiftUI's
-/// `TextEditor` always soft-wraps, which turns a long JSON string into an
-/// unreadable column; the item popup's JSON editors use this instead.
+/// Editable monospaced text view.
 struct CodeTextEditor: NSViewRepresentable {
     @Binding var text: String
     var fontSize: CGFloat = 12
@@ -29,7 +26,6 @@ struct CodeTextEditor: NSViewRepresentable {
         textView.textColor = .labelColor
         textView.backgroundColor = .textBackgroundColor
         textView.textContainerInset = NSSize(width: 8, height: 8)
-        // No wrapping: the container is unbounded horizontally.
         textView.isHorizontallyResizable = true
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = false

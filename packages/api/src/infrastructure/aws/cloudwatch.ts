@@ -88,10 +88,7 @@ export interface AlarmThresholdUpdate {
   period: number;
 }
 
-// PutMetricAlarm always fully replaces the alarm definition (no partial
-// update API), so we re-fetch the existing alarm and send every field back
-// unchanged except the ones the user actually edited - same as the AWS
-// console's "Edit" form does under the hood.
+/** PutMetricAlarm always fully replaces the alarm definition (no partial update API). */
 export async function updateAlarmThreshold(profile: string, region: string, alarmName: string, update: AlarmThresholdUpdate): Promise<CloudWatchAlarmDetail> {
   const client = createAlarmsClient(profile, region);
   const existing = await fetchAlarm(client, alarmName);

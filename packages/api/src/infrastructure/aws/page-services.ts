@@ -145,7 +145,6 @@ export const PAGE_SERVICES: Record<string, PageServiceAdapter> = {
   globalaccelerator: globalAcceleratorAdapter,
   cloudmap: cloudMapAdapter,
   appmesh: appMeshAdapter,
-  // Security, Identity & Compliance
   iam: iamAdapter,
   cognito: cognitoAdapter,
   guardduty: guardDutyAdapter,
@@ -258,10 +257,8 @@ export const PAGE_SERVICES: Record<string, PageServiceAdapter> = {
   appsync: appSyncAdapter,
   devicefarm: deviceFarmAdapter,
   location: locationAdapter,
-  // Blockchain (QLDB is listed under Database too - same page)
   managedblockchain: managedBlockchainAdapter,
   'qldb-blockchain': qldbAdapter,
-  // Satellite, Quantum Technologies, Robotics, Game Tech
   groundstation: groundStationAdapter,
   braket: braketAdapter,
   robomaker: roboMakerAdapter,

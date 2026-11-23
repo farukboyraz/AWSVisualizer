@@ -1,13 +1,7 @@
 import SwiftUI
 import AppKit
 
-// Building blocks shared by every service detail panel: header with tabs,
-// action bar, tab page, sections, read-only fields (single or as a
-// console-style multi-column grid), tag editor and JSON policy editor.
-// New detail views should be built from these, not private copies.
-
-/// Caption label over a selectable monospaced value - the read-only
-/// "Details" row every detail tab uses.
+/// Caption label over a selectable monospaced value.
 struct DetailField: View {
     let label: String
     let value: String
@@ -46,9 +40,7 @@ struct DetailItem: Identifiable {
     }
 }
 
-/// The AWS console's "Details" / "Instance summary" block: fields flow
-/// into as many columns as fit (2-3 in a normal detail panel, 1 when
-/// narrow), so a dozen attributes don't become one long column.
+/// The AWS console's "Details" / "Instance summary" block: fields flow into as many columns as fit.
 struct DetailGrid: View {
     let items: [DetailItem]
     var minColumnWidth: CGFloat = 200
@@ -63,9 +55,7 @@ struct DetailGrid: View {
     }
 }
 
-/// Row of resource actions under a `DetailHeader` (Start/Stop, Purge,
-/// Enable/Disable...) with Refresh at the right and an error line below -
-/// where the console puts its "Actions" buttons.
+/// Row of resource actions under a `DetailHeader`.
 struct DetailActionBar<Content: View>: View {
     var error: String?
     var note: String?
@@ -154,7 +144,7 @@ struct MetricTile: View {
     }
 }
 
-/// Monospaced block with a copy button - ECR push commands, endpoints.
+/// Monospaced block with a copy button.
 struct CopyableBlock: View {
     let text: String
 
@@ -186,9 +176,7 @@ struct CopyableBlock: View {
     }
 }
 
-/// Lists a resource's tags with remove buttons plus an add row. Each
-/// service passes its own add/remove calls; the closures return nothing
-/// because the caller refreshes its own detail model from the response.
+/// Lists a resource's tags with remove buttons plus an add row.
 struct ResourceTagsEditor: View {
     let tags: [ResourceTag]
     var resourceNoun: String = "resource"
@@ -277,11 +265,7 @@ struct ResourceTagsEditor: View {
     }
 }
 
-/// Raw JSON policy editor for resources that may or may not have a policy
-/// yet (SNS access/delivery policy, ECR lifecycle/repository policy) - the
-/// KMS / Secrets Manager policy tab pattern, generalised. `load` returning
-/// `nil` means "no policy attached"; `delete` is omitted where the API has
-/// no delete (SNS access policy always exists).
+/// Raw JSON policy editor for resources that may or may not have a policy yet.
 struct JsonPolicyEditor: View {
     let title: String
     var warning: String?
@@ -403,8 +387,7 @@ struct JsonPolicyEditor: View {
     }
 }
 
-/// Title + optional status badge + segmented tab picker - the header every
-/// detail panel in this family opens with.
+/// Title + optional status badge + segmented tab picker.
 struct DetailHeader<Tab: Hashable & CaseIterable & RawRepresentable>: View where Tab.RawValue == String, Tab.AllCases: RandomAccessCollection {
     let title: String
     var subtitle: String?
@@ -484,10 +467,7 @@ extension Formatters {
     }
 }
 
-/// A bordered action button that asks first - for operational actions
-/// that aren't deletions but still disturb a running system (stop/reboot a
-/// database, stop a task, force a redeploy). `DeleteButton`'s generic
-/// "this data will be deleted" wording would be wrong for these.
+/// A bordered action button that asks first.
 struct ConfirmedActionButton: View {
     let title: String
     var systemImage: String?
@@ -496,8 +476,7 @@ struct ConfirmedActionButton: View {
     var isLoading: Bool = false
     var isDisabled: Bool = false
     var role: ButtonRole? = .destructive
-    /// Button color kind - defaults to `.warning` for destructive actions
-    /// (stop / reboot / stop task) and `.confirm` otherwise (start, enable).
+    /// Button color kind - defaults to `.warning` for destructive actions.
     var kind: AppButtonKind?
     let action: () -> Void
 

@@ -51,7 +51,6 @@ export const mediaPackageAdapter: PageServiceAdapter = {
         tabs: [
           tab('Details', {
             sections: [
-              // Ingest endpoints: URLs only - their WebDAV usernames / passwords are never shown.
               section('Channel', [['Description', x.Description], ['Ingest access logs', x.IngressAccessLogs?.LogGroupName], ['Egress access logs', x.EgressAccessLogs?.LogGroupName], ['Created', x.CreatedAt]]),
               { title: 'Ingest endpoints', settings: [], copyable: (x.HlsIngest?.IngestEndpoints || []).map((e, i) => ({ label: `Endpoint ${i + 1}`, value: e.Url || '-' })) },
             ],

@@ -1,13 +1,6 @@
 import SwiftUI
 
-/// A circular, dark-red "X" button meant for the top corner of a sheet or
-/// popover. By default tapping it asks for a Yes/No confirmation first
-/// (for "your changes weren't applied" style warnings) before running
-/// `action` - every piece of copy is supplied by the caller so this stays
-/// screen-agnostic and localizable rather than baking in one screen's
-/// wording. Pass `requiresConfirmation: false` to reuse just the look
-/// (circular, dark red, white X) without the dialog, for a plain close
-/// button elsewhere.
+/// A circular, dark-red "X" button meant for the top corner of a sheet or popover.
 struct ConfirmingCloseButton: View {
     var requiresConfirmation: Bool = true
     var confirmationTitle: String = ""

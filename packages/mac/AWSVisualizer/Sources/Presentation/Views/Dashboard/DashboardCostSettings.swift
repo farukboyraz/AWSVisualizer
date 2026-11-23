@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// What the gear on the spend panel opens: every filter of the spend
-/// sections in one place - Daily / Monthly / One month, the month or range,
-/// and (when the chart is on) its type and colors. Changes apply right away
-/// and last for this session; Settings › Display › Dashboard keeps the defaults.
+/// What the gear on the spend panel opens: every filter of the spend sections in one place.
 struct DashboardCostSettingsPanel: View {
     let cost: DashboardCostSelection
     let language: AppLanguage

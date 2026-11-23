@@ -1,12 +1,6 @@
 import SwiftUI
 import AppKit
 
-// Secret value display + editing, modelled on how other secret managers do
-// it: the AWS console shows a revealed secret as a "Key/value" table or as
-// "Plaintext" and edits it the same two ways; HashiCorp Vault's UI does
-// Key/value ⇄ JSON with values masked until an eye icon is clicked. This
-// adds JSON / XML views for structured values on top.
-
 /// What a secret string turned out to contain.
 enum SecretFormat: Equatable {
     /// A JSON object - the shape the console's Key/value tab reads/writes.
@@ -19,8 +13,6 @@ enum SecretFormat: Equatable {
     static func detect(_ text: String) -> SecretFormat {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let data = trimmed.data(using: .utf8), let parsed = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) {
-            // A bare word like `hunter2` isn't JSON, but `"hunter2"` or `42`
-            // is - only treat it as JSON when it looks structured.
             if parsed is [String: Any] { return .jsonObject }
             if parsed is [Any] { return .json }
         }
@@ -49,15 +41,12 @@ enum SecretViewMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// JSON type of a key/value row's value, so editing as Key/value doesn't
-/// turn `"port": 5432` into `"port": "5432"` or `true` into `"true"`.
+/// JSON type of a key/value row's value, so editing as Key/value doesn't turn `"port": 5432` into `"port": "5432"` or.
 enum SecretValueKind {
     case string, number, bool, null, nested
 }
 
-/// One Key/value row - a reference type so rows can be removed without
-/// index-based bindings (an index binding into a list that shrinks crashes,
-/// as the Filter Builder once did).
+/// One Key/value row - a reference type so rows can be removed without index-based bindings.
 @Observable
 final class SecretKVRow: Identifiable {
     let id = UUID()
@@ -71,8 +60,7 @@ final class SecretKVRow: Identifiable {
         self.kind = kind
     }
 
-    /// Value as JSON. A row that was a number/bool/null/object keeps that
-    /// type while its text still parses as one; anything else is a string.
+    /// Value as JSON.
     var jsonNode: OrderedJSON {
         let trimmed = value.trimmingCharacters(in: .whitespaces)
         switch kind {
@@ -94,9 +82,6 @@ enum SecretKV {
     static func rows(from text: String) -> [SecretKVRow] {
         guard let data = text.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
-        // JSONSerialization drops key order - recover it from where each
-        // key first appears in the original text (secrets are usually
-        // written username-then-password; alphabetical would reshuffle).
         let ordered = object.keys.sorted { a, b in
             position(of: a, in: text) < position(of: b, in: text)
         }
@@ -118,8 +103,7 @@ enum SecretKV {
         return text.distance(from: text.startIndex, to: range.lowerBound)
     }
 
-    /// Compact JSON object, keys in row order - same shape the console's
-    /// Key/value editor writes.
+    /// Compact JSON object, keys in row order.
     static func serialize(_ rows: [SecretKVRow]) throws -> String {
         var seen = Set<String>()
         for row in rows {
@@ -132,8 +116,7 @@ enum SecretKV {
 }
 
 extension OrderedJSON {
-    /// From a `JSONSerialization` value (object keys sorted - only used for
-    /// nested values, where the original order isn't recoverable anyway).
+    /// From a `JSONSerialization` value.
     static func from(_ any: Any) -> OrderedJSON {
         if any is NSNull { return .null }
         if let n = any as? NSNumber { return n.isBool ? .bool(n.boolValue) : .number(n.stringValue) }
@@ -162,11 +145,10 @@ extension OrderedJSON {
 
 // MARK: - Display
 
-/// A revealed secret: format-aware views (Key/value with per-row masking,
-/// JSON, XML, Plaintext), copy, and an Edit mode that saves a new version.
+/// A revealed secret: format-aware views (Key/value with per-row masking, JSON, XML, Plaintext), copy.
 struct SecretValuePanel: View {
     let secretString: String
-    /// Saves a new version; returns the stored string. Nil = read-only.
+    /// Saves a new version; returns the stored string.
     var save: ((String) async throws -> String)?
     var onHide: () -> Void
 
@@ -329,10 +311,7 @@ struct SecretValuePanel: View {
 
 // MARK: - Editing
 
-/// Key/value ⇄ Plaintext editor - the console's two "Edit secret value"
-/// tabs. Used for editing an existing secret (saves a new version) and for
-/// the New Secret sheet. Switching tabs carries the content over; Key/value
-/// is only offered while the text is a JSON object (or empty).
+/// Key/value ⇄ Plaintext editor.
 struct SecretValueEditor: View {
     let initialText: String
     let originalFormat: SecretFormat
@@ -464,9 +443,7 @@ struct SecretValueEditor: View {
         do { _ = try serialized(); return nil } catch { return error.localizedDescription }
     }
 
-    /// The secret used to be structured but the new plaintext no longer
-    /// parses as that - allowed, but worth a heads-up since whatever reads
-    /// this secret probably parses it.
+    /// The secret used to be structured but the new plaintext no longer parses as that.
     private var warning: String? {
         guard editMode == .plaintext, !plaintext.isEmpty else { return nil }
         let now = SecretFormat.detect(plaintext)
@@ -507,8 +484,6 @@ struct SecretValueEditor: View {
         guard let data = text.data(using: .utf8), let any = try? JSONSerialization.jsonObject(with: data),
               let pretty = try? JSONSerialization.data(withJSONObject: any, options: [.prettyPrinted, .withoutEscapingSlashes]),
               let string = String(data: pretty, encoding: .utf8) else { return text }
-        // Pretty-printing would lose key order; keep the compact form when
-        // the order differs from what the rows had.
         return (try? SecretKV.serialize(SecretKV.rows(from: string))) == text ? string : text
     }
 

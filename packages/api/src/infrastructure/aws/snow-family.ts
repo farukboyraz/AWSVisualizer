@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS Snow Family: shut down by AWS on 12 November 2025 - information page only. */
+/** AWS Snow Family: shut down by AWS on 12 November 2025. */
 export const snowAdapter = infoPageAdapter({
   title: "AWS Snow Family",
   subtitle: "Snowball Edge data transfer devices",

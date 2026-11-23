@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Edit" action button - a thin, fixed-`.edit` wrapper
-/// around the shared `AppButton` engine (color/style config lives there,
-/// see `AppButton.swift`), broken out into its own type/file so every edit
-/// action in the app is a single, greppable `EditButton` rather than an
-/// `AppButton(kind: .edit, ...)` call site that has to be read to know
-/// what it does.
+/// The app's standard "Edit" action button.
 struct EditButton: View {
     var title: String?
     var systemImage: String?

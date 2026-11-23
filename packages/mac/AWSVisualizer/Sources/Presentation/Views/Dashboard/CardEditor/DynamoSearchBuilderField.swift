@@ -1,16 +1,6 @@
 import SwiftUI
 
-/// The DynamoDB search card's builder - the three ways the DynamoDB screen
-/// searches a table, picked with a switch:
-/// - **Query**: query on the table or an index (key names / types from the
-///   table), partition key value, optional sort key condition, and Filter
-///   Builder conditions on the partition;
-/// - **Filter**: Filter Builder conditions over the whole table (the grid's
-///   search);
-/// - **PartiQL**: a SELECT statement.
-/// Conditions are edited in the app's own Filter Builder popup. Writes the
-/// JSON the sidecar's `dynamodb.search` reads and shows the statement the
-/// search amounts to.
+/// The DynamoDB search card's builder.
 struct DynamoSearchBuilderField: View {
     let param: CardTemplate.Param
     @Binding var value: String
@@ -216,7 +206,6 @@ struct DynamoSearchBuilderField: View {
             async let names = api.getCardOptions(service: context.service, source: "dynamodb.attributes", profile: context.profile, region: context.region, params: params)
             targets = try await keyTargets
             attributes = ((try? await names) ?? []).map(\.value)
-            // Keep a saved search when it still fits the table; else start on the table itself.
             if let saved = Self.parse(value), saved.mode != .query || targets.contains(where: { $0.value == saved.index && $0.meta?.pk?.name == saved.pkName }) {
                 model = saved
                 if saved.mode != .query, let first = targets.first?.value { selectTarget(first, keepMode: true) }

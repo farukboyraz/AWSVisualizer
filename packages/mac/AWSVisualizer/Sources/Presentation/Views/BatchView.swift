@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// One row of the Batch list - the console's left nav has Job queues,
-/// Compute environments and Job definitions as separate pages; here they
-/// are sections of one list.
+/// One row of the Batch list - the console's left nav has Job queues.
 enum BatchItem: Hashable {
     case queue(String)
     case computeEnvironment(String)

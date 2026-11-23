@@ -106,7 +106,6 @@ export const acmAdapter: PageServiceAdapter = singleKind('cert', {
     await client(profile, region).send(new AddTagsToCertificateCommand({ CertificateArn: id, Tags: [{ Key: key, Value: value }] }));
   },
   async removeTag(profile, region, id, _arn, key) {
-    // ACM removes a tag only when the value matches too (or is omitted) - omit it.
     await client(profile, region).send(new RemoveTagsFromCertificateCommand({ CertificateArn: id, Tags: [{ Key: key }] }));
   },
 });

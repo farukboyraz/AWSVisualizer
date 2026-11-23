@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Close" button - a thin, fixed-`.close` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Closes a results view (PartiQL / Query results → back to the scan). Tinted like Stop, with an ✕; icon-only when `title` is nil.
+/// The app's "Close" button - a thin, fixed-`.close` wrapper around the shared `AppButton` engine.
 struct CloseButton: View {
     var title: String?
     var systemImage: String?

@@ -126,7 +126,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
       },
       errors,
     );
-    // DescribeClusters has no cluster ARN; build it from the namespace ARN's partition and account.
     const [, partition, , , account] = cl.ClusterNamespaceArn?.split(':') || [];
     const arn = account ? `arn:${partition}:redshift:${region}:${account}:cluster:${name}` : undefined;
     const ep = cl.Endpoint?.Address;

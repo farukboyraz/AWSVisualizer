@@ -15,9 +15,7 @@ private struct LightsailLists {
     var isEmpty: Bool { instances.isEmpty && databases.isEmpty && containerServices.isEmpty }
 }
 
-/// Lightsail's home page tabs (Instances, Databases, Containers) as list
-/// sections; the three lists load in parallel and one failing (e.g. a
-/// region without container services) doesn't hide the others.
+/// Lightsail's home page tabs (Instances, Databases, Containers) as list sections.
 struct LightsailView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""
@@ -159,8 +157,7 @@ private func capture<T>(_ body: () async throws -> T) async -> Result<T, Error> 
 
 // MARK: - Instance
 
-/// An instance's Lightsail page: Connect, Networking, Storage, Snapshots,
-/// Tags, with Start / Stop / Reboot.
+/// An instance's Lightsail page: Connect, Networking, Storage, Snapshots, Tags, with Start / Stop / Reboot.
 struct LightsailInstanceDetailView: View {
     let name: String
 

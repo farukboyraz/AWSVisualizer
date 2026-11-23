@@ -183,7 +183,7 @@ export async function getFsxFileSystem(profile: string, region: string, id: stri
   };
 }
 
-/** Backups, Volumes, SVMs and data repository associations - only the parts the file system type has are fetched. */
+/** Backups, Volumes, SVMs and data repository associations. */
 export async function getFsxFileSystemExtras(profile: string, region: string, id: string, type: string): Promise<FsxFileSystemExtras> {
   const client = createClient(profile, region);
   const filter = [{ Name: 'file-system-id' as const, Values: [id] }];

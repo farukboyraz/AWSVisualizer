@@ -39,7 +39,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
     },
     errors,
   );
-  // System users (e.g. the migration admin) have no e-mail; deleted entries are hidden.
   const users = (parts.users || []).filter((u) => u.State !== 'DELETED');
   return {
     id,

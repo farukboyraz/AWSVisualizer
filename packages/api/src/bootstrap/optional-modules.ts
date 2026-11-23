@@ -1,18 +1,3 @@
-/**
- * Lets the sidecar start without any service SDK installed.
- *
- * 1. The user's modules folder is added to NODE_PATH, so packages
- *    installed there resolve like any other dependency.
- * 2. A service package that can't be found is replaced by a stand-in
- *    module instead of crashing the import. Touching any export of the
- *    stand-in (`new S3Client()`, `new ListBucketsCommand()`) throws
- *    PackageMissingError, which the error handler answers with a 424
- *    naming the package.
- * 3. Every export access first re-checks the disk, so once the package
- *    is installed the stand-in forwards to the real module - no restart.
- *
- * This must be the first import of src/index.ts.
- */
 import Module, { createRequire } from 'module';
 import { join } from 'path';
 import { OPTIONAL_PACKAGES, packageName, servicesUsing } from '../domain/service-packages.js';
@@ -70,13 +55,11 @@ function stub(request: string): object {
     return real;
   };
 
-  /** A class-shaped export that fails the moment it's used. */
   const missingExport = (prop: string | symbol) => {
     if (!missingExports.has(prop)) {
       const fail = function () {
         const r = loadReal();
         if (r && typeof r[prop] === 'function') {
-          // Installed since: behave like the real export.
           const Real = r[prop] as new (...a: unknown[]) => unknown;
           // eslint-disable-next-line prefer-rest-params
           return new.target ? Reflect.construct(Real, arguments as unknown as unknown[], new.target) : (Real as unknown as (...a: unknown[]) => unknown)(...(arguments as unknown as unknown[]));
@@ -93,7 +76,6 @@ function stub(request: string): object {
     {
       get(_target, prop) {
         if (prop === '__esModule') return true;
-        // Not a promise, not a primitive.
         if (prop === 'then' || typeof prop === 'symbol') return undefined;
         const r = loadReal();
         if (r) return r[prop];

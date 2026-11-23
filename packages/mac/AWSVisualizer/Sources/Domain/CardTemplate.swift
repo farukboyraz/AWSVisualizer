@@ -1,6 +1,6 @@
 import Foundation
 
-/// English + Turkish text sent by the sidecar; shown in the app's language.
+/// English + Turkish text sent by the sidecar.
 struct LocalizedText: Codable, Equatable, Hashable {
     let en: String
     let tr: String
@@ -8,8 +8,7 @@ struct LocalizedText: Codable, Equatable, Hashable {
     func callAsFunction(_ language: AppLanguage) -> String { language == .tr ? tr : en }
 }
 
-/// A kind of dashboard card a service offers
-/// (`GET /api/dashboard/card-templates?service=`).
+/// A kind of dashboard card a service offers (`GET /api/dashboard/card-templates?service=`).
 struct CardTemplate: Codable, Identifiable, Equatable {
     enum Kind: String, Codable {
         /// Shows a number; refreshed with the dashboard.
@@ -137,6 +136,21 @@ struct CardLinkTarget: Codable, Equatable {
     var query: String?
     /// Lists with a filter field.
     var filter: String?
+    /// S3: a file to open (its folder opens, the file previews).
+    var key: String?
+    /// CodeCommit: a "Search everywhere" to run.
+    var codeSearch: CodeSearchLink?
+
+    struct CodeSearchLink: Codable, Equatable {
+        let query: String
+        var repositories: [String]?
+        var fileTypes: [String]?
+        var exclude: String?
+        var contents: Bool?
+        var defaultBranchOnly: Bool?
+        var matchCase: Bool?
+        var wholeWord: Bool?
+    }
 }
 
 /// What an action card's run answered.

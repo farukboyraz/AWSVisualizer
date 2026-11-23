@@ -1,8 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Settings › About: versions, privacy, what the app has and hasn't got,
-/// and where its files are - each feature can open its Settings page.
+/// Settings › About: versions, privacy, what the app has and hasn't got, and where its files are.
 struct AboutPage: View {
     var onOpenPage: (SettingsPage) -> Void
     var onShowRawConfig: () -> Void

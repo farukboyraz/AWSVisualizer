@@ -4,9 +4,7 @@ import AppKit
 // MARK: - Hex <-> Color
 
 extension Color {
-    /// Parses `#RRGGBB` (leading `#` optional). Falls back to opaque black
-    /// for anything malformed - a bad/missing color should never crash a
-    /// button, just look wrong until fixed in Settings.
+    /// Parses `#RRGGBB` (leading `#` optional).
     init(hex: String) {
         let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         var value: UInt64 = 0
@@ -25,12 +23,7 @@ extension Color {
         return String(format: "#%02X%02X%02X", r, g, b)
     }
 
-    /// Black on light backgrounds, white on medium/dark ones - perceived
-    /// brightness (YIQ: `0.299R + 0.587G + 0.114B`) rather than a plain RGB
-    /// average, since the eye weighs green much more heavily than blue.
-    /// The 0.6 threshold (vs. YIQ's usual 0.5 midpoint) deliberately biases
-    /// medium tones toward white text, matching "light -> black, medium or
-    /// dark -> white" rather than splitting exactly down the middle.
+    /// Black on light backgrounds, white on medium/dark ones.
     var contrastingContentColor: Color {
         let resolved = NSColor(self).usingColorSpace(.deviceRGB) ?? NSColor(self)
         let brightness = resolved.redComponent * 0.299 + resolved.greenComponent * 0.587 + resolved.blueComponent * 0.114
@@ -40,13 +33,7 @@ extension Color {
 
 // MARK: - Button kind
 
-/// Every semantic "kind" of action button in the app, each with its own
-/// Settings-configurable color (Settings -> Button Colors). Neutral actions
-/// (Cancel, Close, Hide, Load more, Retry) are the `.secondary` kind, drawn
-/// *tinted* rather than filled (see `variant`) so a dialog's "Cancel"
-/// never competes visually with its colored primary/destructive action.
-/// Only buttons inside native `.alert` / `.confirmationDialog` / context
-/// menus stay system buttons - those containers can't render custom styles.
+/// Every semantic "kind" of action button in the app, each with its own Settings-configurable color.
 enum AppButtonKind: String, CaseIterable, Identifiable, Codable {
     case newItem
     case edit
@@ -63,8 +50,7 @@ enum AppButtonKind: String, CaseIterable, Identifiable, Codable {
     case clear
     case warning
     case secondary
-    /// Closes a result view / panel (e.g. PartiQL or Query results back to
-    /// the scan) - Stop's tinted look with an ✕.
+    /// Closes a result view / panel (e.g. PartiQL or Query results back to the scan).
     case close
 
     var id: String { rawValue }
@@ -90,9 +76,7 @@ enum AppButtonKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// Filled (solid background, contrasting text) for primary actions;
-    /// tinted (soft background in the kind's color, text in that color) for
-    /// neutral / "undo-ish" ones so they stay visible without shouting.
+    /// Filled (solid background, contrasting text) for primary actions.
     var variant: AppButtonVariant {
         switch self {
         case .secondary, .clear, .stop, .close: .tinted
@@ -102,22 +86,22 @@ enum AppButtonKind: String, CaseIterable, Identifiable, Codable {
 
     var defaultHex: String {
         switch self {
-        case .newItem: "#2563EB"  // blue
-        case .edit: "#F97316"     // orange
-        case .delete: "#7F1D1D"   // dark red
-        case .save: "#14532D"     // dark green
-        case .clone: "#7C3AED"    // purple
-        case .refresh: "#0F766E"  // teal
-        case .confirm: "#065F46"  // deep emerald - approve/merge/rotate-now
-        case .open: "#4338CA"     // indigo - launch/open in an external app
-        case .download: "#4B5563" // gray - neutral, non-mutating action
-        case .run: "#0369A1"      // sky blue - run a query / search / compare
-        case .stop: "#DC2626"     // red (tinted) - stop something in progress
-        case .reveal: "#B45309"   // amber - show a hidden/secret value
-        case .clear: "#64748B"    // slate (tinted) - clear a search / filter
-        case .warning: "#C2410C"  // burnt orange - stop / reboot / force-deploy
-        case .secondary: "#64748B" // slate (tinted) - cancel / close / load more
-        case .close: "#DC2626"     // red (tinted) - close a results view
+        case .newItem: "#2563EB"
+        case .edit: "#F97316"
+        case .delete: "#7F1D1D"
+        case .save: "#14532D"
+        case .clone: "#7C3AED"
+        case .refresh: "#0F766E"
+        case .confirm: "#065F46"
+        case .open: "#4338CA"
+        case .download: "#4B5563"
+        case .run: "#0369A1"
+        case .stop: "#DC2626"
+        case .reveal: "#B45309"
+        case .clear: "#64748B"
+        case .warning: "#C2410C"
+        case .secondary: "#64748B"
+        case .close: "#DC2626"
         }
     }
 
@@ -143,32 +127,24 @@ enum AppButtonKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// A curated set of standard swatches offered in Settings' button-color
-    /// picker before falling back to the full system color panel ("Other")
-    /// - the same list for every kind, so picking a color is normally just
-    /// a click rather than a trip through the system picker.
+    /// A curated set of standard swatches offered in Settings' button-color picker before falling back to the full system.
     static let presetColors: [String] = [
-        "#2563EB", // blue
-        "#0F766E", // teal
-        "#16A34A", // green
-        "#14532D", // dark green
-        "#F97316", // orange
-        "#CA8A04", // yellow / amber
-        "#DC2626", // red
-        "#7F1D1D", // dark red
-        "#7C3AED", // purple
-        "#DB2777", // pink
-        "#4338CA", // indigo
-        "#4B5563", // gray
+        "#2563EB",
+        "#0F766E",
+        "#16A34A",
+        "#14532D",
+        "#F97316",
+        "#CA8A04",
+        "#DC2626",
+        "#7F1D1D",
+        "#7C3AED",
+        "#DB2777",
+        "#4338CA",
+        "#4B5563",
     ]
 }
 
-/// The persisted (and Settings-editable) background color for each
-/// `AppButtonKind`, stored as `#RRGGBB` hex strings in `~/.awsvisualizer`
-/// (JSON-friendly - `Color`/`NSColor` aren't). Content (text/icon) color is
-/// never stored - it's always derived from the background via
-/// `contrastingContentColor` so it can't drift out of sync with a color
-/// someone picks in Settings.
+/// The persisted (and Settings-editable) background color for each `AppButtonKind`.
 struct ButtonColorConfig: Codable, Equatable {
     var newItem: String
     var edit: String
@@ -198,9 +174,7 @@ struct ButtonColorConfig: Codable, Equatable {
         clear = c(.clear); warning = c(.warning); secondary = c(.secondary); close = c(.close)
     }
 
-    /// Tolerant decoding: a config written before a kind existed (or by an
-    /// older sidecar) just gets that kind's default instead of failing the
-    /// whole config load.
+    /// Tolerant decoding: a config written before a kind existed.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DynamicKey.self)
         var colors: [AppButtonKind: String] = [:]
@@ -269,14 +243,7 @@ struct ButtonColorConfig: Codable, Equatable {
 
 // MARK: - Button style
 
-/// Renders the colored pill (labeled) or circle (icon-only) shape every
-/// typed action button (`AppButton`, `EditButton`, `DeleteButton`, ...)
-/// shares - the one place "config and color" actually lives, alongside
-/// `AppButtonKind`/`ButtonColorConfig` above. Internal (not `private`) so
-/// `EditButton.swift`/`DeleteButton.swift` can use it directly too. A
-/// `ButtonStyle` rather than a plain `View` so it stays a real `Button`
-/// underneath (hit-testing, accessibility, the system press animation)
-/// instead of a look-alike.
+/// Renders the colored pill (labeled) or circle (icon-only) shape every typed action button.
 enum AppButtonVariant {
     /// Solid background in the kind's color, black/white text for contrast.
     case filled
@@ -288,7 +255,7 @@ struct AppButtonStyle: ButtonStyle {
     let color: Color
     var variant: AppButtonVariant = .filled
     let isCompact: Bool
-    /// Diameter of the icon-only circle - ignored for labeled buttons.
+    /// Diameter of the icon-only circle.
     var compactSize: CGFloat = 26
 
     func makeBody(configuration: Configuration) -> some View {
@@ -296,8 +263,7 @@ struct AppButtonStyle: ButtonStyle {
     }
 }
 
-/// The actual rendering - a separate view so it can track hover and read
-/// `isEnabled` / `colorScheme`, which a bare `ButtonStyle.makeBody` can't.
+/// The actual rendering - a separate view so it can track hover and read `isEnabled` / `colorScheme`.
 private struct AppButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let color: Color
@@ -327,7 +293,6 @@ private struct AppButtonBody: View {
                 ZStack {
                     shape.fill(background(pressed: pressed))
                     if variant == .filled {
-                        // Soft top highlight - gives the flat fill a little depth.
                         shape.fill(LinearGradient(colors: [.white.opacity(isHovered ? 0.18 : 0.12), .clear], startPoint: .top, endPoint: .bottom))
                     }
                     shape.stroke(border, lineWidth: 1)
@@ -349,8 +314,7 @@ private struct AppButtonBody: View {
         }
     }
 
-    /// Tinted text: the kind's color, lifted toward white in dark mode so a
-    /// dark slate/red stays readable on a dark window.
+    /// Tinted text: the kind's color, lifted toward white in dark mode so a dark slate/red stays readable on a dark window.
     private var tintText: Color {
         guard colorScheme == .dark else { return color }
         let base = NSColor(color).usingColorSpace(.deviceRGB) ?? NSColor(color)
@@ -375,37 +339,21 @@ private struct AppButtonBody: View {
     }
 }
 
-/// Base action button - used directly for kinds that don't have their own
-/// dedicated type yet (`.newItem`/`.save`/`.clone`/`.refresh`/`.confirm`),
-/// and composed *by* `EditButton`/`DeleteButton` for theirs (see those
-/// files) rather than duplicating the icon/loading/help/disabled rendering
-/// in each. Background color comes from `appState.buttonColors`
-/// (Settings-editable, persisted in `~/.awsvisualizer`); text/icon color is
-/// always derived automatically for contrast, never stored or passed in.
-///
-/// Icon-only (`title == nil`) renders as a small filled circle - matches
-/// the existing pencil/trash/clone row-action icon buttons throughout the
-/// app; labeled renders as a filled rounded-rect pill.
-///
-/// Confirmation flows stay outside this component - it only owns how the
-/// button *looks*, not what happens when it's pressed (`DeleteButton`
-/// layers its own confirmation on top rather than this type special-
-/// casing `.delete`, so "what confirming means" lives with the one kind
-/// that actually needs it).
+/// Base action button - used directly for kinds that don't have their own dedicated type yet.
 struct AppButton: View {
     @Environment(AppState.self) private var appState
 
     let kind: AppButtonKind
     var title: String?
-    /// `nil` uses `kind.defaultSystemImage`; set `showIcon: false` to
-    /// suppress the icon entirely instead (rather than overloading this
-    /// with a second layer of optionality).
+    /// `nil` uses `kind.defaultSystemImage`.
     var systemImage: String?
     var showIcon: Bool = true
     /// Diameter of the icon-only circle (labeled buttons ignore this).
     var compactSize: CGFloat = 26
     var isLoading: Bool = false
     var isDisabled: Bool = false
+    /// Still clicks while loading (the spinner only shows that work is running).
+    var clickableWhileLoading = false
     var help: String?
     var action: () -> Void
 
@@ -417,9 +365,11 @@ struct AppButton: View {
         compactSize: CGFloat = 26,
         isLoading: Bool = false,
         isDisabled: Bool = false,
+        clickableWhileLoading: Bool = false,
         help: String? = nil,
         action: @escaping () -> Void
     ) {
+        self.clickableWhileLoading = clickableWhileLoading
         self.title = title
         self.kind = kind
         self.systemImage = systemImage
@@ -440,7 +390,9 @@ struct AppButton: View {
         let color = Color(hex: appState.buttonColors[kind])
         Button(action: action) {
             HStack(spacing: 6) {
-                if isLoading {
+                if isLoading && kind == .refresh {
+                    SpinningIcon(systemName: resolvedIcon ?? "arrow.clockwise")
+                } else if isLoading {
                     ProgressView()
                         .controlSize(.small)
                         .scaleEffect(0.8)
@@ -453,14 +405,12 @@ struct AppButton: View {
             }
         }
         .buttonStyle(AppButtonStyle(color: color, variant: kind.variant, isCompact: title == nil, compactSize: compactSize))
-        .disabled(isDisabled || isLoading)
+        .disabled(isDisabled || (isLoading && !clickableWhileLoading))
         .help(help ?? "")
     }
 }
 
-/// Type-erased `Shape` so `AppButtonStyle` can pick between `Circle()` and
-/// `RoundedRectangle` without an `if/else` duplicating the whole modifier
-/// chain (SwiftUI's `some Shape` opaque type can't vary between branches).
+/// Type-erased `Shape` so `AppButtonStyle` can pick between `Circle()` and `RoundedRectangle` without an `if/else`.
 private struct AnyShape: Shape {
     private let pathBuilder: @Sendable (CGRect) -> Path
 
@@ -470,5 +420,19 @@ private struct AnyShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         pathBuilder(rect)
+    }
+}
+
+/// An icon turning round and round (Refresh while it loads).
+private struct SpinningIcon: View {
+    let systemName: String
+    @State private var angle: Double = 0
+
+    var body: some View {
+        Image(systemName: systemName)
+            .rotationEffect(.degrees(angle))
+            .onAppear {
+                withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { angle = 360 }
+            }
     }
 }

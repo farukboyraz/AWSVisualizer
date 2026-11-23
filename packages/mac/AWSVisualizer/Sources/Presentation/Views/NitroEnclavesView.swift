@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Nitro Enclaves have no console of their own: an enclave runs inside an
-/// EC2 instance launched with enclave support. This lists those parent
-/// instances and opens the regular EC2 instance page for each.
+/// Nitro Enclaves have no console of their own: an enclave runs inside an EC2 instance launched with enclave support.
 struct NitroEnclavesView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

@@ -1,15 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// GitHub-style Markdown rendering for README / docs files. Block structure
-/// comes from `MarkdownParser` (headings, nested and task lists, quotes,
-/// fenced code, GFM tables, images, rules); inline emphasis / code spans /
-/// links / strikethrough come from `AttributedString(markdown:)`.
-///
-/// Visual choices follow GitHub's README look: H1/H2 underlined, inline
-/// code on a tinted chip, code blocks in a card with the language, syntax
-/// colors (`CodeHighlighter`) and a copy button, bordered zebra-striped
-/// tables, task-list checkboxes, GitHub alert callouts (`> [!NOTE]` ...).
+/// GitHub-style Markdown rendering for README / docs files.
 struct MarkdownView: View {
     let text: String
     private let blocks: [MarkdownBlock]
@@ -81,8 +73,7 @@ enum MarkdownStyle {
 // MARK: - Inline
 
 enum MarkdownInline {
-    /// Inline Markdown → `Text`: code spans get a monospaced font on a
-    /// tinted chip, links the accent color (and stay clickable).
+    /// Inline Markdown → `Text`: code spans get a monospaced font on a tinted chip, links the accent color.
     static func text(_ raw: String, size: CGFloat, weight: Font.Weight = .regular) -> Text {
         guard var attributed = try? AttributedString(markdown: raw, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
             return Text(raw).font(.system(size: size, weight: weight))
@@ -401,7 +392,6 @@ private struct MarkdownImage: View {
                 }
             }
         } else {
-            // Repo-relative images live in CodeCommit, not on the web.
             placeholder(note: url)
         }
     }

@@ -97,8 +97,6 @@ router.put('/rds/instance/modify', async (req, res) => {
   const { id, deletionProtection, backupRetentionPeriod } = req.body || {};
   if (rejectMissing(res, { id })) return;
   if (backupRetentionPeriod !== undefined && (!Number.isInteger(backupRetentionPeriod) || backupRetentionPeriod < 1 || backupRetentionPeriod > 35)) {
-    // 0 disables automated backups, which RDS only applies with an outage -
-    // deliberately not offered from here.
     res.status(400).json({ error: 'backupRetentionPeriod must be between 1 and 35' });
     return;
   }

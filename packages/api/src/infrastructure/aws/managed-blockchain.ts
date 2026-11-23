@@ -13,7 +13,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, tagMap, clientConfig, byName, mapLimited } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/** Managed Blockchain: Hyperledger Fabric / Ethereum networks, members and nodes, plus AMB Access tokens' metadata (accessors). */
+/** Managed Blockchain: Hyperledger Fabric / Ethereum networks, members and nodes, plus AMB Access tokens' metadata. */
 const client = (p: string, r: string) => new ManagedBlockchainClient(clientConfig(p, r));
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
@@ -38,7 +38,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
     const parts = await settle({ members: pageAll((NextToken) => c.send(new ListMembersCommand({ NetworkId: rest, NextToken })), (r) => r.Members, (r) => r.NextToken) }, errors);
     const owned = (parts.members || []).filter((m) => m.IsOwned);
     const nodes = (await mapLimited(owned, 3, (m) => pageAll((NextToken) => c.send(new ListNodesCommand({ NetworkId: rest, MemberId: m.Id, NextToken })), (r) => r.Nodes, (r) => r.NextToken).then((ns) => ns.map((x) => ({ ...x, member: m.Name }))).catch(() => []))).flat();
-    // Ethereum public networks have no members - their nodes are listed without a member.
     const ethNodes = n.Framework === 'ETHEREUM' ? await pageAll((NextToken) => c.send(new ListNodesCommand({ NetworkId: rest, NextToken })), (r) => r.Nodes, (r) => r.NextToken).catch(() => []) : [];
     const fab = n.FrameworkAttributes?.Fabric;
     return {
@@ -62,7 +61,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
     };
   }
   if (kind === 'acc') {
-    // The accessor's billing token is never read (GetAccessor returns it) - list metadata only.
     const a = (await pageAll((NextToken) => c.send(new ListAccessorsCommand({ NextToken })), (r) => r.Accessors, (r) => r.NextToken)).find((x) => x.Id === rest);
     if (!a) throw httpError(`Accessor not found: ${rest}`, 404);
     return { id, title: rest, subtitle: 'AMB Access accessor', status: a.Status, arn: a.Arn, tabs: [tab('Details', { sections: [section('Accessor', [['Type', a.Type], ['Network', a.NetworkType], ['Status', a.Status], ['Created', a.CreationDate]], { note: 'The billing token is not shown.' })] })], actions: [], errors };

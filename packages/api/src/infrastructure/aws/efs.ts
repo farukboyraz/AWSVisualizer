@@ -88,7 +88,7 @@ export async function getEfsFileSystem(profile: string, region: string, id: stri
   };
 }
 
-/** Network, Access points, Replication and File system policy tabs - each part may fail on its own. */
+/** Network, Access points, Replication and File system policy tabs. */
 export async function getEfsFileSystemExtras(profile: string, region: string, id: string): Promise<EfsFileSystemExtras> {
   const client = createClient(profile, region);
   const errors: string[] = [];

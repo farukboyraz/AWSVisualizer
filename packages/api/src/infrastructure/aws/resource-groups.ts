@@ -21,7 +21,7 @@ const tagging = (p: string, r: string) => new ResourceGroupsTaggingAPIClient({ r
 const MEMBER_LIMIT = 1000;
 const TAGGED_LIMIT = 2000;
 
-/** arn:aws:ec2:region:acct:instance/i-123 → "ec2:instance". */
+/** Arn:aws:ec2:region:acct:instance/i-123 → "ec2:instance". */
 const arnType = (arn?: string) => {
   const p = arn?.split(':') || [];
   return p.length > 5 ? `${p[2]}:${p[5].split(/[/:]/)[0]}` : p[2];
@@ -95,7 +95,6 @@ async function groupPage(c: ResourceGroupsClient, id: string, name: string): Pro
       tags: c.send(new GetTagsCommand({ Arn: g.GroupArn })),
     },
     errors,
-    // Tag-query groups have no configuration; configuration groups have no query.
     (err) => ['BadRequestException', 'NotFoundException'].includes((err as { name?: string })?.name || ''),
   );
   const q = parts.query?.GroupQuery?.ResourceQuery;

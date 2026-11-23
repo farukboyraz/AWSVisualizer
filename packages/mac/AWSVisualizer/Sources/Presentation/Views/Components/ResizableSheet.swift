@@ -1,9 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Makes the sheet a view sits in resizable by dragging its edges (macOS
-/// sheets aren't by default), with a minimum size. Used by the big
-/// popups - commit changes, pull request, history, fullscreen preview.
+/// Makes the sheet a view sits in resizable by dragging its edges (macOS sheets aren't by default), with a minimum size.
 private struct ResizableSheetConfigurator: NSViewRepresentable {
     let minSize: NSSize
 
@@ -34,9 +32,7 @@ extension View {
     }
 }
 
-/// Toggles the sheet between nearly the whole parent window and the size
-/// it had before - for when dragging the edges is too slow (side-by-side
-/// diffs need the room).
+/// Toggles the sheet between nearly the whole parent window and the size it had before.
 struct SheetMaximizeButton: View {
     @State private var window: NSWindow?
     @State private var restoreSize: NSSize?

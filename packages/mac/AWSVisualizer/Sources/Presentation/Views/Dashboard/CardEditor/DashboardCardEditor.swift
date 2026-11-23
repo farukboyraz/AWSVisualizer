@@ -1,14 +1,6 @@
 import SwiftUI
 
-/// Add / edit a dashboard card, in three steps on one page:
-/// 1. **Service** - the user's selected services first, then the rest of the
-///    catalog, plus "Note".
-/// 2. **Card type** - what the sidecar offers for that service (its own
-///    templates first, then resource count / shortcuts every service has).
-/// 3. **Settings** - the template's parameters as a form: dropdowns filled
-///    from AWS (bucket → folder, table → query builder, repository →
-///    branches), and the run-time inputs of an action.
-/// Underneath, a preview of the selected data loads as the form is filled.
+/// Add / edit a dashboard card, in three steps on one page: 1.
 struct DashboardCardEditor: View {
     let isNew: Bool
     let language: AppLanguage
@@ -26,9 +18,10 @@ struct DashboardCardEditor: View {
     @State private var choosingService: Bool
     @State private var preview: CardPreviewView.Phase = .waiting
     @State private var previewNonce = 0
+    /// The profile whose AWS data fills the dropdowns and the preview (picked when the card is on several profiles).
+    @State private var dataProfile = ""
 
-    /// `presetService`: a new card for that service (the sidebar's "Add to
-    /// Dashboard Cards…") - the editor starts at the card type step.
+    /// `presetService`: a new card for that service (the sidebar's "Add to Dashboard Cards…").
     init(card: DashboardCard?, presetService: String? = nil, language: AppLanguage, profiles: [String], defaultProfile: String, defaultRegion: String, onSave: @escaping (DashboardCard) -> Void, onCancel: @escaping () -> Void) {
         isNew = card == nil
         self.language = language
@@ -41,8 +34,21 @@ struct DashboardCardEditor: View {
 
     private var template: CardTemplate? { templates.first { $0.id == draft.template } }
     private var context: CardFormContext {
-        let c = draft.context(currentProfile: appState.currentProfile, currentRegion: appState.currentRegion)
-        return CardFormContext(service: draft.service, profile: c.profile, region: c.region, language: language)
+        CardFormContext(service: draft.service, profile: previewContext.profile, region: previewContext.region, language: language)
+    }
+
+    /// Profiles the card is on (every profile for an "all profiles" card).
+    private var cardProfiles: [String] {
+        let all = profiles.isEmpty ? [appState.currentProfile] : profiles
+        return draft.allProfiles ? all : all.filter { draft.profiles.contains($0) }
+    }
+
+    /// Whose data the form shows: the picked one, else the profile in use when the card is on it, else the card's first profile.
+    private var effectiveDataProfile: String {
+        let candidates = cardProfiles
+        if candidates.contains(dataProfile) { return dataProfile }
+        if candidates.contains(appState.currentProfile) { return appState.currentProfile }
+        return candidates.first ?? appState.currentProfile
     }
 
     var body: some View {
@@ -76,8 +82,7 @@ struct DashboardCardEditor: View {
 
     // MARK: 1. Service
 
-    /// No service yet: the picker inline. Chosen: a large button that
-    /// opens the same picker in a popover.
+    /// No service yet: the picker inline.
     @ViewBuilder private var serviceStep: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(language.cardStepService).font(.headline)
@@ -199,9 +204,7 @@ struct DashboardCardEditor: View {
         }
     }
 
-    /// Which profile's dashboard the card is on - or every profile's.
-    /// Which profiles' dashboards show the card (one, several or all), and
-    /// the region it reads (or the one in use).
+    /// Which profile's dashboard the card is on.
     private func profileScope(_ tpl: CardTemplate) -> some View {
         let usesAWS = tpl.kind == .metric || tpl.kind == .action
         return VStack(alignment: .leading, spacing: 10) {
@@ -233,6 +236,17 @@ struct DashboardCardEditor: View {
                 .padding(.leading, 18)
                 Text(language.cardProfilesHint).font(.caption).foregroundStyle(.secondary)
             }
+            if usesAWS || template?.params.contains(where: { $0.source != nil }) == true, cardProfiles.count > 1 {
+                HStack {
+                    Text(language.cardDataProfile)
+                    Picker("", selection: Binding(get: { effectiveDataProfile }, set: { dataProfile = $0 })) {
+                        ForEach(cardProfiles, id: \.self) { Text($0).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 300)
+                }
+                Text(language.cardDataProfileHint).font(.caption).foregroundStyle(.secondary)
+            }
             if usesAWS {
                 HStack {
                     Text(language.cardRegion)
@@ -252,7 +266,7 @@ struct DashboardCardEditor: View {
 
     /// The profile / region the preview runs with (an "all profiles" card: the ones in use).
     private var previewContext: (profile: String, region: String) {
-        draft.context(currentProfile: appState.currentProfile, currentRegion: appState.currentRegion)
+        draft.context(currentProfile: effectiveDataProfile, currentRegion: appState.currentRegion)
     }
 
     // MARK: Preview
@@ -283,7 +297,7 @@ struct DashboardCardEditor: View {
 
     // MARK: Checks / footer
 
-    /// What stops saving (card-scope params; run-time ones may stay empty).
+    /// What stops saving.
     private func cardProblems(_ tpl: CardTemplate) -> [String] {
         var problems: [String] = []
         for param in tpl.cardParams where param.isVisible(draft.params) {

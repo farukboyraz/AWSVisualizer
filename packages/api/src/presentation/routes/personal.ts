@@ -11,11 +11,7 @@ import { invalidateCredentials } from '../../infrastructure/aws/credential-cache
 import { getCallerIdentity } from '../../infrastructure/aws/sts.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
 
-// Personal AWS accounts: accounts the user signs in to directly (root or IAM
-// user), outside IAM Identity Center. Two ways, like the AWS CLI:
-//  - `aws login` (recommended, CLI >= 2.32): browser sign-in with console
-//    credentials, short-lived credentials refreshed automatically.
-//  - IAM access keys stored in ~/.aws/credentials.
+/** Personal AWS accounts: accounts the user signs in to directly (root or IAM user), outside IAM Identity Center. */
 const router = Router();
 
 const REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;
@@ -74,7 +70,6 @@ router.post('/personal-accounts/login', async (req, res) => {
       res.status(400).json({ error: 'aws login needs AWS CLI 2.32.0 or newer - update the AWS CLI, or use access keys.' });
       return;
     }
-    // Region first, so `aws login` doesn't stop to ask for it.
     ensureProfileSection(profile, region);
     await new Promise<void>((resolve, reject) => {
       execFile('aws', ['login', '--profile', profile, '--region', region], { timeout: 300000 }, (error, _stdout, stderr) => {

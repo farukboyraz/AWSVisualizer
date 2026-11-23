@@ -31,10 +31,7 @@ struct DashboardKPIItem: Identifiable {
 
 // MARK: - The four KPI cards
 
-/// One KPI card at its size (the layout places it; see `DashboardRowsView`).
-/// Small: the number. Medium: the number and the first 3 of its list beside
-/// it. Large: the number and up to 8 of its list in two columns. A click
-/// opens the full list (`DashboardKPIDetail`).
+/// One KPI card at its size.
 struct DashboardKPIWidget: View {
     let widget: DashboardPrefs.Widget
     let size: DashboardPrefs.WidgetSize
@@ -149,7 +146,7 @@ struct DashboardKPIWidget: View {
 
 // MARK: - KPI card
 
-/// The KPI card's look at each size; clickable when `onTap` is set.
+/// The KPI card's look at each size.
 struct DashboardKPITile: View {
     let title: String
     let value: String
@@ -288,10 +285,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// While a section's data is on its way: a loader on top, and the
-    /// section's text (only what's marked `dashboardLoadingBlur()`) blurred -
-    /// frames, borders, dividers and the surface stay sharp. Clicks still
-    /// go through to what's underneath.
+    /// While a section's data is on its way: a loader on top, and the section's text.
     func dashboardLoading(_ isLoading: Bool, label: String? = nil) -> some View {
         modifier(DashboardLoadingVeil(isLoading: isLoading, label: label))
     }
@@ -320,9 +314,6 @@ private struct DashboardLoadingVeil: ViewModifier {
         content
             .environment(\.dashboardIsLoading, isLoading)
             .overlay {
-                // The fade is scoped to the loader alone. An `.animation` on the
-                // whole section also animated its charts when the data landed -
-                // Swift Charts morphing donut slices crashed (NaN sector geometry).
                 ZStack {
                     if isLoading {
                         VStack(spacing: 6) {

@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// The app's standard "Download" action button - a thin, fixed-`.download`
-/// wrapper around the shared `AppButton` engine (color/style config lives
-/// there, see `AppButton.swift`), broken out into its own type/file for the
-/// same reason as `EditButton`/`DeleteButton`/etc. **Icon-only by design**
-/// (no `title` parameter at all, unlike the other typed buttons) - matches
-/// `OpenButton`'s reasoning: a download glyph reads on its own wherever
-/// this is used (e.g. Lambda's Code tab, next to `OpenInIDEControl`).
+/// The app's standard "Download" action button.
 struct DownloadButton: View {
     /// Optional label - icon-only (the original Lambda Code-tab use) when nil.
     var title: String?

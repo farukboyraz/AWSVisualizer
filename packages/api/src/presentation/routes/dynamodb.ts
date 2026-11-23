@@ -75,7 +75,6 @@ router.get('/dynamodb/scan/:name', async (req, res) => {
 });
 
 // POST /api/dynamodb/search/:name - whole-table Filter Builder search
-// Body: { conditions: DdbFilterCondition[], maxResults?: number, cursor?: string }
 router.post('/dynamodb/search/:name', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';

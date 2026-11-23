@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Mirrors a REST API's page in the API Gateway console: Resources (the
-/// path/method tree, with delete), Stages (deploy + manage), and Settings
-/// (name/description, delete API).
+/// Mirrors a REST API's page in the API Gateway console: Resources (the path/method tree, with delete), Stages.
 struct ApiGatewayDetailView: View {
     let api: RestApi
     var onDeleted: () -> Void

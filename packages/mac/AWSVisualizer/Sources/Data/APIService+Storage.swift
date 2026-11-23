@@ -1,7 +1,6 @@
 import Foundation
 
-/// EFS, FSx, EBS, S3 Glacier, Storage Gateway and AWS Backup
-/// (routes in packages/api/src/presentation/routes/storage.ts).
+/// EFS, FSx, EBS, S3 Glacier, Storage Gateway and AWS Backup (routes in packages/api/src/presentation/routes/storage.ts).
 extension APIService {
     private func sq(_ profile: String, _ region: String, _ extra: [String: String]) -> [String: String] {
         pq(profile, region).merging(extra) { _, new in new }
@@ -144,7 +143,7 @@ extension APIService {
         try await get("/api/backup/vault", query: sq(profile, region, ["name": name]))
     }
 
-    /// `kind`: backup / restore / copy - jobs from the last 30 days.
+    /// `kind`: backup / restore / copy.
     func getBackupJobs(profile: String, region: String, kind: String) async throws -> [BackupJobInfo] {
         try await get("/api/backup/jobs", query: sq(profile, region, ["kind": kind]))
     }

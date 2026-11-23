@@ -1,7 +1,6 @@
 import Foundation
 
-/// Which view DynamoDB's item popup opens in (Settings → DynamoDB → Item
-/// view; persisted as `dynamoDbItemView` in ~/.awsvisualizer).
+/// Which view DynamoDB's item popup opens in.
 enum DynamoItemViewMode: String, CaseIterable, Identifiable {
     /// Plain JSON, like the grid (`{"ApiUrl": "https://..."}`).
     case json = "json"
@@ -58,10 +57,6 @@ enum DdbType: String, CaseIterable, Identifiable {
 }
 
 /// One attribute value exactly as DynamoDB types it ("DynamoDB JSON").
-/// Unlike the grid's plain JSON this keeps a string set apart from a list
-/// and the number 5 apart from the string "5" - what the item popup's
-/// DynamoDB JSON and Form views need. Numbers stay strings, as DynamoDB
-/// sends them, so no precision is lost; binary is base64.
 indirect enum DdbTypedValue: Equatable {
     case s(String)
     case n(String)
@@ -90,8 +85,7 @@ indirect enum DdbTypedValue: Equatable {
     }
 }
 
-/// A named attribute - map members and top-level item attributes keep their
-/// order (an item's key attributes first), which a `Dictionary` wouldn't.
+/// A named attribute - map members and top-level item attributes keep their order (an item's key attributes first).
 struct DdbNamedValue: Equatable {
     var name: String
     var value: DdbTypedValue
@@ -105,8 +99,7 @@ struct DdbValueError: LocalizedError {
 // MARK: - Typed JSON ({"S": "..."}) <-> model
 
 extension DdbTypedValue {
-    /// Parses one attribute value from DynamoDB JSON (already decoded by
-    /// `JSONSerialization`). `path` names the attribute in error messages.
+    /// Parses one attribute value from DynamoDB JSON (already decoded by `JSONSerialization`).
     static func fromTypedJSON(_ any: Any, path: String) throws -> DdbTypedValue {
         guard let object = any as? [String: Any], object.count == 1, let (key, raw) = object.first, let type = DdbType(rawValue: key) else {
             throw DdbValueError(message: "\(path): expected exactly one type key, e.g. {\"S\": \"text\"} (\(DdbType.allCases.map(\.rawValue).joined(separator: ", ")))")
@@ -172,9 +165,7 @@ extension DdbTypedValue {
         }
     }
 
-    /// Order-preserving node for pretty printing (plain shape - what the
-    /// grid and the original JSON view show). Sets become arrays, numbers
-    /// are emitted as the literal DynamoDB stored.
+    /// Order-preserving node for pretty printing.
     var plainNode: OrderedJSON {
         switch self {
         case .s(let v), .b(let v): return .string(v)
@@ -190,14 +181,7 @@ extension DdbTypedValue {
 
     // MARK: Plain JSON -> typed
 
-    /// Infers DynamoDB types from plain JSON the way the SDK's `marshall()`
-    /// does (string→S, number→N, bool→BOOL, null→NULL, array→L,
-    /// object→M) - except where `hint` (the attribute's type before
-    /// editing) says otherwise and the new value still fits it: an array
-    /// that used to be a string/number/binary set stays a set, a string
-    /// that used to be binary stays binary, a numeric string that used to
-    /// be a number stays a number. Without this, editing one field in the
-    /// plain JSON view would silently turn every set in the item into a list.
+    /// Infers DynamoDB types from plain JSON the way the SDK's `marshall()` does.
     static func fromPlain(_ any: Any, hint: DdbTypedValue?) -> DdbTypedValue {
         if any is NSNull { return .null }
         if let n = any as? NSNumber {
@@ -236,12 +220,7 @@ extension DdbTypedValue {
     }
 }
 
-/// Keys in `preferred` order first (e.g. the key schema, or the order the
-/// item had before editing), the rest alphabetically.
-/// `names` with the `preferred` ones first. Every name appears exactly
-/// once: callers pass overlapping lists (key order + the original item's
-/// names, which also contain the keys), and a duplicate here used to reach
-/// `Dictionary(uniqueKeysWithValues:)` on save and crash the app.
+/// Keys in `preferred` order first (e.g. the key schema, or the order the item had before editing).
 func orderedNames(_ names: [String], preferred: [String]) -> [String] {
     let available = Set(names)
     var seen = Set<String>()
@@ -285,8 +264,6 @@ enum DdbItemCodec {
     }
 
     static func typedJSONObject(_ item: [DdbNamedValue]) -> [String: Any] {
-        // Last one wins instead of trapping - names are de-duplicated
-        // upstream, this only keeps a stray duplicate from killing the app.
         Dictionary(item.map { ($0.name, $0.value.typedJSONObject) }, uniquingKeysWith: { _, last in last })
     }
 
@@ -302,9 +279,7 @@ enum DdbItemCodec {
 
 // MARK: - Order-preserving JSON printer
 
-/// Minimal JSON tree that keeps object key order - `JSONSerialization`
-/// either scrambles keys or (with `.sortedKeys`) sorts them, which would
-/// push an item's PK/SK away from the top.
+/// Minimal JSON tree that keeps object key order.
 indirect enum OrderedJSON {
     case object([(String, OrderedJSON)])
     case array([OrderedJSON])
@@ -341,7 +316,6 @@ indirect enum OrderedJSON {
 }
 
 extension NSNumber {
-    /// `JSONSerialization` decodes JSON booleans as `NSNumber` too - this is
-    /// the reliable way to tell `true` from `1`.
+    /// `JSONSerialization` decodes JSON booleans as `NSNumber` too.
     var isBool: Bool { CFGetTypeID(self) == CFBooleanGetTypeID() }
 }

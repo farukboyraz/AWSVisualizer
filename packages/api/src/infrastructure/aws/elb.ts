@@ -120,10 +120,8 @@ export async function listListeners(profile: string, region: string, arn: string
   const res = await client.send(new DescribeListenersCommand({ LoadBalancerArn: arn }));
   const listeners = res.Listeners || [];
 
-  // Rules are per listener and independent - fetched concurrently.
   const ruleSets = await Promise.all(
     listeners.map((l) =>
-      // Network/Gateway listeners have no rules; DescribeRules rejects them.
       l.Protocol === 'HTTP' || l.Protocol === 'HTTPS'
         ? client.send(new DescribeRulesCommand({ ListenerArn: l.ListenerArn })).then((r) => r.Rules || [])
         : Promise.resolve([])

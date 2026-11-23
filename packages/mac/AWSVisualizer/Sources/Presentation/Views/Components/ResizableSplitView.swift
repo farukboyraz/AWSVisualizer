@@ -7,8 +7,7 @@ struct ResizableSplitView<Left: View, Right: View>: View {
 
     private let minWidth: CGFloat
     private let maxWidth: CGFloat
-    /// Hides the left panel (and the divider) without rebuilding either
-    /// side, so the right one keeps its state - e.g. a diff's file list.
+    /// Hides the left panel (and the divider) without rebuilding either side, so the right one keeps its state.
     private let leftHidden: Bool
     private let left: Left
     private let right: Right
@@ -56,13 +55,6 @@ struct ResizableSplitView<Left: View, Right: View>: View {
                         }
                     }
                     .gesture(
-                        // `.global` coordinate space - the default `.local`
-                        // measures translation relative to this divider's
-                        // own frame, which moves as `width` changes (the
-                        // very thing the drag controls), causing erratic
-                        // jitter/stuck-at-a-bound behavior (see
-                        // `DataGridColumnResizeHandle`'s doc comment in
-                        // DataGridView.swift for the full story).
                         DragGesture(minimumDistance: 1, coordinateSpace: .global)
                             .onChanged { value in
                                 let base = dragStartWidth ?? width

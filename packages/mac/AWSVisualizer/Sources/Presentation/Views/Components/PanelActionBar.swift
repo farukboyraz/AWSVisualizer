@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// The action row at the bottom of a list panel - New (+), Refresh and
-/// the like on the left, an optional count / status on the right. Every
-/// service list puts its actions here (the screen name lives in the window
-/// title), the same place the DynamoDB Items grid keeps its + button.
+/// The action row at the bottom of a list panel.
 struct PanelActionBar<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing

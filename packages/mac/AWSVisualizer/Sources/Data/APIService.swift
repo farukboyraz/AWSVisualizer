@@ -7,7 +7,6 @@ final class APIService: APIServiceProtocol {
     init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
-        // Every request proves it comes from this app (see SidecarAuth).
         config.httpAdditionalHeaders = [SidecarAuth.header: SidecarAuth.token]
         self.session = URLSession(configuration: config)
     }
@@ -30,9 +29,7 @@ final class APIService: APIServiceProtocol {
         return components.url!
     }
 
-    /// Shared success/failure check for every request below - also the one
-    /// place that reports a 401/403 to `SessionExpiryMonitor`, so every
-    /// call site gets that for free instead of each having to remember it.
+    /// Shared success/failure check for every request below.
     private func validate(_ response: URLResponse, data: Data) async throws {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
@@ -196,7 +193,7 @@ final class APIService: APIServiceProtocol {
 
     // MARK: - Cost
 
-    /// `month` is `YYYY-MM` (view .month); `fresh` skips the sidecar's 30-minute cache.
+    /// `month` is `YYYY-MM` (view .month).
     func getCost(profile: String, view: DashboardPrefs.CostView = .month, months: Int = 6, month: String? = nil, fresh: Bool = false) async throws -> AuthResponse<CostSummary> {
         var q = ["profile": profile, "view": view.rawValue, "months": "\(months)"]
         if let month { q["month"] = month }
@@ -204,7 +201,7 @@ final class APIService: APIServiceProtocol {
         return try await get("/api/cost", query: q)
     }
 
-    /// Saved dashboard answers (never calls AWS). `decode` maps a key to its type.
+    /// Saved dashboard answers (never calls AWS).
     func getDashboardCache(keys: [String]) async throws -> [String: (fetchedAt: Date, data: Data)] {
         guard !keys.isEmpty else { return [:] }
         var request = URLRequest(url: url("/api/dashboard/cache", query: ["keys": keys.joined(separator: ",")]))
@@ -222,7 +219,7 @@ final class APIService: APIServiceProtocol {
         return result
     }
 
-    /// Runs one saved metric card on AWS and saves the answer. `profile` / `region`: for "all profiles" cards.
+    /// Runs one saved metric card on AWS and saves the answer.
     func getDashboardCardValue(id: String, profile: String, region: String) async throws -> DashboardCached<DashboardCardValue> {
         struct Entry: Decodable { let fetchedAt: String; let data: DashboardCardValue }
         let entry: Entry = try await post("/api/dashboard/cards/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)/value", query: ["profile": profile, "region": region])
@@ -599,7 +596,7 @@ final class APIService: APIServiceProtocol {
         try await get("/api/dynamodb/tables", query: pq(profile, region))
     }
 
-    /// Every attribute name of a table for the Filter Builder - sparse ones too (the sidecar scans a few pages and caches).
+    /// Every attribute name of a table for the Filter Builder.
     func getDynamoDBAttributeNames(profile: String, region: String, tableName: String) async throws -> [String] {
         struct Response: Decodable { let names: [String]; let complete: Bool }
         let encoded = tableName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tableName
@@ -622,11 +619,7 @@ final class APIService: APIServiceProtocol {
         return try await get("/api/dynamodb/scan/\(encoded)", query: q)
     }
 
-    /// Whole-table Filter Builder search - the server scans the table from
-    /// `startKey` applying `conditions`, and stops at `maxResults` matches,
-    /// its time budget, or the end of the table.
-    /// One short (~3 s) step of a whole-table search. Pass the previous
-    /// result's `cursor` to continue; nil starts from the beginning.
+    /// Whole-table Filter Builder search.
     func searchDynamoDBTable(profile: String, region: String, tableName: String, conditions: [FilterCondition], maxResults: Int = 100, cursor: String? = nil) async throws -> DdbSearchResult {
         let encoded = tableName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tableName
         var body: [String: Any] = [
@@ -637,7 +630,7 @@ final class APIService: APIServiceProtocol {
         return try await post("/api/dynamodb/search/\(encoded)", query: pq(profile, region), body: body)
     }
 
-    /// The item exactly as stored (typed DynamoDB JSON) - nil if it no longer exists.
+    /// The item exactly as stored (typed DynamoDB JSON).
     func getDynamoDBItemTyped(profile: String, region: String, tableName: String, key: [String: Any], keyOrder: [String]) async throws -> [DdbNamedValue]? {
         let encoded = tableName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tableName
         var request = URLRequest(url: url("/api/dynamodb/item/\(encoded)/typed/get", query: pq(profile, region)))
@@ -646,8 +639,6 @@ final class APIService: APIServiceProtocol {
         request.httpBody = try JSONSerialization.data(withJSONObject: ["key": key])
         let (data, response) = try await session.data(for: request)
         try await validate(response, data: data)
-        // Decoded with JSONSerialization, not Codable: the typed shape is
-        // recursive and keyed by type name, which `DdbItemCodec` handles.
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let item = object["item"] as? [String: Any] else { return nil }
         return try DdbItemCodec.parseTyped(item, keyOrder: keyOrder)
@@ -767,10 +758,7 @@ final class APIService: APIServiceProtocol {
         return try await get("/api/s3/search", query: q)
     }
 
-    /// Delimiter-scoped search across every page of one folder, not just
-    /// whatever page `getS3Objects` happened to load - "This Folder" search
-    /// needs to actually search the whole folder, not just its first 1000
-    /// entries.
+    /// Delimiter-scoped search across every page of one folder, not just whatever page `getS3Objects` happened to load.
     func searchS3FolderObjects(profile: String, region: String, bucket: String, prefix: String?, query: String) async throws -> S3Objects {
         var q = pq(profile, region)
         q["bucket"] = bucket
@@ -1272,6 +1260,13 @@ final class APIService: APIServiceProtocol {
         return try await get("/api/codecommit/files/search", query: q)
     }
 
+    /// A page of the search across every repository and branch.
+    func searchCodeCommit(profile: String, region: String, query: String, options: CodeCommitSearchOptions, cursor: String?) async throws -> CodeCommitSearchPage {
+        var body: [String: Any] = ["query": query, "options": options.asJSON]
+        if let cursor { body["cursor"] = cursor }
+        return try await post("/api/codecommit/search", query: pq(profile, region), body: body, timeout: 120)
+    }
+
     // MARK: - CodeCommit repository settings
 
     func updateCodeCommitRepositoryName(profile: String, region: String, oldName: String, newName: String) async throws -> CodeCommitRepositoryDetail {
@@ -1296,9 +1291,7 @@ final class APIService: APIServiceProtocol {
 
     // MARK: - Workspace (local git clone: Clone/Pull/Push/Merge)
 
-    /// Every repo that currently has a workspace matched/cloned - used to
-    /// preload a "has a workspace" indicator when the CodeCommit repo list
-    /// loads, and for the Settings sheet's workspaces list.
+    /// Every repo that currently has a workspace matched/cloned.
     func listWorkspaces() async throws -> [WorkspaceEntry] {
         try await get("/api/workspace/list")
     }
@@ -1313,8 +1306,7 @@ final class APIService: APIServiceProtocol {
         try await post("/api/workspace/clone", query: pq(profile, region), body: ["name": name, "cloneUrl": cloneUrl, "parentDirectory": parentDirectory])
     }
 
-    /// Links an already-existing local clone to this repo instead of
-    /// running a fresh `git clone`.
+    /// Links an already-existing local clone to this repo instead of running a fresh `git clone`.
     func matchWorkspace(profile: String, region: String, name: String, cloneUrl: String?, localPath: String) async throws -> MatchResult {
         var body: [String: Any] = ["name": name, "localPath": localPath]
         if let cloneUrl { body["cloneUrl"] = cloneUrl }
@@ -1359,9 +1351,7 @@ final class APIService: APIServiceProtocol {
         try await get("/api/config")
     }
 
-    /// The literal contents of `~/.awsvisualizer`, for the Settings "view
-    /// raw config" popup - not the typed `AppConfig`, which only models the
-    /// fields this app knows about.
+    /// The literal contents of `~/.awsvisualizer`, for the Settings "view raw config" popup.
     func getRawConfigFile() async throws -> String {
         let response: RawConfigFileResponse = try await get("/api/config/raw")
         return response.text
@@ -1377,7 +1367,7 @@ final class APIService: APIServiceProtocol {
         try await get("/api/personal-accounts")
     }
 
-    /// Runs `aws login --profile` - opens the browser for the console sign-in.
+    /// Runs `aws login --profile`.
     func loginPersonalAccount(profile: String, region: String) async throws -> PersonalAccountResult {
         try await post("/api/personal-accounts/login", body: ["profile": profile, "region": region], timeout: 320)
     }
@@ -1427,8 +1417,9 @@ final class APIService: APIServiceProtocol {
         try await put("/api/config/code-theme", body: ["theme": theme.rawValue])
     }
 
-    func updateViewPreferences(layoutMode: LayoutMode? = nil, wordWrap: Bool? = nil, fileIconTheme: FileIconTheme? = nil, historyLayout: LayoutMode? = nil) async throws -> AppConfig {
+    func updateViewPreferences(layoutMode: LayoutMode? = nil, wordWrap: Bool? = nil, fileIconTheme: FileIconTheme? = nil, historyLayout: LayoutMode? = nil, sidebarMode: SidebarMode? = nil) async throws -> AppConfig {
         var body: [String: Any] = [:]
+        if let sidebarMode { body["sidebarMode"] = sidebarMode.rawValue }
         if let historyLayout { body["historyLayout"] = historyLayout.rawValue }
         if let fileIconTheme { body["fileIconTheme"] = fileIconTheme.rawValue }
         if let layoutMode { body["layoutMode"] = layoutMode.rawValue }
@@ -1480,9 +1471,7 @@ final class APIService: APIServiceProtocol {
         try await post("/api/secretsmanager/secret/restore", query: pq(profile, region), body: ["name": name])
     }
 
-    /// Only called when the user explicitly clicks "Reveal" - never as part
-    /// of loading a secret's detail page.
-    /// New version of the secret's value (becomes AWSCURRENT).
+    /// Only called when the user explicitly clicks "Reveal".
     func putSecretValue(profile: String, region: String, name: String, secretString: String) async throws -> SecretsManagerSecretValue {
         try await put("/api/secretsmanager/secret/value", query: pq(profile, region), body: ["name": name, "secretString": secretString])
     }
@@ -1955,9 +1944,6 @@ enum APIError: LocalizedError {
     }
 
     /// The session itself was rejected (expired / invalid credentials).
-    /// 403 is a missing IAM permission and 503 throttling / network trouble
-    /// on the sidecar's side - neither means "log in again", so neither
-    /// triggers the "AWS Session Expired" notification any more.
     var isNotAuthorized: Bool {
         if case .httpError(let code, _) = self {
             return code == 401
@@ -1967,18 +1953,14 @@ enum APIError: LocalizedError {
 }
 
 extension Error {
-    /// A cancelled request: Swift's `CancellationError`, or URLSession's
-    /// `URLError(.cancelled)` that an in-flight request throws when its task
-    /// is cancelled (a SwiftUI `.task(id:)` restarting). Not a failure to show.
+    /// A cancelled request: Swift's `CancellationError`.
     var isCancellation: Bool {
         if self is CancellationError { return true }
         if let urlError = self as? URLError, urlError.code == .cancelled { return true }
         return Task.isCancelled
     }
 
-    /// "Not Authorized" for permission/auth failures, otherwise the normal
-    /// localized description - so callers never have to show a raw AWS
-    /// error string for something the user simply doesn't have access to.
+    /// "Not Authorized" for permission/auth failures, otherwise the normal localized description.
     var friendlyMessage: String {
         if let apiError = self as? APIError {
             if apiError.isNotAuthorized { return "Not Authorized" }

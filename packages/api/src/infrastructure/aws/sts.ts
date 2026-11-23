@@ -36,8 +36,7 @@ export interface ProfileCheck {
   roleName: string;
   ssoSession?: string;
   valid: boolean;
-  /** AWS couldn't be asked just now (throttled / offline): `valid` is the
-   * best guess from the SSO token and the last saved check, not a fresh answer. */
+  /** AWS couldn't be asked just now (throttled / offline): `valid` is the best guess from the SSO token and the last saved. */
   unverified?: boolean;
   /** When the profile's SSO sign-in runs out (ISO time), when known. */
   expiresAt?: string;
@@ -56,20 +55,7 @@ function startUrlOf(profile: AwsProfile, sessions: SsoSession[]): string | undef
   return raw ? normalizeStartUrl(raw) || raw : undefined;
 }
 
-/**
- * Which profiles are signed in. Only a real "not authorized" answer marks
- * a profile expired:
- * - at most 4 profiles are checked at a time (all at once made the SSO
- *   portal throttle, and a throttled check used to read as "expired");
- * - a throttled / timed-out / offline check is tried once more, and if it
- *   still can't reach AWS the profile keeps its last saved state (or, for
- *   SSO, counts as signed in while its token in ~/.aws/sso/cache is valid);
- * - an auth error while the SSO token is still valid drops the cached role
- *   credentials and asks once more (a login in the terminal renews them);
- * - any other error isn't about the sign-in, so the profile stays usable.
- * Each result is saved per profile in ~/.awsvisualizer (`profileSessions`)
- * with the SSO token's expiry.
- */
+/** Which profiles are signed in. */
 export async function checkAllProfiles(): Promise<ProfileCheck[]> {
   const config = loadConfig();
   const { profiles, ssoSessions } = parseAwsConfig();
@@ -114,7 +100,6 @@ export async function checkAllProfiles(): Promise<ProfileCheck[]> {
     return { ...base, valid: false, error: message };
   };
 
-  // A small pool instead of every profile at once.
   const results: ProfileCheck[] = new Array(profiles.length);
   let next = 0;
   const worker = async () => {

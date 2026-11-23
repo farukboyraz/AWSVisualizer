@@ -89,8 +89,7 @@ struct SecretsManagerView: View {
 }
 
 private struct NewSecretSheet: View {
-    /// Called with the new secret's name once creation succeeds, so the
-    /// caller can select it straight away.
+    /// Called with the new secret's name once creation succeeds, so the caller can select it straight away.
     var onCreated: (String) -> Void
 
     @Environment(AppState.self) private var appState
@@ -126,7 +125,6 @@ private struct NewSecretSheet: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Secret value").font(.caption).foregroundStyle(.secondary)
-                // Same Key/value ⇄ Plaintext tabs as the console's "Store a new secret".
                 SecretValueEditor(initialText: "", originalFormat: .jsonObject, embedded: true, onChange: { value in
                     secretValue = value ?? ""
                 })

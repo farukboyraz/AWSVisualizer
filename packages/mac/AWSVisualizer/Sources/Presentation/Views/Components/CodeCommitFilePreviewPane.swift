@@ -1,24 +1,16 @@
 import SwiftUI
 
-/// Self-loading file preview - given just an entry to look at, it fetches
-/// and renders its own content, the same "hand it identifiers, it owns its
-/// load" pattern as `CodeCommitDiffPane`. Also owns editing (`PutFile`) and
-/// deletion (`DeleteFile`), since those are file-preview-scoped concerns
-/// that don't belong in the file *list* panel next to it.
+/// Self-loading file preview - given just an entry to look at, it fetches and renders its own content.
 struct CodeCommitFilePreviewPane: View {
     let repositoryName: String
     let branchName: String
     let entry: CodeCommitFolderEntry?
     var isPinned: Bool = false
-    /// Left nil when there's nothing selected to pin (owner is the file
-    /// list panel, since the pin bar lives there too).
+    /// Left nil when there's nothing selected to pin (owner is the file list panel, since the pin bar lives there too).
     var onTogglePin: (() -> Void)? = nil
-    /// Owned by the file list panel (not local @State) so double-click and
-    /// "View History" in the file list can open a file already showing its
-    /// history, not just flip a toggle this view can't see from outside.
+    /// Owned by the file list panel (not local @State) so double-click and "View History" in the file list can open a file.
     @Binding var showHistory: Bool
-    /// Called after a save or delete actually changes the repository, so
-    /// the file list panel can refresh.
+    /// Called after a save or delete actually changes the repository, so the file list panel can refresh.
     var onFileChanged: () -> Void = {}
 
     @Environment(AppState.self) private var appState
@@ -49,8 +41,6 @@ struct CodeCommitFilePreviewPane: View {
             }
 
             if showHistory && historySideBySide {
-                // Settings → File history → Side by side: code left,
-                // history right, the divider drags.
                 ResizableSplitView(initialWidth: 520, minWidth: 240, maxWidth: 4000) {
                     contentArea
                 } right: {
@@ -86,9 +76,6 @@ struct CodeCommitFilePreviewPane: View {
                     if isEditing {
                         editor
                     } else if file.isText, let content = file.content {
-                        // Viewer picked by extension: C#, JS/TS, JSON (code/tree),
-                        // XML (code/tree), Markdown (preview/source), YAML, ... -
-                        // highlighted, with line numbers and word wrap.
                         FileContentViewer(path: file.path, text: content)
                     } else if let imageData = file.imageData {
                         ImagePreviewView(data: imageData)
@@ -103,7 +90,6 @@ struct CodeCommitFilePreviewPane: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                // The type is in the toolbar next to the name.
                 .environment(\.codeViewerShowsLanguage, false)
     }
 
@@ -113,8 +99,6 @@ struct CodeCommitFilePreviewPane: View {
             FileIcon(name: entry.name)
             Text(entry.name)
                 .font(.callout.bold())
-            // The file type sits next to the name (the code viewer below no
-            // longer repeats it on its own line).
             if file.isText {
                 let language = CodeLanguage.detect(path: entry.name)
                 Text(language.displayName)
@@ -244,7 +228,6 @@ struct CodeCommitFilePreviewPane: View {
             historyNextCursor = page.nextCursor
             historyState = .loaded(historyCommits)
         } catch {
-            // Keep what already loaded on screen rather than clearing it.
         }
         isLoadingMoreHistory = false
     }

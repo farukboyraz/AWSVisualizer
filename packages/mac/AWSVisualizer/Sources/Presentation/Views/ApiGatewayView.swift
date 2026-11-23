@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// One row of the API Gateway list - the console shows REST, HTTP and
-/// WebSocket APIs together with a "Protocol" column, even though REST
-/// (v1) and HTTP/WebSocket (v2) are separate AWS APIs underneath.
+/// One row of the API Gateway list.
 enum ApiGatewayItem: Identifiable, Hashable {
     case rest(RestApi)
     case v2(HttpApi)
@@ -140,9 +138,7 @@ struct ApiGatewayView: View {
         .padding(.vertical, 2)
     }
 
-    /// REST (v1) and HTTP/WebSocket (v2) are fetched in parallel; if only
-    /// one fails (e.g. the role lacks apigateway:GET on /apis) the other
-    /// still shows, with a warning line.
+    /// REST (v1) and HTTP/WebSocket (v2) are fetched in parallel.
     private func loadData() async {
         state = .loading
         partialError = nil

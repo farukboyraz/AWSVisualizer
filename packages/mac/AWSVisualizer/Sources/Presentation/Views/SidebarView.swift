@@ -8,12 +8,7 @@ private let dashboardEntry = AWSServiceCatalogEntry(
     implemented: true
 )
 
-/// One collapsible group in the expanded sidebar list - either a real
-/// category, the synthetic "Favorites" group, or the synthetic "Other"
-/// group used when there aren't enough services selected to bother
-/// splitting by category. Every service sits in exactly one group: a
-/// favorited one only under Favorites (not again under its category), so
-/// the highlighted row is always the one that was clicked.
+/// One collapsible group in the expanded sidebar list.
 private struct SidebarGroup {
     let key: String
     let label: String
@@ -46,10 +41,7 @@ struct SidebarView: View {
     @State private var isCollapsedListScrollable = false
     @State private var collapsedContentHeight: CGFloat = 0
     @State private var collapsedContainerHeight: CGFloat = 0
-    /// Explicit user toggles, keyed by group key - anything not in here
-    /// falls back to that group's own `defaultExpanded`, so Favorites/Other
-    /// start open and real categories start closed without needing every
-    /// group's state seeded up front.
+    /// Explicit user toggles, keyed by group key.
     @State private var expandedOverrides: [String: Bool] = [:]
     @State private var isSearching = false
     @State private var searchQuery = ""
@@ -61,25 +53,17 @@ struct SidebarView: View {
     private let favoritesGroupKey = "__favorites__"
     private let otherGroupKey = "__other__"
 
-    /// Typical macOS scrollbar width - reserved as extra sidebar width only
-    /// while collapsed content is actually scrollable, so the scrollbar
-    /// never eats into the icon column and throw its centering off from
-    /// the (unscrolled) header button above it.
+    /// Typical macOS scrollbar width.
     private let scrollbarGutter: CGFloat = 14
 
-    /// Past this many selected services, a flat A-Z list gets long enough
-    /// that grouping by category (collapsible, like Select Services) is
-    /// easier to scan than scrolling through everything at once.
+    /// Past this many selected services, a flat A-Z list gets long enough that grouping by category.
     private let categoryGroupingThreshold = 20
 
     private var sortedServiceEntries: [AWSServiceCatalogEntry] {
         appState.selectedCatalogEntries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// Selected entries matching the current search, or everything when
-    /// there's no query - the single source every group below filters from,
-    /// so a search match still shows up in both Favorites and its normal
-    /// group rather than collapsing the duplication down to one hit.
+    /// Selected entries matching the current search, or everything when there's no query.
     private var searchMatchedEntries: [AWSServiceCatalogEntry] {
         let trimmed = searchQuery.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return sortedServiceEntries }
@@ -90,13 +74,7 @@ struct SidebarView: View {
         appState.selectedCatalogEntries.count > categoryGroupingThreshold
     }
 
-    /// Whether there's anything favorited among the *selected* services at
-    /// all (search-independent, so typing/clearing a search never flips the
-    /// list between flat and grouped on its own). No favorites and not
-    /// enough services to split by category means there's nothing to group
-    /// against, so the list stays plain - an "Other" folder with nothing to
-    /// pair against a Favorites folder would just be a folder nobody asked
-    /// for wrapping the exact same list that used to be flat.
+    /// Whether there's anything favorited among the *selected* services at all.
     private var hasAnyFavoriteSelected: Bool {
         sortedServiceEntries.contains { appState.favoriteServiceIDs.contains($0.id) }
     }
@@ -105,10 +83,7 @@ struct SidebarView: View {
         !isGroupedByCategory && !hasAnyFavoriteSelected
     }
 
-    /// Favorites (if any matched) first, then either per-category groups
-    /// (>20 selected) or a single "Other" group holding everything else -
-    /// empty groups are dropped so a search with no hits in a category
-    /// doesn't leave a header with nothing under it.
+    /// Favorites (if any matched) first, then either per-category groups.
     private var sidebarGroups: [SidebarGroup] {
         var groups: [SidebarGroup] = []
 
@@ -117,7 +92,6 @@ struct SidebarView: View {
             groups.append(SidebarGroup(key: favoritesGroupKey, label: "Favorites", isFavorites: true, entries: favoriteEntries, defaultExpanded: true))
         }
 
-        // Favorites are listed once, above - the other groups leave them out.
         let otherEntries = searchMatchedEntries.filter { !appState.favoriteServiceIDs.contains($0.id) }
 
         if isGroupedByCategory {
@@ -202,8 +176,7 @@ struct SidebarView: View {
 
     // MARK: Opening and the right-click menu
 
-    /// Opening a page folds the sidebar away so the page gets the room;
-    /// the sidebar button (or a click on the icon strip) brings it back.
+    /// Opening a page folds the sidebar away so the page gets the room.
     private func open(_ serviceID: String, newTab: Bool = false) {
         if newTab { appState.openInAdditionalTab(serviceID) } else { appState.openInNewTab(serviceID) }
         if !isCollapsed {
@@ -289,23 +262,24 @@ struct SidebarView: View {
                 withAnimation(.easeInOut(duration: 0.2)) { isCollapsed.toggle() }
             } label: {
                 Image(systemName: "sidebar.left")
+                    .font(isCollapsed ? .system(size: 15) : .body)
+                    .frame(width: isCollapsed ? 34 : nil, height: isCollapsed ? 34 : nil)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            .sidebarHover(cornerRadius: 8, inset: 0)
             .help(isCollapsed ? "Expand sidebar" : "Collapse sidebar")
         }
         .padding(.horizontal, isCollapsed ? 0 : 14)
         .padding(.trailing, isCollapsed ? extraGutter : 0)
-        .padding(.top, 14)
-        .padding(.bottom, 6)
+        .padding(.top, isCollapsed ? 8 : 14)
+        .padding(.bottom, isCollapsed ? 0 : 6)
         .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .leading)
         .background(Theme.sidebarPanelBackground(colorScheme))
     }
 
-    /// Rows are tagged with a group-qualified key (`group::service`) and the
-    /// selection resolves to exactly one of them - with each service now in
-    /// a single group (favorites only under Favorites), that's simply the
-    /// row that was clicked.
+    /// Rows are tagged with a group-qualified key (`group::service`) and the selection resolves to exactly one of them.
     private func rowKey(groupKey: String?, serviceID: String) -> String {
         guard let groupKey else { return serviceID }
         return "\(groupKey)::\(serviceID)"
@@ -316,10 +290,7 @@ struct SidebarView: View {
         return String(rowKey[range.upperBound...])
     }
 
-    /// The single row key that should render as selected for the currently
-    /// active service - `nil` if that service isn't visible under the
-    /// current search filter, in which case nothing highlights rather than
-    /// guessing.
+    /// The single row key that should render as selected for the currently active service.
     private var highlightedRowKey: String? {
         let selectedService = appState.selectedService
         if selectedService == dashboardEntry.id { return dashboardEntry.id }
@@ -338,9 +309,6 @@ struct SidebarView: View {
         List(selection: Binding<String?>(
             get: { highlightedRowKey },
             set: { newValue in
-                // Group headers (Favorites, Other, categories) carry their
-                // ForEach id as an implicit tag - selecting one must not
-                // "open" a service by that name; their own button toggles them.
                 guard let newValue, !sidebarGroups.contains(where: { $0.key == newValue }) else { return }
                 open(serviceID(fromRowKey: newValue))
             }
@@ -374,9 +342,7 @@ struct SidebarView: View {
         .background(Theme.sidebarPanelBackground(colorScheme))
     }
 
-    /// The whole label row toggles the group, not just the tiny native
-    /// disclosure triangle - the same "click anywhere on the row" a tree
-    /// view gives you, rather than requiring a precise click on the arrow.
+    /// The whole label row toggles the group, not just the tiny native disclosure triangle.
     private func groupLabel(_ group: SidebarGroup) -> some View {
         let binding = groupExpandedBinding(group)
         return Button {
@@ -400,8 +366,7 @@ struct SidebarView: View {
         .selectionDisabled()
     }
 
-    /// The star (Favorites group only) shows why the row is there; favorites
-    /// are toggled from the right-click menu or the Select Services popup.
+    /// The star (Favorites group only) shows why the row is there.
     private func serviceRow(_ entry: AWSServiceCatalogEntry, showsFavoriteStar: Bool, groupKey: String?) -> some View {
         HStack {
             Label { Text(entry.name) } icon: { ServiceIcon(entry: entry) }
@@ -423,7 +388,6 @@ struct SidebarView: View {
                 ForEach(entries) { entry in
                     let isActive = entry.id == appState.selectedService
                     Button {
-                        // Stays collapsed: the page opens, the strip stays out of the way.
                         appState.openInNewTab(entry.id)
                     } label: {
                         ServiceIcon(entry: entry, size: 15)
@@ -440,9 +404,8 @@ struct SidebarView: View {
                 }
             }
             .padding(.vertical, 6)
-            .padding(.leading, 14)
             .padding(.trailing, extraGutter)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { newValue in
                 collapsedContentHeight = newValue
                 updateScrollable()
@@ -464,10 +427,7 @@ struct SidebarView: View {
         isCollapsedListScrollable = collapsedContentHeight > collapsedContainerHeight
     }
 
-    /// The same "Select Services…" entry point as Settings, pinned outside
-    /// the scrollable area so it's always reachable no matter how many
-    /// services are selected - a floating pill (circle when collapsed),
-    /// visually set apart from the plain list rows above it.
+    /// The same "Select Services…" entry point as Settings.
     private var selectServicesFooter: some View {
         Group {
             if isCollapsed {
@@ -482,7 +442,6 @@ struct SidebarView: View {
                     SidebarFooterButton(icon: "slider.horizontal.3", title: "Select Services…") {
                         appState.requestedSettingsPage = .services
                     }
-                    // The app's version; details in Settings › General › About.
                     Button { appState.requestedSettingsPage = .about } label: {
                         Text("v\(AppVersion.short)")
                             .font(.caption2.monospacedDigit())
@@ -500,9 +459,7 @@ struct SidebarView: View {
     }
 }
 
-/// A floating pill button (perfect circle when icon-only) with a subtle
-/// hover highlight - used for the sidebar's pinned "Select Services…"
-/// entry so it reads as an action distinct from the plain service rows.
+/// A floating pill button (perfect circle when icon-only) with a subtle hover highlight.
 private struct SidebarFooterButton: View {
     let icon: String
     let title: String?

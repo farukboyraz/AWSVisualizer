@@ -92,7 +92,7 @@ export async function setKeyEnabled(profile: string, region: string, keyId: stri
   return getKeyDetail(profile, region, keyId);
 }
 
-/** `rotationPeriodInDays` (90-2560) only applies when enabling; AWS defaults to 365. */
+/** `rotationPeriodInDays` (90-2560) only applies when enabling. */
 export async function setKeyRotation(profile: string, region: string, keyId: string, enabled: boolean, rotationPeriodInDays?: number): Promise<KmsKeyDetail> {
   const client = createClient(profile, region);
   await client.send(
@@ -103,7 +103,7 @@ export async function setKeyRotation(profile: string, region: string, keyId: str
   return getKeyDetail(profile, region, keyId);
 }
 
-/** Waiting period 7-30 days (AWS default 30); the key is unusable meanwhile and can be cancelled. */
+/** Waiting period 7-30 days (AWS default 30). */
 export async function scheduleKeyDeletion(profile: string, region: string, keyId: string, pendingWindowInDays: number): Promise<KmsKeyDetail> {
   const client = createClient(profile, region);
   await client.send(new ScheduleKeyDeletionCommand({ KeyId: keyId, PendingWindowInDays: pendingWindowInDays }));

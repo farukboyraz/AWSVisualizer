@@ -22,9 +22,7 @@ struct LoadableContent<Value, Content: View>: View {
     private let retry: (() -> Void)?
     private let cancel: (() -> Void)?
     private let emptyMessage: String
-    /// Minimum height for the loading/empty/failed placeholder only - never
-    /// applied to `.loaded` content, so real content keeps its natural
-    /// top-aligned flow instead of being centered in the available height.
+    /// Minimum height for the loading/empty/failed placeholder only.
     private let minHeight: CGFloat?
     private let content: (Value) -> Content
 
@@ -113,16 +111,11 @@ struct BrandedLoader: View {
     }
 }
 
-/// The app's brand mark - the same cloud/aws/nodes artwork as the Dock
-/// icon (`Sources/Resources/awsvis.png`, bundled via `Bundle.module` since
-/// it already has "aws" baked into the image, no separate wordmark overlay
-/// needed).
+/// The app's brand mark - the same cloud/aws/nodes artwork as the Dock icon.
 struct AWSBrandMark: View {
     var size: CGFloat = 40
 
-    /// From the app's Resources (copied by start-mac.js), else the SwiftPM
-    /// resource bundle next to the executable - looked up by path, because
-    /// `Bundle.module` stops the app when its bundle isn't where the build left it.
+    /// From the app's Resources (copied by start-mac.js), else the SwiftPM resource bundle next to the executable.
     private static let image: NSImage? = {
         if let url = Bundle.main.url(forResource: "awsvis", withExtension: "png") { return NSImage(contentsOf: url) }
         let names = ["AWSVisualizer_AWSVisualizer.bundle"]

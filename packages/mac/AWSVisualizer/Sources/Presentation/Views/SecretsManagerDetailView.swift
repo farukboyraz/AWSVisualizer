@@ -3,11 +3,7 @@ import AppKit
 
 private let recoveryWindowOptions = Array(7...30)
 
-/// Mirrors a secret's page in the Secrets Manager console: General
-/// (description, rotation status, value reveal, delete/restore), Tags, and
-/// Versions (staging labels). `GetSecretValue` is only ever called when the
-/// user explicitly clicks "Reveal" - never automatically while loading this
-/// page, matching the console's own "hidden until you ask" behavior.
+/// Mirrors a secret's page in the Secrets Manager console: General.
 struct SecretsManagerDetailView: View {
     let secretName: String
     var onDeleted: () -> Void
@@ -362,9 +358,7 @@ private struct SecretsManagerGeneralView: View {
     }
 }
 
-/// Resource-based policy on the secret itself - most secrets have none at
-/// all until one is explicitly attached. Same "raw JSON, save button,
-/// careful-mistake warning" pattern as `KmsKeyDetailView`'s Policy tab.
+/// Resource-based policy on the secret itself.
 private struct SecretsManagerPolicyView: View {
     let secretName: String
 

@@ -1,10 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Image preview (png, jpeg, gif, webp, bmp, tiff, heic, ico…) for S3
-/// objects, archive entries and CodeCommit files. Fits the image in the
-/// pane (never upscaled past its own size); "Actual size" toggles 1:1 with
-/// scrolling. GIFs animate.
+/// Image preview (png, jpeg, gif, webp, bmp, tiff, heic, ico…) for S3 objects, archive entries and CodeCommit files.
 struct ImagePreviewView: View {
     let data: Data
 

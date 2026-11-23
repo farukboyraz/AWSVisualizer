@@ -1,12 +1,7 @@
 import type { Response } from 'express';
 import { isAuthError, isAccessDenied, handleApiError } from '../../infrastructure/aws/credentials.js';
 
-/**
- * Express version of withAuthGuard.
- * - Success: { authorized: true, data: T }
- * - Auth/Access error: { authorized: false, message: 'Not Authorized' } (HTTP 200)
- * - Other errors: standard error response
- */
+/** Express version of withAuthGuard. */
 export async function withAuthGuard<T>(res: Response, fn: () => Promise<T>): Promise<void> {
   try {
     const data = await fn();

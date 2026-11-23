@@ -7,8 +7,7 @@ struct CustomDevTool: Codable, Equatable, Hashable, Identifiable {
     var icon: String
 }
 
-/// `~/.awsvisualizer`'s `devTools`: enabled tool ids in panel order plus
-/// user-defined tools.
+/// `~/.awsvisualizer`'s `devTools`: enabled tool ids in panel order plus user-defined tools.
 struct DevToolsConfig: Codable, Equatable {
     var enabled: [String]
     var custom: [CustomDevTool]
@@ -27,15 +26,13 @@ struct DevTool: Identifiable, Hashable {
 
     let id: String
     let name: String
-    /// Command line run in a login shell; nil = the shell itself.
+    /// Command line run in a login shell.
     let command: String?
     let icon: String
     let category: Category
     let summary: String
     var installURL: URL?
-    /// Other commands that start the same tool, tried in order when the
-    /// main command's binary isn't installed (e.g. Amazon Q's `q`, which
-    /// the Kiro CLI replaced).
+    /// Other commands that start the same tool, tried in order when the main command's binary isn't installed.
     var alternatives: [String] = []
 
     /// First word of the command - the program that has to be installed.
@@ -116,14 +113,6 @@ enum DevToolCatalog {
 }
 
 /// Finds which tools are installed and how to start them.
-///
-/// A GUI app doesn't inherit the shell's PATH, and a login shell alone
-/// misses what `~/.zshrc` / `~/.bashrc` add (nvm, npm-global, Claude's
-/// `~/.claude/local`, ...). So the search uses the PATH of an interactive
-/// login shell (the user's real shell, from the user account - an app
-/// opened from Finder often has no `$SHELL`), then the usual install
-/// folders. A tool found outside the login shell's PATH still starts: the
-/// panel runs it by full path with its folder put first on PATH.
 enum DevToolLocator {
     /// The user's login shell (account database), else `$SHELL`, else zsh.
     static var shell: String {
@@ -135,7 +124,6 @@ enum DevToolLocator {
     }
 
     /// Program name -> full path, for the given names that are installed.
-    /// `fresh` skips the folder cache (the "Check again" buttons).
     static func locate(_ binaries: [String], fresh: Bool = false) async -> [String: String] {
         let names = Array(Set(binaries.filter(isSafeName)))
         guard !names.isEmpty else { return [:] }
@@ -167,8 +155,7 @@ enum DevToolLocator {
         return nil
     }
 
-    /// Shell arguments that start the tool in a login shell PTY - by full
-    /// path, so it runs even if only an rc file puts it on PATH.
+    /// Shell arguments that start the tool in a login shell PTY.
     static func launchArguments(for tool: DevTool, in found: [String: String]) -> [String] {
         guard tool.command != nil else { return ["-l"] }
         guard let (command, path) = resolve(tool, in: found) else { return ["-l", "-c", tool.command ?? ""] }
@@ -176,8 +163,7 @@ enum DevToolLocator {
         return ["-l", "-c", "exec \(doubleQuoted(path))\(rest)"]
     }
 
-    /// The PTY environment: the terminal defaults with the tool's folder
-    /// first on PATH (an nvm-installed CLI needs its `node` next to it).
+    /// The PTY environment: the terminal defaults with the tool's folder first on PATH.
     static func launchEnvironment(for tool: DevTool, in found: [String: String], base: [String]) -> [String] {
         guard let (_, path) = resolve(tool, in: found) else { return base }
         let dir = (path as NSString).deletingLastPathComponent
@@ -202,9 +188,7 @@ enum DevToolLocator {
         return "\"\(escaped)\""
     }
 
-    /// Starting the user's shell takes seconds with nvm & co., and the
-    /// Settings page, the panel and app activation all ask - so the folder
-    /// list is reused for a minute. Files are still checked every time.
+    /// Starting the user's shell takes seconds with nvm & co., and the Settings page, the panel and app activation all ask.
     private static let cacheLock = NSLock()
     nonisolated(unsafe) private static var cache: (dirs: [String], at: Date)?
 
@@ -222,8 +206,7 @@ enum DevToolLocator {
         return dirs
     }
 
-    /// Shell PATH (interactive login, else login) followed by the usual
-    /// install folders, without duplicates.
+    /// Shell PATH (interactive login, else login) followed by the usual install folders, without duplicates.
     static func searchDirectories() -> [String] {
         let home = NSHomeDirectory()
         var dirs = shellPATH(interactive: true) ?? shellPATH(interactive: false) ?? []
@@ -246,9 +229,7 @@ enum DevToolLocator {
         return versions.sorted { $0.compare($1, options: .numeric) == .orderedDescending }.map { "\(root)/\($0)/bin" }
     }
 
-    /// The PATH the user's shell ends up with. Interactive shells read the
-    /// rc files too; their output is ignored (only the marked PATH is
-    /// read), stdin is closed and a slow profile is cut off after 6 s.
+    /// The PATH the user's shell ends up with.
     private static func shellPATH(interactive: Bool) -> [String]? {
         let start = "__AWSVIS_PATH__", end = "__AWSVIS_END__"
         let value = shell.hasSuffix("fish") ? "(string join : $PATH)" : "\"$PATH\""
@@ -288,7 +269,6 @@ enum DevToolLocator {
             process.terminate()
             return nil
         }
-        // Something the profile started in the background may keep the pipe open.
         guard read.wait(timeout: .now() + 1) == .success else { return nil }
         return String(data: data, encoding: .utf8)
     }

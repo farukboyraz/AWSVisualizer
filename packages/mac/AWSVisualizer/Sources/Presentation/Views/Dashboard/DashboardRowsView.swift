@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// Draws the dashboard's sections in the saved rows at their sizes
-/// (`DashboardLayout`). The width is split into columns - 4 when wide
-/// (≥ 1050 pt), 2 on a medium window (≥ 640 pt), 1 when narrow - and a
-/// section takes as many as its size (small 1, medium 2, large all),
-/// capped to what there is. A saved row that no longer fits wraps onto the
-/// next line. Sections on one line get the same height. Switched-off
-/// sections and empty rows are skipped.
+/// Draws the dashboard's sections in the saved rows at their sizes (`DashboardLayout`).
 struct DashboardRowsView<Cell: View>: View {
     typealias Widget = DashboardPrefs.Widget
 

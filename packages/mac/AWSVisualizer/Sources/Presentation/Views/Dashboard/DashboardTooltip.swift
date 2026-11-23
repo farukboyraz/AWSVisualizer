@@ -11,8 +11,7 @@ struct TooltipArrow: Shape {
     }
 }
 
-/// Keeps a hover bubble up while the pointer is on the target *or* on the
-/// bubble, and hides it shortly after it leaves both.
+/// Keeps a hover bubble up while the pointer is on the target *or* on the bubble.
 @Observable
 final class TooltipHoverState {
     var onTarget = false

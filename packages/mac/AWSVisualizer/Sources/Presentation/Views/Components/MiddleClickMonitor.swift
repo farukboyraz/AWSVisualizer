@@ -1,9 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Calls `action` when the middle mouse button is pressed and released over
-/// this view (SwiftUI has no gesture for it). Put it in a `.background`: it
-/// takes no clicks itself, so everything on top keeps working.
+/// Calls `action` when the middle mouse button is pressed and released over this view (SwiftUI has no gesture for it).
 struct MiddleClickMonitor: NSViewRepresentable {
     let action: () -> Void
 
@@ -49,7 +47,6 @@ struct MiddleClickMonitor: NSViewRepresentable {
             let clicked = pressedHere && inside
             pressedHere = false
             guard clicked else { return event }
-            // After the event: closing the tab removes this view and its monitor.
             let action = action
             DispatchQueue.main.async { action() }
             return nil

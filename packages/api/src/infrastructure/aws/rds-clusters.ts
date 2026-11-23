@@ -16,10 +16,7 @@ import type { PageAction, ResourcePage, PageSummary, StorageSetting } from '../.
 import { section, table, tab, settle, tagList, httpError, metricChart, snapshotNameField, nameStamp, EVENT_WINDOW_MINUTES } from './page-common.js';
 import { singleKind, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * Neptune and DocumentDB are managed through the RDS API with their own
- * engine names; one adapter factory serves both.
- */
+/** Neptune and DocumentDB are managed through the RDS API with their own engine names. */
 interface ClusterEngine {
   engine: 'neptune' | 'docdb';
   label: string;

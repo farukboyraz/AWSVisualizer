@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// A branch picker that opens `BranchTreeView` in a popover instead of a
-/// flat dropdown menu - so picking a branch out of `features/asd`-style
-/// names goes through the same searchable folder tree as the Branches tab,
-/// rather than a long flat list of full paths. Used anywhere CodeCommit
-/// needs the user to choose one branch (New Pull Request's source/
-/// destination, Compare Branches' base/compare).
+/// A branch picker that opens `BranchTreeView` in a popover instead of a flat dropdown menu.
 struct BranchPickerField: View {
     let branches: [CodeCommitBranch]
     let defaultBranch: String

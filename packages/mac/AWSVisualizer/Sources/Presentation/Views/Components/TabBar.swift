@@ -1,23 +1,6 @@
 import SwiftUI
 
-/// Page-level tab strip for detail screens (General / Policy / Tags, ...):
-/// real tabs - label row with an accent underline that slides to the
-/// selected tab, hover highlight, a hairline under the whole strip - instead
-/// of the system segmented control, which reads as an option toggle and is
-/// cramped once a screen has 6-7 tabs. Scrolls horizontally if the tabs
-/// don't fit.
-///
-/// Two styles, for the two levels of navigation a screen can have:
-/// - `.underline` - page sections (General / Policy / Tags): full-width
-///   strip with a sliding underline and a hairline under it.
-/// - `.pills` - modes *inside* a section (Scan / Query, Running / Stopped,
-///   JSON / Form, Formatted / Tree): a compact capsule with a sliding
-///   filled pill, no underline or divider, sized to its content so it sits
-///   in the section's toolbar row next to the actions. Using the underline
-///   style twice would stack bar on bar and blur which level is which.
-///
-/// Form fields that merely pick a value (Ascending / Descending, Standard /
-/// FIFO, search scope) stay a segmented `Picker`.
+/// Page-level tab strip for detail screens (General / Policy / Tags, ...): real tabs.
 enum TabBarStyle {
     case underline
     case pills

@@ -1,6 +1,6 @@
 import { infoPageAdapter } from './info-page.js';
 
-/** AWS App Mesh: shut down by AWS on 30 September 2026 - information page only. */
+/** AWS App Mesh: shut down by AWS on 30 September 2026. */
 export const appMeshAdapter = infoPageAdapter({
   title: "AWS App Mesh",
   subtitle: "Service mesh (Envoy) for microservices",

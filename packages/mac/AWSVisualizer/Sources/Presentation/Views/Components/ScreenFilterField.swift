@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// The filter field above a service's list. When a dashboard card's Run
-/// opened this service with a search (e.g. a resource-count card's "name
-/// contains"), the field starts with it - so the list shows the same
-/// resources the card counted.
+/// The filter field above a service's list.
 struct ScreenFilterField: View {
     @Binding var text: String
     var prompt: String?
@@ -26,9 +23,7 @@ struct ScreenFilterField: View {
 }
 
 extension Array {
-    /// The items whose text contains every word of `query` (any order, any
-    /// field, case-insensitive) - "web running" finds running instances
-    /// whose name has "web". Empty query = everything.
+    /// The items whose text contains every word of `query` (any order, any field, case-insensitive).
     func matching(_ query: String) -> [Element] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { return self }
@@ -39,9 +34,7 @@ extension Array {
     }
 }
 
-/// Every text (and number) field of a value, lowercased, read by
-/// reflection - so any list can be filtered without each type listing its
-/// own fields. Goes two levels into nested values (tags, attachments…).
+/// Every text (and number) field of a value, lowercased, read by reflection.
 enum SearchableText {
     static func of(_ value: Any) -> String {
         var parts: [String] = []

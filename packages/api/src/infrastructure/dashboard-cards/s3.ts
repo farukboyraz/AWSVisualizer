@@ -2,12 +2,10 @@ import { S3Client, ListBucketsCommand, ListObjectsV2Command } from '@aws-sdk/cli
 import { clientConfig } from '../aws/page-common.js';
 import { t, type ServiceCards, type CardContext, CardInputError } from './types.js';
 
-/** S3 cards: object count / size of a folder, and a shortcut to a bucket. */
-
 const client = (profile: string, region: string) => new S3Client({ ...clientConfig(profile, region || 'us-east-1'), followRegionRedirects: true });
 
 const BUCKET_PATTERN = '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$';
-/** ListObjectsV2 pages of 1,000 keys - at most 100,000 objects are counted. */
+/** ListObjectsV2 pages of 1,000 keys. */
 const MAX_PAGES = 100;
 const PREVIEW_ROWS = 40;
 
@@ -22,7 +20,7 @@ const size = (bytes: number) => {
   return `${value.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 };
 
-/** "logs/2026/" -> "logs/" ; "logs/" -> "" */
+/** "logs/2026/" -> "logs/" ; "logs/" -> "". */
 const parentOf = (prefix: string) => {
   const trimmed = prefix.replace(/\/$/, '');
   const cut = trimmed.lastIndexOf('/');
@@ -51,6 +49,19 @@ export const s3Cards: ServiceCards = {
       const up = prefix ? [{ value: parentOf(prefix), label: '..', detail: parentOf(prefix) || '/' }] : [];
       return [...up, ...children];
     },
+    /** Folders and files of the current folder (plus "up one level"): picking a folder drills one level down. */
+    async 's3.paths'({ profile, region, deps }) {
+      if (!new RegExp(BUCKET_PATTERN).test(deps.bucket || '')) return [];
+      const path = deps.path || '';
+      const prefix = path === '' || path.endsWith('/') ? path : parentOf(path);
+      const res = await client(profile, region).send(new ListObjectsV2Command({ Bucket: deps.bucket, Prefix: prefix || undefined, Delimiter: '/', MaxKeys: 1000 }));
+      const folders = (res.CommonPrefixes || []).map((p) => ({ value: p.Prefix || '', label: `📁 ${(p.Prefix || '').slice(prefix.length)}`, detail: p.Prefix }));
+      const files = (res.Contents || [])
+        .filter((o) => o.Key && o.Key !== prefix)
+        .map((o) => ({ value: o.Key || '', label: `📄 ${(o.Key || '').slice(prefix.length)}`, detail: size(o.Size ?? 0) }));
+      const up = prefix ? [{ value: parentOf(prefix), label: '..', detail: parentOf(prefix) || '/' }] : [];
+      return [...up, ...folders, ...files];
+    },
   },
   templates: [
     {
@@ -66,7 +77,6 @@ export const s3Cards: ServiceCards = {
           label: t('Folder', 'Klasör'),
           type: 'combo',
           source: 's3.folders',
-          // Its own key too: picking a folder reloads the list one level down.
           dependsOn: ['bucket', 'prefix'],
           maxLength: 1024,
           hint: t('Pick a folder to see its sub-folders; empty = the whole bucket. Counts at most 100,000 objects.', 'Alt klasörlerini görmek için bir klasör seç; boş = bütün bucket. En fazla 100.000 nesne sayılır.'),
@@ -121,11 +131,28 @@ export const s3Cards: ServiceCards = {
     {
       id: 's3.openBucket',
       kind: 'link',
-      name: t('Open a bucket', 'Bucket aç'),
-      description: t('Shortcut to a bucket in the S3 screen.', 'S3 ekranında bir bucket\'a kısayol.'),
+      name: t('Open a bucket, folder or file', 'Bucket, klasör ya da dosya aç'),
+      description: t('Shortcut to a bucket, a folder any number of levels deep, or a file (it opens in its folder).', 'Bir bucket\'a, istediğin derinlikteki bir klasöre ya da bir dosyaya kısayol (dosya kendi klasöründe açılır).'),
       icon: 'archivebox.fill',
-      params: [{ key: 'bucket', label: t('Bucket', 'Bucket'), type: 'combo', source: 's3.buckets', required: true, pattern: BUCKET_PATTERN }],
-      link: (ctx) => ({ service: 's3', resource: ctx.params.bucket }),
+      params: [
+        { key: 'bucket', label: t('Bucket', 'Bucket'), type: 'combo', source: 's3.buckets', required: true, pattern: BUCKET_PATTERN },
+        {
+          key: 'path',
+          label: t('Folder or file (optional)', 'Klasör ya da dosya (isteğe bağlı)'),
+          type: 'combo',
+          source: 's3.paths',
+          dependsOn: ['bucket', 'path'],
+          maxLength: 1024,
+          placeholder: 'logs/2026/11/app.log',
+          hint: t('Pick a folder to go one level down, as deep as you like, or type the whole path. A folder ends with /; empty = the bucket.', 'Bir klasör seçince bir alt seviyesi listelenir, istediğin kadar derine inebilirsin; tam yolu yazabilirsin de. Klasör / ile biter; boş = bucket.'),
+        },
+      ],
+      link: (ctx) => {
+        const path = (ctx.params.path || '').replace(/^\/+/, '');
+        if (!path) return { service: 's3', resource: ctx.params.bucket };
+        if (path.endsWith('/')) return { service: 's3', resource: ctx.params.bucket, prefix: path };
+        return { service: 's3', resource: ctx.params.bucket, prefix: parentOf(path), key: path };
+      },
     },
   ],
 };

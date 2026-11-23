@@ -27,7 +27,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 const idp = (p: string, r: string) => new CognitoIdentityProviderClient({ region: r, credentials: cachedCredentials(p) });
 const identity = (p: string, r: string) => new CognitoIdentityClient({ region: r, credentials: cachedCredentials(p) });
 
-/** Users shown on a user pool page (one ListUsers page; the console pages too). */
+/** Users shown on a user pool page. */
 const USER_LIMIT = 60;
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
@@ -57,8 +57,6 @@ async function userPoolPage(profile: string, region: string, id: string, poolId:
     },
     errors,
   );
-  // Per-client settings. DescribeUserPoolClient also returns the client
-  // secret - only the fields below are read, the secret is never passed on.
   const clients = await mapLimited(parts.clients || [], 5, (cl) =>
     c
       .send(new DescribeUserPoolClientCommand({ UserPoolId: poolId, ClientId: cl.ClientId }))

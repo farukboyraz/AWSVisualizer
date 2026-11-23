@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/**
- * Builds the macOS app and opens it.
- *
- *   npm run mac            release build (recommended)
- *   npm run mac:debug      debug build (faster to compile)
- *
- * Steps: check the tools, `swift build`, assemble
- * `dist/mac/AWS Visualizer.app` (binary, Info.plist, icon, resources), sign
- * it ad hoc for this Mac, stop a copy that is already running (and its
- * local API on 127.0.0.1:9000), open the new one.
- *
- * The app starts its own local API (packages/api) on launch - there is no
- * separate server to run - and on first launch it checks Node.js / npm and
- * installs the packages it needs.
- */
+/** Builds the macOS app and opens it. */
 const { execSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -32,21 +18,17 @@ const fail = (msg) => {
 const has = (cmd) => spawnSync('/bin/sh', ['-c', `command -v ${cmd}`]).status === 0;
 const run = (cmd, opts = {}) => execSync(cmd, { stdio: 'inherit', ...opts });
 
-// 1. Tools
 if (process.platform !== 'darwin') fail('The app is macOS only (macOS 14 or later).');
 if (!has('swift')) fail('Swift is missing. Install Xcode or the Command Line Tools: xcode-select --install');
-// Any Node runs this script; the app itself needs 20+ (22 recommended) and
-// offers to install it on first launch (Settings › Node.js & Packages).
+/** Any Node runs this script; the app itself needs 20+ (22 recommended) and offers to install it on first launch. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 if (nodeMajor < 20) log(`Note: Node.js ${process.versions.node} is older than the app needs (20+, 22 recommended) - it will offer to install a newer one on first launch.`);
 if (!has('aws')) log('Note: the AWS CLI v2 was not found. It is needed to sign in (aws sso login) - https://aws.amazon.com/cli/');
 
-// 2. Build
 log(`Building the app (${config})...`);
 run(`swift build -c ${config}`, { cwd: MAC_DIR });
 const binDir = execSync(`swift build -c ${config} --show-bin-path`, { cwd: MAC_DIR }).toString().trim();
 
-// 3. App bundle
 log('Assembling dist/mac/AWS Visualizer.app...');
 fs.rmSync(APP, { recursive: true, force: true });
 const contents = path.join(APP, 'Contents');
@@ -57,25 +39,20 @@ fs.mkdirSync(resources, { recursive: true });
 fs.copyFileSync(path.join(binDir, 'AWSVisualizer'), path.join(macos, 'AWSVisualizer'));
 fs.chmodSync(path.join(macos, 'AWSVisualizer'), 0o755);
 fs.copyFileSync(path.join(MAC_DIR, 'Info.plist'), path.join(contents, 'Info.plist'));
-// SwiftPM resource bundles (the brand image, the terminal's resources).
 for (const entry of fs.readdirSync(binDir)) {
   if (entry.endsWith('.bundle')) fs.cpSync(path.join(binDir, entry), path.join(resources, entry), { recursive: true });
 }
 fs.copyFileSync(path.join(MAC_DIR, 'Sources', 'Resources', 'awsvis.png'), path.join(resources, 'awsvis.png'));
-// App icon: the AWS cloud icon (AppIcon.icns, made from awsvis.png). If the
-// .icns is missing (fresh clone), build it from awsvis.png instead.
+/** App icon: the AWS cloud icon (AppIcon.icns, made from awsvis.png). */
 const appIcon = path.join(MAC_DIR, 'Resources', 'AppIcon.icns');
 if (fs.existsSync(appIcon)) fs.copyFileSync(appIcon, path.join(resources, 'AppIcon.icns'));
 else makeIcon(path.join(MAC_DIR, 'Sources', 'Resources', 'awsvis.png'), path.join(resources, 'AppIcon.icns'));
 
-// 4. Sign for this Mac (ad hoc - no developer account needed).
 log('Signing...');
 run(`codesign --force --deep --entitlements "${path.join(MAC_DIR, 'AWSVisualizer.entitlements')}" --sign - "${APP}"`);
 
-// 5. Restart
 spawnSync('pkill', ['-x', 'AWSVisualizer']);
-// Only an earlier copy of the app's API (started from a packages/api folder)
-// is stopped; any other program on port 9000 is left alone.
+/** Only an earlier copy of the app's API (started from a packages/api folder) is stopped. */
 const listener = spawnSync('lsof', ['-nP', '-iTCP:9000', '-sTCP:LISTEN', '-t']).stdout.toString().trim();
 for (const pid of listener.split('\n').filter(Boolean)) {
   const cwd = spawnSync('lsof', ['-a', '-p', pid, '-d', 'cwd', '-Fn']).stdout.toString();

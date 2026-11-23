@@ -27,7 +27,7 @@ const emr = (p: string, r: string) => new EMRClient({ region: r, credentials: ca
 const serverless = (p: string, r: string) => new EMRServerlessClient({ region: r, credentials: cachedCredentials(p) });
 
 const ACTIVE: ClusterState[] = ['STARTING', 'BOOTSTRAPPING', 'RUNNING', 'WAITING', 'TERMINATING'];
-/** Terminated clusters stay listed (by EMR) for two months; only the last week is shown. */
+/** Terminated clusters stay listed (by EMR) for two months. */
 const RECENT_DAYS = 7;
 const STEP_LIMIT = 50;
 

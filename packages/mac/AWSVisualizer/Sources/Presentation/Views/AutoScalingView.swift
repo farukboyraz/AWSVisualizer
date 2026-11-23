@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// EC2 Auto Scaling groups: list on the left (capacity at a glance), the
-/// console's group page on the right.
+/// EC2 Auto Scaling groups: list on the left (capacity at a glance), the console's group page on the right.
 struct AutoScalingView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -88,8 +87,7 @@ struct AutoScalingView: View {
     }
 }
 
-/// The console's Auto Scaling group page: Details, Activity, Automatic
-/// scaling, Instance management, Tags.
+/// The console's Auto Scaling group page: Details, Activity, Automatic scaling, Instance management, Tags.
 struct AutoScalingGroupDetailView: View {
     let name: String
 

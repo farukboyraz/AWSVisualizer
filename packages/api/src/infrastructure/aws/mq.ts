@@ -36,7 +36,6 @@ export const mqAdapter: PageServiceAdapter = {
     const errors: string[] = [];
     if (kind === 'br') {
       const b = await c.send(new DescribeBrokerCommand({ BrokerId: rest }));
-      // Usernames only - Amazon MQ never returns passwords.
       const { users } = await settle({ users: b.EngineType === 'RABBITMQ' ? Promise.resolve(undefined) : c.send(new ListUsersCommand({ BrokerId: rest })) }, errors);
       const endpoints = (b.BrokerInstances || []).flatMap((i) => [...(i.Endpoints || []), i.ConsoleURL].filter(Boolean)) as string[];
       return {

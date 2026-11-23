@@ -1,23 +1,15 @@
 import SwiftUI
 import AppKit
 
-/// The "real git" tab, sitting between Pull Requests and Settings: unlike
-/// every other CodeCommit tab (which only ever talks to the CodeCommit REST
-/// API), this one operates on an actual local clone via the real `git`
-/// binary, because CodeCommit's API has no concept of push/pull/merge-into-
-/// a-working-copy - those only make sense against a real checkout.
+/// The "real git" tab, sitting between Pull Requests and Settings: unlike every other CodeCommit tab.
 struct WorkspaceView: View {
     let repositoryName: String
     let cloneUrlHttp: String?
     let branches: [CodeCommitBranch]
     let defaultBranch: String
-    /// The branch currently chosen in the shared picker next to the repo
-    /// name (`CodeCommitView`) - what Compare diffs this workspace against.
+    /// The branch currently chosen in the shared picker next to the repo name (`CodeCommitView`).
     let compareBranch: String
-    /// Lets the repo list's "has a local workspace" checkmark
-    /// (`CodeCommitView`'s `workspaceRepoNames`) pick up a clone/match/
-    /// forget immediately, instead of only refreshing the next time that
-    /// list happens to reload.
+    /// Lets the repo list's "has a local workspace" checkmark.
     var onWorkspaceChanged: () -> Void = {}
 
     @Environment(AppState.self) private var appState
@@ -419,9 +411,6 @@ struct WorkspaceView: View {
         do {
             try await api.forgetWorkspace(profile: appState.currentProfile, region: appState.currentRegion, name: repositoryName)
         } catch {
-            // Best-effort - even if this particular call fails, reloading
-            // status below will just show the same state as before, so
-            // there's nothing destructive to roll back.
         }
         lastResult = nil
         await loadStatus()

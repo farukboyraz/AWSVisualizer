@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Clear" button - a thin, fixed-`.clear` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Clears a search / filter back to the unfiltered view. Tinted.
+/// The app's "Clear" button - a thin, fixed-`.clear` wrapper around the shared `AppButton` engine.
 struct ClearButton: View {
     var title: String?
     var systemImage: String?

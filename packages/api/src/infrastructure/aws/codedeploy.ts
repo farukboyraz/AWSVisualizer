@@ -71,7 +71,6 @@ async function list(profile: string, region: string): Promise<PageSummary[]> {
         { id: `app:${app.applicationName}`, name: app.applicationName || '', group: 'Applications', info: `${app.computePlatform ?? ''} · ${gs.length} deployment groups` },
         ...gs.map((g) => ({ id: `dg:${app.applicationName}|${g}`, name: `${app.applicationName} / ${g}`, group: 'Deployment groups', info: app.computePlatform })),
       ]),
-    // AWS's predefined CodeDeployDefault.* configs are left out.
     ...custom.filter((n) => !n.startsWith('CodeDeployDefault.')).map((n) => ({ id: `cfg:${n}`, name: n, group: 'Custom deployment configurations' })),
   ];
 }

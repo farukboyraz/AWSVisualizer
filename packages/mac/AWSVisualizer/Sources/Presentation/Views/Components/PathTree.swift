@@ -1,9 +1,6 @@
 import SwiftUI
 
 /// A generic path-segment tree, built by splitting each item's path on "/".
-/// Used to render flat "a/b/c"-style names - file paths, branch names like
-/// "features/cabin-remark" - as an actual folder/leaf hierarchy instead of
-/// one long flat list.
 struct PathTreeNode<T>: Identifiable {
     let id: String
     let name: String
@@ -21,8 +18,7 @@ private final class PathTreeBuilder<T> {
     init(name: String) { self.name = name }
 }
 
-/// Folders always sort before leaves at each level, and within either group
-/// names sort A-Z - the same convention as Finder/Xcode's file navigator.
+/// Folders always sort before leaves at each level, and within either group names sort A-Z.
 func buildPathTree<T>(_ items: [T], path: (T) -> String) -> [PathTreeNode<T>] {
     let root = PathTreeBuilder<T>(name: "")
 
@@ -64,8 +60,7 @@ func buildPathTree<T>(_ items: [T], path: (T) -> String) -> [PathTreeNode<T>] {
         }
 }
 
-/// Every folder id (non-leaf node) in a tree, recursively - for driving
-/// "Expand All" (populate this whole set) / "Collapse All" (empty it).
+/// Every folder id (non-leaf node) in a tree, recursively.
 func allPathTreeFolderIDs<T>(in nodes: [PathTreeNode<T>]) -> Set<String> {
     var result = Set<String>()
     for node in nodes where !node.isLeaf {
@@ -75,20 +70,7 @@ func allPathTreeFolderIDs<T>(in nodes: [PathTreeNode<T>]) -> Set<String> {
     return result
 }
 
-/// Renders a `PathTreeNode` list as collapsible folders with `rowContent`
-/// for each leaf. `initiallyExpanded` controls whether folders start open
-/// (the default, so a diff's file tree isn't hidden by surprise) or closed
-/// (used for branch lists, where the interesting thing is the leaf names,
-/// not the grouping) - ignored when `expandedIDs` is provided, see below.
-/// `forceExpanded` overrides every folder open regardless of its own state
-/// or the user's toggling - used while a search filter is narrowing the
-/// tree, so matches stay visible.
-///
-/// Pass `expandedIDs` to move expand/collapse state out of each folder's
-/// own private `@State` and into a shared set the caller owns - needed for
-/// "Expand All"/"Collapse All" controls, since those need to see and flip
-/// every folder's state at once. Leave it nil (the default) for the plain
-/// self-contained behavior the diff/file trees use.
+/// Renders a `PathTreeNode` list as collapsible folders with `rowContent` for each leaf.
 struct PathTreeView<T, RowContent: View>: View {
     let nodes: [PathTreeNode<T>]
     var initiallyExpanded: Bool = true
@@ -146,12 +128,6 @@ private struct PathTreeFolder<T, RowContent: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // A plain-style Button, not `.onTapGesture` on a bare VStack -
-            // this row can sit inside a `List(selection:)` (the PR/commit
-            // diff file tree does), where an untagged row with only a tap
-            // gesture gets its click stolen by the List's own native row-
-            // selection handling instead of toggling the folder. A Button
-            // captures the click itself, so it never reaches that layer.
             Button {
                 withAnimation(.easeInOut(duration: 0.12)) {
                     toggle()

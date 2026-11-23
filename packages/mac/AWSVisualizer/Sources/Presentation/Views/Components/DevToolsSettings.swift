@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Settings › Developer: pick which tools the right-edge panel offers
-/// (built-in shell / AI CLIs / utilities, plus custom commands), see which
-/// are installed, and add your own.
+/// Settings › Developer: pick which tools the right-edge panel offers.
 struct DevToolsSettings: View {
     @Binding var config: DevToolsConfig
 

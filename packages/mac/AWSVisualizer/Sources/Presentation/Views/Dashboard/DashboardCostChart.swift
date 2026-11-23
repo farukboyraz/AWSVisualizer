@@ -2,24 +2,6 @@ import SwiftUI
 import Charts
 
 /// The spend chart of the dashboard.
-///
-/// - Series: the 4 most expensive services of the period plus "Other"
-///   (from the per-day / per-month breakdown; just "Total" when an older
-///   answer has none).
-/// - Style: bars (stacked), lines or points - switched with the icons in
-///   the panel header, default in Settings › Display › Dashboard.
-/// - A dashed average line labelled at its right end, axis titles and a
-///   legend underneath.
-/// - Single color (the switch in the panel header; its default in Settings ›
-///   Display › Dashboard): only the total, in green; the tooltip and the
-///   period window still show each service in its own series color.
-/// - Hover: only while the pointer is on a bar (its own width and height)
-///   or within 12 pt of a point - not "the nearest period" anywhere in the
-///   plot, which jumped to the next period halfway between two. Then a
-///   dashed crosshair, the period's axis label in a pill, the other periods
-///   dimmed and a tooltip (header band, each series' amount and share)
-///   whose arrow points at the period.
-/// - Click on a bar / point: `onSelectPeriod` (the period's detail window).
 struct DashboardCostChart: View {
     let cost: DashboardModel.Cost
     let style: DashboardPrefs.ChartStyle
@@ -64,7 +46,7 @@ struct DashboardCostChart: View {
         return top + (hasOther ? [language.dashOther] : [])
     }
 
-    /// Bars stack to the total by themselves; lines and points add it as its own series.
+    /// Bars stack to the total by themselves.
     private var drawsTotal: Bool { style != .bar && !cost.breakdown.isEmpty && !singleColor }
     private var drawnSeries: [String] { singleColor ? [language.dashTotal] : (drawsTotal ? [language.dashTotal] : []) + seriesNames }
     /// What a series is drawn in.
@@ -74,15 +56,14 @@ struct DashboardCostChart: View {
         return seriesColor(name)
     }
 
-    /// A series' own color - the service's fixed one (`DashboardServiceColor`),
-    /// grey for "Other"; also in single-color mode, for the tooltip.
+    /// A series' own color - the service's fixed one (`DashboardServiceColor`), grey for "Other".
     private func seriesColor(_ name: String) -> Color {
         if name == language.dashOther { return DashboardServiceColor.other }
         if name == language.dashTotal { return Self.singleColorValue }
         return DashboardServiceColor.color(for: name)
     }
 
-    /// Per service of the series (and "Other"), each period - never the total.
+    /// Per service of the series (and "Other"), each period.
     private var seriesPoints: [Point] {
         let names = seriesNames
         guard !cost.breakdown.isEmpty else { return cost.daily.map { Point(date: $0.date, series: names[0], amount: $0.amount) } }
@@ -177,7 +158,6 @@ struct DashboardCostChart: View {
             }
         }
         .chartXAxis {
-            // Dates in the app's language (not the system's).
             if cost.monthly {
                 AxisMarks(values: .stride(by: .month)) { value in
                     AxisValueLabel(centered: true) {
@@ -232,8 +212,7 @@ struct DashboardCostChart: View {
 
     @State private var isPointing = false
 
-    /// The period under the pointer - only when it's on that period's bar
-    /// or point, otherwise the tooltip goes away.
+    /// The period under the pointer.
     private func select(at location: CGPoint, proxy: ChartProxy, plot: CGRect) {
         guard isInteractive, let date = period(at: location, proxy: proxy, plot: plot) else {
             hover.set(target: false)
@@ -251,9 +230,7 @@ struct DashboardCostChart: View {
         (on ? NSCursor.pointingHand : NSCursor.arrow).set()
     }
 
-    /// Bars: the pointer inside a bar (its drawn width, from the top of the
-    /// stack to the axis; at least 8 pt tall so tiny bars can be hit).
-    /// Lines / points: within 12 pt of one of the period's points.
+    /// Bars: the pointer inside a bar.
     private func period(at location: CGPoint, proxy: ChartProxy, plot: CGRect) -> Date? {
         guard plot.insetBy(dx: -6, dy: -6).contains(location) else { return nil }
         let calendar = Calendar.utc
@@ -280,8 +257,7 @@ struct DashboardCostChart: View {
         return nil
     }
 
-    /// Where the period is drawn: its center, at the top of what's drawn
-    /// there (the stacked total for bars, the highest series otherwise).
+    /// Where the period is drawn: its center, at the top of what's drawn there.
     private func anchor(for date: Date, proxy: ChartProxy, plot: CGRect) -> CGPoint? {
         guard let point = cost.daily.first(where: { $0.date == date }) else { return nil }
         let center: Date
@@ -307,11 +283,7 @@ struct DashboardCostChart: View {
             .allowsHitTesting(false)
     }
 
-    /// Right above the period with its arrow pointing down at it - below
-    /// (arrow up) only when even the panel header can't take it. Placed
-    /// with alignment guides on a point at the period, so it uses its real
-    /// size at layout time (no measuring, no first-frame jump); kept inside
-    /// the chart's width.
+    /// Right above the period with its arrow pointing down at it.
     @ViewBuilder private func tooltip(_ date: Date, anchor: CGPoint, width: CGFloat) -> some View {
         if let index = cost.daily.firstIndex(where: { $0.date == date }) {
             let rows = tooltipRows(index)
@@ -340,8 +312,7 @@ struct DashboardCostChart: View {
         }
     }
 
-    /// Each series' amount in the period, in its own color - also when the
-    /// chart itself is single-color.
+    /// Each series' amount in the period, in its own color.
     private func tooltipRows(_ index: Int) -> [DashboardCostTooltip.Row] {
         let date = cost.daily[index].date
         let all = seriesPoints
@@ -351,9 +322,7 @@ struct DashboardCostChart: View {
     }
 }
 
-/// The tooltip of the spend chart: a header band with the period and its
-/// total, each series' amount and share, a small arrow at the period and a
-/// "click for details" hint (it doesn't take the pointer itself).
+/// The tooltip of the spend chart: a header band with the period and its total, each series' amount and share.
 struct DashboardCostTooltip: View {
     struct Row: Identifiable {
         let name: String
@@ -407,7 +376,6 @@ struct DashboardCostTooltip: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
 
-            // The bar / point itself opens the details (no link to chase).
             HStack(spacing: 5) {
                 Image(systemName: "cursorarrow.click").font(.caption2)
                 Text(language.dashChartClickHint).font(.caption2)
@@ -421,7 +389,6 @@ struct DashboardCostTooltip: View {
         .background(DashboardFormat.tooltipSurface)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.15)))
-        // The arrow, from the bubble's real width: at the period, clear of the corners.
         .overlay {
             GeometryReader { g in
                 let left = Self.left(anchorX: anchorX, width: g.size.width, containerWidth: containerWidth)

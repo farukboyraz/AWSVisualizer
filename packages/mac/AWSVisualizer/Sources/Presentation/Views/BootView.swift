@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// First screen. Fresh install (no ~/.awsvisualizer, no platform): ask for
-/// the access-portal URL, then ask whether ~/.awsvisualizer may be created
-/// (if not, the portal is asked again on every launch). With a platform
-/// configured: straight to its login (skipped when the SSO token is still
-/// valid), with "Change / add platform" below. Login runs
-/// `aws sso login --sso-session <platform>`, so the token is shared with the
-/// terminal (`aws ... --profile development` works without logging in again).
+/// First screen.
 struct BootView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
@@ -281,8 +275,7 @@ struct BootView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
-    /// Default: the official .pkg (system-wide). Then nvm (system-wide,
-    /// switchable versions). Below, separately: app-only.
+    /// Default: the official .pkg (system-wide).
     private var runtimeInstallButtons: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
@@ -353,11 +346,11 @@ struct BootView: View {
     }
 
     enum NodeInstallKind {
-        /// nodejs.org .pkg → /usr/local (every app).
+        /// Nodejs.org .pkg → /usr/local (every app).
         case system
-        /// nvm (+ nvm itself if missing) → ~/.nvm (every app via the shell profile).
+        /// Nvm (+ nvm itself if missing) → ~/.nvm (every app via the shell profile).
         case nvm
-        /// tarball → Application Support (this app only).
+        /// Tarball → Application Support (this app only).
         case appLocal
     }
 
@@ -396,7 +389,6 @@ struct BootView: View {
                     : try await RuntimeManager.shared.installNode(found, log: taskLog)
             }
             var success = "Node.js \(runtime.nodeVersion) and npm \(runtime.npmVersion.map(\.description) ?? "-") installed"
-            // Core packages next, in the same terminal.
             if let apiDirectory = SidecarManager.resolveApiDirectory() {
                 let missing = RuntimeManager.shared.missingCorePackages(apiDirectory: apiDirectory)
                 if !missing.isEmpty {
@@ -685,6 +677,7 @@ struct BootView: View {
             appState.wordWrapDefault = loadedConfig.wordWrap ?? false
             appState.wordWrap = appState.wordWrapDefault
             appState.fileIconTheme = loadedConfig.fileIconTheme.flatMap(FileIconTheme.init(rawValue:)) ?? .colorful
+            appState.sidebarMode = loadedConfig.sidebarMode.flatMap(SidebarMode.init(rawValue:)) ?? .push
             appState.historyLayout = loadedConfig.historyLayout.flatMap(LayoutMode.init(rawValue:)) ?? .singlePage
             appState.dashboardPrefs = loadedConfig.dashboard ?? .defaults
             appState.buttonColors = loadedConfig.buttonColors
@@ -698,7 +691,6 @@ struct BootView: View {
             phase = .chooseDefaults
             return
         }
-        // Defaults whose packages are missing and haven't already failed (those are shown in Settings › Services).
         let missing = appState.userDefaultServiceIDs.filter { id in
             guard let entry = appState.serviceCatalog.first(where: { $0.id == id }) else { return false }
             return entry.needsPackageInstall && entry.packageInstallFailed != true

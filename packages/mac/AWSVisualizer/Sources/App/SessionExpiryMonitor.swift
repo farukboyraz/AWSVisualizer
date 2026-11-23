@@ -1,14 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Notifies the user the moment an AWS call comes back "Not Authorized" -
-/// reactive, not a background poll. `APIService`'s central response
-/// handling calls `reportNotAuthorized()` every time any request fails
-/// with 401/403, so this fires right when (and only when) the session
-/// actually stops working, instead of the user discovering it later as a
-/// confusing error in some unrelated view. Debounced so a burst of calls
-/// failing around the same moment (several views' in-flight requests all
-/// hitting the same expired session) only produces one notification.
+/// Notifies the user the moment an AWS call comes back "Not Authorized".
 actor SessionExpiryMonitor {
     static let shared = SessionExpiryMonitor()
 
@@ -20,8 +13,6 @@ actor SessionExpiryMonitor {
     }
 
     func reportNotAuthorized() {
-        // Always tell the UI (it debounces its own profile re-check);
-        // only the user-facing notification below is rate-limited here.
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .awsRequestNotAuthorized, object: nil)
         }

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The app's "Warning" button - a thin, fixed-`.warning` wrapper around the
-/// shared `AppButton` engine (color/style live there and in Settings ->
-/// Button Colors). Operational actions that disturb something running but don't delete data - stop/reboot an instance, stop a task, force a redeploy, cancel a rotation. Usually wrapped in `ConfirmedActionButton` for the "are you sure".
+/// The app's "Warning" button.
 struct WarningButton: View {
     var title: String?
     var systemImage: String?

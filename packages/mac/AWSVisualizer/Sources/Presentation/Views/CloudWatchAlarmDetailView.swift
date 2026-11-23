@@ -7,10 +7,7 @@ private let comparisonOperators = [
     "LessThanOrEqualToThreshold",
 ]
 
-/// Mirrors an alarm's page in the CloudWatch console: General (state,
-/// actions-enabled toggle, editable threshold, delete) and Actions (the
-/// SNS/other ARNs the alarm notifies - read-only, wiring new ones needs a
-/// full ARN picker across services which is out of scope here).
+/// Mirrors an alarm's page in the CloudWatch console: General.
 struct CloudWatchAlarmDetailView: View {
     let alarmName: String
     var onDeleted: () -> Void

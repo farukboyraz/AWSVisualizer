@@ -34,7 +34,6 @@ async function list(profile: string, region: string): Promise<PageSummary[]> {
     pageAll((NextToken) => c.send(new GetDatabasesCommand({ NextToken })), (r) => r.DatabaseList, (r) => r.NextToken),
     pageAll((NextToken) => c.send(new GetCrawlersCommand({ NextToken })), (r) => r.Crawlers, (r) => r.NextToken).catch(() => []),
     pageAll((NextToken) => c.send(new GetJobsCommand({ NextToken })), (r) => r.Jobs, (r) => r.NextToken).catch(() => []),
-    // HidePassword: Glue would otherwise return connection passwords.
     pageAll((NextToken) => c.send(new GetConnectionsCommand({ NextToken, HidePassword: true })), (r) => r.ConnectionList, (r) => r.NextToken).catch(() => []),
   ]);
   const byName = (a: PageSummary, b: PageSummary) => a.name.localeCompare(b.name);

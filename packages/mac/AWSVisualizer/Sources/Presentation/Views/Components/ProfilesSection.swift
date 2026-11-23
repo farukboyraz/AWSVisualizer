@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Settings › Platforms › Profiles: every profile in ~/.aws/config with its
-/// sign-in state (and until when), Log in for an expired one, and Delete -
-/// which asks Yes / No first and removes the profile from ~/.aws/config.
+/// Settings › Platforms › Profiles: every profile in ~/.aws/config with its sign-in state (and until when).
 struct ProfilesSection: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api

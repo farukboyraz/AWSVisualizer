@@ -1,7 +1,6 @@
 import Foundation
 
-/// Which viewer / highlighter a file gets, decided from its name. Used by
-/// `FileContentViewer` to route a file to its language-specific viewer.
+/// Which viewer / highlighter a file gets, decided from its name.
 enum CodeLanguage: String, CaseIterable {
     case csharp, javascript, typescript, json, xml, html, markdown, yaml
     case python, sql, shell, css, java, kotlin, go, dockerfile, plain
@@ -41,8 +40,7 @@ enum CodeLanguage: String, CaseIterable {
         }
     }
 
-    /// From a path or file name - by extension, plus a few well-known
-    /// extension-less names (Dockerfile, .gitignore, ...).
+    /// From a path or file name - by extension, plus a few well-known extension-less names (Dockerfile, .gitignore, ...).
     static func detect(path: String) -> CodeLanguage {
         let name = (path as NSString).lastPathComponent.lowercased()
         if name == "dockerfile" || name.hasPrefix("dockerfile.") { return .dockerfile }

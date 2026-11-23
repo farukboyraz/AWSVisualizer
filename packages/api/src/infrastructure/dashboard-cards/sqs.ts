@@ -2,8 +2,6 @@ import { SQSClient, ListQueuesCommand, GetQueueAttributesCommand } from '@aws-sd
 import { clientConfig } from '../aws/page-common.js';
 import { t, type ServiceCards, type CardContext, CardInputError } from './types.js';
 
-/** SQS cards: how many messages wait in a queue. */
-
 const client = (profile: string, region: string) => new SQSClient(clientConfig(profile, region));
 
 function queueOf(ctx: CardContext): string {

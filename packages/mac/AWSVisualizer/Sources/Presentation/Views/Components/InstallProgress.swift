@@ -7,8 +7,7 @@ enum InstallStepStatus: String {
     case pending, running, installed, already, failed
 }
 
-/// One row of an install screen: a service's npm install, or a Node.js
-/// install step (download, verify, extract...).
+/// One row of an install screen: a service's npm install, or a Node.js install step (download, verify, extract...).
 struct InstallStepItem: Identifiable, Equatable {
     let id: String
     var title: String
@@ -105,10 +104,7 @@ final class TaskLog {
 
 // MARK: - Shared views
 
-/// Terminal-style output. Every line is kept; new output is appended (the
-/// text isn't redrawn, so nothing jumps) and the view only follows the end
-/// while the user is scrolled to the bottom - scroll up to read and it
-/// stays put.
+/// Terminal-style output.
 struct CommandLogView: View {
     let text: String
     var minHeight: CGFloat = 140
@@ -152,7 +148,6 @@ private struct TerminalTextView: NSViewRepresentable {
         let coordinator = context.coordinator
         guard text != coordinator.shown else { return }
 
-        // At the bottom (within a couple of lines) before this update?
         let visible = scroll.contentView.bounds
         let atBottom = visible.maxY >= tv.frame.height - 24
 
@@ -163,7 +158,6 @@ private struct TerminalTextView: NSViewRepresentable {
         if !coordinator.shown.isEmpty, text.hasPrefix(coordinator.shown) {
             storage.append(NSAttributedString(string: String(text.dropFirst(coordinator.shown.count)), attributes: attributes))
         } else {
-            // Another step selected (or the output was trimmed): redraw, keep the scroll position.
             let origin = visible.origin
             storage.setAttributedString(NSAttributedString(string: text, attributes: attributes))
             if !atBottom { scroll.contentView.scroll(to: origin) }
@@ -225,11 +219,7 @@ struct InstallStatusIcon: View {
     }
 }
 
-/// Spinner at the top while running; when finished a green check with how
-/// many were installed (orange warning when something failed). Below:
-/// every step with its status, and one continuous terminal with every
-/// step's commands and output in order (two blank lines between steps).
-/// Failed rows open the error screen.
+/// Spinner at the top while running.
 struct InstallProgressPanel: View {
     let title: String
     let steps: [InstallStepItem]
@@ -247,8 +237,7 @@ struct InstallProgressPanel: View {
     private var failed: Int { steps.filter { $0.status == .failed }.count }
     private var finished: Int { steps.filter { $0.status != .pending && $0.status != .running }.count }
 
-    /// Started steps' output, in order. Only grows while steps run (earlier
-    /// steps are finished), so the terminal just appends.
+    /// Started steps' output, in order.
     private var terminalText: String {
         var out = ""
         for step in steps where step.status != .pending && !step.output.isEmpty {
@@ -415,10 +404,7 @@ final class PackageInstallController {
     func cancelPolling() { pollTask?.cancel() }
 }
 
-/// The install popup (Settings › Services "Install", the service screen's
-/// Install, Retry from an error): spinner on top while it runs, then the
-/// result. Retrying a failed row starts a new job for that service in the
-/// same popup.
+/// The install popup.
 struct PackageInstallSheet: View {
     let services: [String]
     var onFinished: () -> Void = {}

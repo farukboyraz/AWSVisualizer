@@ -1,18 +1,15 @@
 import SwiftUI
 import AppKit
 
-/// Read-only, selectable code view: highlighted text, a line-number gutter,
-/// and either **word wrap** (long lines wrap to the view's width) or a
-/// horizontal scroller (lines keep their length and the view scrolls
-/// sideways). Line numbers count *logical* lines, so a wrapped line keeps
-/// one number - same as Xcode / VS Code.
+/// Read-only, selectable code view: highlighted text, a line-number gutter, and either word wrap.
 struct CodeTextView: NSViewRepresentable {
     let attributedText: NSAttributedString
     var wordWrap: Bool
     var showLineNumbers: Bool = true
-    /// Editor background + line-number colors (token colors are already in
-    /// `attributedText`).
+    /// Editor background + line-number colors (token colors are already in `attributedText`).
     var theme: CodeTheme = CodeThemeID.vscode.theme
+    /// A line to scroll to and a text to mark (search results).
+    var focus: CodeFocus? = nil
 
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSTextView.scrollableTextView()
@@ -40,6 +37,7 @@ struct CodeTextView: NSViewRepresentable {
         apply(wordWrap: wordWrap, to: scrollView)
         context.coordinator.lastWrap = wordWrap
         context.coordinator.lastThemeID = theme.id
+        applyFocus(to: textView, context: context)
         return scrollView
     }
 
@@ -57,6 +55,60 @@ struct CodeTextView: NSViewRepresentable {
             context.coordinator.lastWrap = wordWrap
             apply(wordWrap: wordWrap, to: scrollView)
         }
+        applyFocus(to: textView, context: context)
+    }
+
+    /// Marks every place the focus text appears (yellow), selects the one on the focus line.
+    private func applyFocus(to textView: NSTextView, context: Context) {
+        let key = focus.map { "\($0.line ?? 0)|\($0.text ?? "")|\($0.matchCase)|\(attributedText.length)" }
+        guard key != context.coordinator.lastFocusKey else { return }
+        context.coordinator.lastFocusKey = key
+        guard let focus, let layoutManager = textView.layoutManager else { return }
+        let string = textView.string as NSString
+        let whole = NSRange(location: 0, length: string.length)
+        layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: whole)
+
+        var lineRange: NSRange?
+        if let line = focus.line, line > 0 {
+            var start = 0
+            var current = 1
+            while current < line, start < string.length {
+                start = NSMaxRange(string.lineRange(for: NSRange(location: start, length: 0)))
+                current += 1
+            }
+            if current == line, start <= string.length {
+                lineRange = string.lineRange(for: NSRange(location: min(start, string.length), length: 0))
+            }
+        }
+
+        var matches: [NSRange] = []
+        if let text = focus.text, !text.isEmpty {
+            let options: NSString.CompareOptions = focus.matchCase ? [] : [.caseInsensitive]
+            var from = 0
+            while from < string.length, matches.count < 5000 {
+                let found = string.range(of: text, options: options, range: NSRange(location: from, length: string.length - from))
+                guard found.location != NSNotFound, found.length > 0 else { break }
+                matches.append(found)
+                from = NSMaxRange(found)
+            }
+            let mark = NSColor.systemYellow.withAlphaComponent(0.45)
+            for match in matches { layoutManager.addTemporaryAttribute(.backgroundColor, value: mark, forCharacterRange: match) }
+        }
+        let onLine = lineRange.flatMap { line in matches.first { NSLocationInRange($0.location, line) } }
+        let target = onLine ?? lineRange.map { NSRange(location: $0.location, length: max(0, $0.length - 1)) } ?? matches.first
+        guard let range = target else { return }
+        DispatchQueue.main.async { [weak textView] in
+            guard let textView, let layoutManager = textView.layoutManager, let container = textView.textContainer else { return }
+            layoutManager.ensureLayout(forCharacterRange: NSRange(location: 0, length: min(NSMaxRange(range) + 1, (textView.string as NSString).length)))
+            textView.setSelectedRange(range)
+            let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            var rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: container)
+            rect.origin.y += textView.textContainerInset.height
+            let visible = textView.visibleRect
+            let centered = NSRect(x: rect.minX - 40, y: rect.midY - visible.height / 2, width: rect.width + 80, height: visible.height)
+            textView.scrollToVisible(centered)
+            textView.showFindIndicator(for: range)
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -64,6 +116,7 @@ struct CodeTextView: NSViewRepresentable {
     final class Coordinator {
         var lastWrap: Bool?
         var lastThemeID: CodeThemeID?
+        var lastFocusKey: String??
     }
 
     private func applyTheme(to scrollView: NSScrollView) {
@@ -90,9 +143,7 @@ struct CodeTextView: NSViewRepresentable {
     }
 }
 
-/// Line-number gutter. Keeps an index of where each logical line starts so
-/// drawing only touches the visible lines (binary search for the first),
-/// which keeps scrolling smooth in large files.
+/// Line-number gutter.
 private final class LineNumberRulerView: NSRulerView {
     private weak var textView: NSTextView?
     private var lineStarts: [Int] = [0]
@@ -163,7 +214,6 @@ private final class LineNumberRulerView: NSRulerView {
         let glyphRange = layoutManager.glyphRange(forBoundingRect: visible, in: container)
         let charRange = layoutManager.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
         let inset = textView.textContainerInset.height
-        // Text view → ruler coordinates (accounts for scrolling).
         let offset = convert(NSPoint.zero, from: textView).y
         let length = (textView.string as NSString).length
 
@@ -173,7 +223,6 @@ private final class LineNumberRulerView: NSRulerView {
             if start > NSMaxRange(charRange) { break }
             let rectY: CGFloat
             if start >= length {
-                // Trailing empty line after a final newline.
                 rectY = layoutManager.extraLineFragmentRect.minY
             } else {
                 let glyph = layoutManager.glyphIndexForCharacter(at: start)

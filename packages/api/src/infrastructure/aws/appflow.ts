@@ -77,7 +77,6 @@ export const appFlowAdapter: PageServiceAdapter = {
       };
     }
     if (kind === 'prof') {
-      // Connector credentials are stored by AppFlow and never returned; only the profile's metadata is shown.
       const p = (await c.send(new DescribeConnectorProfilesCommand({ connectorProfileNames: [name] }))).connectorProfileDetails?.[0];
       if (!p) throw httpError(`Connection not found: ${name}`, 404);
       return {

@@ -70,7 +70,6 @@ async function detail(profile: string, region: string, id: string): Promise<Reso
           section('DKIM', [['Signing', dkim?.SigningEnabled], ['Status', dkim?.Status], ['Origin', dkim?.SigningAttributesOrigin], ['Key length', dkim?.CurrentSigningKeyLength], ['Last rotated', dkim?.LastKeyGenerationTimestamp]]),
           section('MAIL FROM', [['Domain', i.MailFromAttributes?.MailFromDomain], ['Status', i.MailFromAttributes?.MailFromDomainStatus], ['On MX failure', i.MailFromAttributes?.BehaviorOnMxFailure]]),
         ],
-        // DKIM CNAMEs are public DNS records the user publishes.
         tables: [table(['Record name', 'Type', 'Value'], (dkim?.Tokens || []).map((t) => [i.IdentityType === 'DOMAIN' ? `${t}._domainkey.${name}` : `${t}._domainkey`, 'CNAME', `${t}.dkim.amazonses.com`]), { title: 'DKIM DNS records', emptyMessage: 'No DKIM tokens (BYODKIM or e-mail address identity)' })],
       }),
     ];

@@ -13,7 +13,7 @@ import type { ResourcePage, PageSummary, PageTab } from '../../domain/entities/i
 import { section, table, tab, settle, httpError, policyJson } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/** CloudSearch has no tagging API; pages are read-only. */
+/** CloudSearch has no tagging API. */
 const client = (p: string, r: string) => new CloudSearchClient({ region: r, credentials: cachedCredentials(p) });
 
 const state = (d: { Deleted?: boolean; Processing?: boolean; RequiresIndexDocuments?: boolean; Created?: boolean }) =>

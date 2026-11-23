@@ -34,7 +34,7 @@ import { splitId, type PageServiceAdapter } from './page-adapter.js';
 const bedrock = (p: string, r: string) => new BedrockClient({ region: r, credentials: cachedCredentials(p) });
 const agents = (p: string, r: string) => new BedrockAgentClient({ region: r, credentials: cachedCredentials(p) });
 
-/** Bedrock isn't in every region; there it answers with an endpoint / not-found error. */
+/** Bedrock isn't in every region. */
 const absent = (err: unknown) => ['UnknownEndpoint', 'ENOTFOUND', 'ResourceNotFoundException'].some((x) => `${(err as { name?: string; code?: string })?.name} ${(err as { code?: string })?.code}`.includes(x));
 
 async function list(profile: string, region: string): Promise<PageSummary[]> {
@@ -69,7 +69,6 @@ async function list(profile: string, region: string): Promise<PageSummary[]> {
 async function foundationPage(c: BedrockClient): Promise<ResourcePage> {
   const errors: string[] = [];
   const parts = await settle({ models: c.send(new ListFoundationModelsCommand({})), logging: c.send(new GetModelInvocationLoggingConfigurationCommand({})) }, errors);
-  // Active models first, then by provider and name; legacy ones at the end.
   const legacy = (m: { modelLifecycle?: { status?: string } }) => (m.modelLifecycle?.status === 'LEGACY' ? 1 : 0);
   const models = (parts.models?.modelSummaries || []).sort((a, b) => legacy(a) - legacy(b) || (a.providerName || '').localeCompare(b.providerName || '') || (a.modelName || '').localeCompare(b.modelName || ''));
   const log = parts.logging?.loggingConfig;
@@ -267,7 +266,6 @@ async function knowledgeBasePage(c: BedrockAgentClient, id: string, kbId: string
     errors,
   );
   const st = k.storageConfiguration;
-  // Vector store connection: only the store type and its endpoint / index - credentials stay in Secrets Manager (ARN only).
   const store = st?.opensearchServerlessConfiguration
     ? ['OpenSearch Serverless', st.opensearchServerlessConfiguration.collectionArn, st.opensearchServerlessConfiguration.vectorIndexName]
     : st?.pineconeConfiguration

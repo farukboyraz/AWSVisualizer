@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Clusters on the left; the right panel shows the selected cluster's
-/// services and drills into one service's page (console order: cluster →
-/// services → service), with a Back button to return to the service list.
+/// Clusters on the left; the right panel shows the selected cluster's services and drills into one service's page.
 struct ECSView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""

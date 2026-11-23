@@ -64,7 +64,6 @@ async function instancePage(c: SSMClient, id: string, instanceId: string): Promi
       patchState: c.send(new DescribeInstancePatchStatesCommand({ InstanceIds: [instanceId] })),
       patches: pageAll((NextToken) => c.send(new DescribeInstancePatchesCommand({ InstanceId: instanceId, NextToken, Filters: [{ Key: 'State', Values: ['Missing', 'Failed', 'InstalledPendingReboot'] }] })), (r) => r.Patches, (r) => r.NextToken, PATCH_LIMIT),
       assocs: pageAll((NextToken) => c.send(new DescribeInstanceAssociationsStatusCommand({ InstanceId: instanceId, NextToken })), (r) => r.InstanceAssociationStatusInfos, (r) => r.NextToken),
-      // EC2 instances are tagged through EC2; only hybrid (mi-) nodes carry SSM tags.
       tags: isHybrid ? c.send(new ListTagsForResourceCommand({ ResourceType: 'ManagedInstance', ResourceId: instanceId })) : Promise.resolve(undefined),
     },
     errors,
@@ -126,7 +125,6 @@ async function parameterPage(c: SSMClient, id: string, name: string): Promise<Re
   const errors: string[] = [];
   const parts = await settle(
     {
-      // SecureString values are never fetched, encrypted or not.
       value: secure ? Promise.resolve(undefined) : c.send(new GetParameterCommand({ Name: name, WithDecryption: false })),
       history: pageAll((NextToken) => c.send(new GetParameterHistoryCommand({ Name: name, NextToken, WithDecryption: false })), (r) => r.Parameters, (r) => r.NextToken, 100),
       tags: c.send(new ListTagsForResourceCommand({ ResourceType: 'Parameter', ResourceId: name })),

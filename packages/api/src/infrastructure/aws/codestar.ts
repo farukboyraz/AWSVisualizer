@@ -20,12 +20,7 @@ import type { ResourcePage, PageSummary } from '../../domain/entities/index.js';
 import { section, table, tab, settle, httpError, pageAll, mapLimited, tagList, tagMap, lastPart } from './page-common.js';
 import { splitId, type PageServiceAdapter } from './page-adapter.js';
 
-/**
- * CodeStar projects were shut down in July 2024 (their SDK client is gone).
- * What's left and widely used: CodeStar Connections (GitHub / GitLab /
- * Bitbucket links for CodePipeline, CodeBuild…) with their hosts, and
- * CodeStar Notifications rules.
- */
+/** CodeStar projects were shut down in July 2024 (their SDK client is gone). */
 const connections = (p: string, r: string) => new CodeStarConnectionsClient({ region: r, credentials: cachedCredentials(p) });
 const notifications = (p: string, r: string) => new CodestarNotificationsClient({ region: r, credentials: cachedCredentials(p) });
 

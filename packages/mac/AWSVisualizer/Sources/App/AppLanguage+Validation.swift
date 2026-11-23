@@ -1,14 +1,7 @@
 import Foundation
 
-/// Messages for the sidecar's input checks
-/// (packages/api/src/presentation/middleware/validate-input.ts). The sidecar
-/// rejects a bad profile / region / id / tag with a 400 carrying a stable
-/// `code` and `params`; the text the user sees is built here, in the app's
-/// language, instead of showing the sidecar's English fallback or AWS's
-/// own "1 validation error detected…" wording.
+/// Messages for the sidecar's input checks (packages/api/src/presentation/middleware/validate-input.ts).
 extension AppLanguage {
-    /// The language picked in the app - mirrored by `AppState.language`
-    /// so error text built outside a view can follow it.
     nonisolated(unsafe) static var current: AppLanguage = .en
 
     func validationMessage(_ failure: ValidationFailure) -> String {
@@ -60,7 +53,6 @@ struct ValidationFailure: Decodable {
         code = try c.decode(String.self, forKey: .code)
         field = try c.decodeIfPresent(String.self, forKey: .field)
         fallback = try c.decodeIfPresent(String.self, forKey: .error) ?? code
-        // Numbers and strings both arrive as text.
         var params: [String: String] = [:]
         if let raw = try c.decodeIfPresent([String: LooseValue].self, forKey: .params) {
             for (key, value) in raw { params[key] = value.text }
@@ -86,15 +78,12 @@ private struct LooseValue: Decodable {
     }
 }
 
-/// The sidecar's tag rules (validate-input.ts), checked in the tag forms
-/// while the user types so the warning shows before anything is sent.
-/// Lengths are Unicode scalars, as the sidecar and AWS count them.
+/// The sidecar's tag rules (validate-input.ts).
 enum TagRules {
     static let keyMax = 128
     static let valueMax = 256
 
-    /// nil = fine to send. An empty key also returns nil: the Add button is
-    /// simply disabled then, a warning before typing anything would be noise.
+    /// Nil = fine to send.
     static func problem(key rawKey: String, value: String) -> ValidationFailure? {
         let key = rawKey.trimmingCharacters(in: .whitespaces)
         if key.isEmpty {

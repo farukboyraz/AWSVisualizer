@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// One pull request comment thread: the root comment, its replies, a reply
-/// box and per-comment delete. Shared by the PR Comments tab and the file
-/// comments drawer under the Changes tab's diff, so both behave the same.
+/// One pull request comment thread: the root comment, its replies, a reply box and per-comment delete.
 struct CodeCommitCommentThreadCard: View {
     let thread: CodeCommitCommentThread
     var isHighlighted: Bool = false
     let language: AppLanguage
-    /// (root comment id, text) - posts a reply; the host reloads afterwards.
+    /// (root comment id, text) - posts a reply.
     let reply: (String, String) async throws -> Void
     let delete: (CodeCommitComment) async throws -> Void
 

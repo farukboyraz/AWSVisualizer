@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Mirrors a queue's page in the SQS console: the queue's Details, then
-/// the console's tabs - Send and receive messages, Access policy,
-/// Dead-letter queue, Encryption, Tagging - plus an editable
-/// Configuration tab (the console's "Edit" page) and Purge in the action
-/// bar. Built from the shared detail components.
+/// Mirrors a queue's page in the SQS console: the queue's Details, then the console's tabs.
 struct SqsQueueDetailView: View {
     let queueUrl: String
 
@@ -134,8 +130,7 @@ struct SqsQueueDetailView: View {
     }
 }
 
-/// The console's "Details" panel plus the message counts it shows in
-/// the queue list / Monitoring tab.
+/// The console's "Details" panel plus the message counts it shows in the queue list / Monitoring tab.
 private struct SqsDetailsTab: View {
     let detail: SqsQueueDetail
 
@@ -176,8 +171,7 @@ private struct SqsDetailsTab: View {
 }
 
 enum SqsFormat {
-    /// "30 seconds", "4 days", "1 hour 30 minutes" - how the console shows
-    /// SQS durations.
+    /// "30 seconds", "4 days", "1 hour 30 minutes".
     static func duration(_ seconds: Int) -> String {
         if seconds == 0 { return "0 seconds" }
         let units: [(Int, String)] = [(86400, "day"), (3600, "hour"), (60, "minute"), (1, "second")]
@@ -193,8 +187,7 @@ enum SqsFormat {
     }
 }
 
-/// Redrive policy: after `maxReceiveCount` failed receives a message moves
-/// to the dead-letter queue (another queue, same type and region).
+/// Redrive policy: after `maxReceiveCount` failed receives a message moves to the dead-letter queue.
 private struct SqsDeadLetterTab: View {
     let detail: SqsQueueDetail
     var onUpdated: (SqsQueueDetail) -> Void
@@ -294,8 +287,7 @@ private struct SqsDeadLetterTab: View {
     }
 }
 
-/// Server-side encryption: SQS-managed keys (SSE-SQS), a KMS key
-/// (SSE-KMS), or none - the console's Encryption tab.
+/// Server-side encryption: SQS-managed keys (SSE-SQS), a KMS key (SSE-KMS), or none.
 private struct SqsEncryptionTab: View {
     let detail: SqsQueueDetail
     var onUpdated: (SqsQueueDetail) -> Void
@@ -391,13 +383,10 @@ private struct SqsEncryptionTab: View {
         case .none:
             attributes = ["SqsManagedSseEnabled": "false", "KmsMasterKeyId": ""]
         case .sqs:
-            // Turning SSE-SQS on replaces a KMS key; sending both is rejected.
             attributes = ["SqsManagedSseEnabled": "true"]
         case .kms:
             attributes = ["KmsMasterKeyId": kmsKey.trimmingCharacters(in: .whitespaces), "KmsDataKeyReusePeriodSeconds": reusePeriod]
         }
-        // An empty KmsMasterKeyId is how SSE-KMS is switched off; skip it
-        // when the queue never had a KMS key.
         if mode == .none, detail.kmsMasterKeyId == nil { attributes["KmsMasterKeyId"] = nil }
         isSaving = true
         error = nil

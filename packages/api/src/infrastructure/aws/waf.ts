@@ -39,7 +39,7 @@ const shield = (p: string) => new ShieldClient({ region: GLOBAL_REGION, credenti
 const marker = (r: { NextMarker?: string }) => r.NextMarker;
 const scopeLabel = (s: Scope) => (s === 'CLOUDFRONT' ? 'CloudFront (global)' : 'Regional');
 
-/** ids look like `acl:REGIONAL|name|id`. */
+/** Ids look like `acl:REGIONAL|name|id`. */
 const parse = (rest: string) => {
   const [scope, name, wafId] = rest.split('|');
   if (scope !== 'REGIONAL' && scope !== 'CLOUDFRONT') throw httpError(`Bad WAF id: ${rest}`, 400);
@@ -66,7 +66,6 @@ async function listScope(profile: string, region: string, scope: Scope): Promise
 async function list(profile: string, region: string): Promise<PageSummary[]> {
   const [regional, global, protections] = await Promise.all([
     listScope(profile, region, 'REGIONAL'),
-    // CloudFront scope needs us-east-1 permissions; a failure there shouldn't hide the regional resources.
     listScope(profile, region, 'CLOUDFRONT').catch(() => []),
     pageAll((NextToken) => shield(profile).send(new ListProtectionsCommand({ NextToken })), (r) => r.Protections, (r) => r.NextToken).catch(() => []),
   ]);
@@ -121,7 +120,6 @@ async function aclPage(c: WAFV2Client, id: string, scope: Scope, name: string, w
   const parts = await settle(
     {
       tags: tagsFor(c, acl.ARN),
-      // ListResourcesForWebACL only covers regional resources (CloudFront distributions reference the ACL themselves).
       resources: scope === 'REGIONAL' ? c.send(new ListResourcesForWebACLCommand({ WebACLArn: acl.ARN })) : Promise.resolve(undefined),
       logging: c.send(new GetLoggingConfigurationCommand({ ResourceArn: acl.ARN })),
     },

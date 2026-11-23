@@ -7,6 +7,9 @@ struct MainView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var showProfilePopover = false
     @State private var isSidebarCollapsed = false
+    /// "Opens on hover" mode: the menu is open over the screen right now.
+    @State private var isSidebarHoverOpen = false
+    @State private var sidebarHoverTask: Task<Void, Never>?
     @State private var isTerminalCollapsed = true
     @State private var showSettings = false
     @State private var terminalExpandedWidth: CGFloat = 480
@@ -23,7 +26,11 @@ struct MainView: View {
     var body: some View {
         @Bindable var state = appState
         HStack(spacing: 0) {
-            SidebarView(isCollapsed: $isSidebarCollapsed, collapsedWidth: collapsedSidebarWidth, expandedWidth: sidebarWidth)
+            if appState.sidebarMode == .hover {
+                Color.clear.frame(width: collapsedSidebarWidth)
+            } else {
+                SidebarView(isCollapsed: $isSidebarCollapsed, collapsedWidth: collapsedSidebarWidth, expandedWidth: sidebarWidth)
+            }
             Divider()
             VStack(spacing: 0) {
                 if let profile = appState.currentProfileInfo, !profile.isValid {
@@ -34,8 +41,7 @@ struct MainView: View {
                     TabBarView()
                     Divider()
                 }
-                detailView
-                    .id(appState.activeTabID)
+                tabPages
                     .onPreferenceChange(ScreenTitleKey.self) { screenTitle = $0 }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.contentBackground(colorScheme))
@@ -51,23 +57,19 @@ struct MainView: View {
                 )
             }
         }
-        // Re-check which profiles are signed in when the app comes back to
-        // the front (the user may have run `aws sso login` elsewhere) and
-        // when any request is rejected as unauthorized. Both are debounced
-        // in `refreshProfiles` - this is not a background poll.
+        .overlay(alignment: .leading) {
+            if appState.sidebarMode == .hover { hoverSidebar }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await appState.refreshProfiles(using: api) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .awsRequestNotAuthorized)) { _ in
             Task { await appState.refreshProfiles(using: api) }
         }
-        // A login made in a terminal (`aws sso login`) writes ~/.aws/sso/cache:
-        // re-check right away instead of showing "expired" until the next focus change.
         .onAppear { AWSSignInWatcher.shared.start() }
         .onReceive(NotificationCenter.default.publisher(for: .awsSignInFilesChanged)) { _ in
             Task { await appState.refreshProfiles(using: api, force: true, minimumInterval: 5) }
         }
-        // And once more the moment the current profile's sign-in runs out.
         .task(id: appState.currentProfileInfo?.expiresAt) {
             guard let expiresAt = appState.currentProfileInfo?.expiresAt else { return }
             let wait = expiresAt.timeIntervalSinceNow + 5
@@ -79,6 +81,19 @@ struct MainView: View {
         .animation(.easeInOut(duration: 0.2), value: isSidebarCollapsed)
         .animation(.easeInOut(duration: 0.2), value: isTerminalCollapsed)
         .alert(
+            appState.language.searchLeaveTitle,
+            isPresented: Binding(get: { appState.pendingLeave != nil }, set: { _ in })
+        ) {
+            Button(appState.language.searchLeaveContinue) { appState.answerLeave(stopSearch: false) }
+                .keyboardShortcut(.defaultAction)
+            Button(appState.language.searchLeaveStop, role: .destructive) { appState.answerLeave(stopSearch: true) }
+        } message: {
+            Text(appState.language.searchLeaveMessage)
+        }
+        .onChange(of: appState.activeTabID) {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
+        .alert(
             appState.language.tabLimitWarningTitle,
             isPresented: $state.tabLimitWarningVisible
         ) {
@@ -87,8 +102,6 @@ struct MainView: View {
             Text(appState.language.tabLimitWarningMessage(maxTabs: appState.maxTabs))
         }
         .task {
-            // First launch: nothing selected yet - Settings › Services opens
-            // with the implemented services preselected.
             if appState.needsServiceSelection { appState.requestedSettingsPage = .services }
         }
         .onChange(of: appState.requestedSettingsPage) { _, page in
@@ -112,11 +125,6 @@ struct MainView: View {
                 Button {
                     showProfilePopover.toggle()
                 } label: {
-                    // `.resizable()` + an explicit frame sizes the glyph to
-                    // exactly 24x24 - sizing it via `.font(size:)` instead
-                    // (as before) reserves the font's full line height
-                    // (ascender+descender) around the glyph, which reads as
-                    // unwanted vertical padding above/below the icon.
                     Image(systemName: "person.crop.circle.fill")
                         .resizable()
                         .aspectRatio(contentMode: .fit)
@@ -133,12 +141,30 @@ struct MainView: View {
         }
     }
 
-    /// Divider between the main content and the Dev Tools panel. Collapsed,
-    /// it's a plain fixed divider (no resize affordance - collapsed width is
-    /// intentionally not adjustable); expanded, it doubles as a drag handle
-    /// that adjusts `terminalExpandedWidth`, mirroring the drag pattern in
-    /// `ResizableSplitView` but mirrored (dragging left grows the panel,
-    /// since the panel sits to the right of this divider).
+    /// "Opens on hover": collapsed until the mouse is on it, then open over the screen (with a shadow).
+    private var hoverSidebar: some View {
+        SidebarView(
+            isCollapsed: Binding(get: { !isSidebarHoverOpen }, set: { isSidebarHoverOpen = !$0 }),
+            collapsedWidth: collapsedSidebarWidth,
+            expandedWidth: sidebarWidth
+        )
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .trailing) {
+            if isSidebarHoverOpen { Divider() }
+        }
+        .shadow(color: .black.opacity(isSidebarHoverOpen ? 0.22 : 0), radius: 12, x: 4)
+        .onHover { inside in
+            sidebarHoverTask?.cancel()
+            sidebarHoverTask = Task { @MainActor in
+                if inside { try? await Task.sleep(nanoseconds: 120_000_000) }
+                guard !Task.isCancelled, isSidebarHoverOpen != inside else { return }
+                withAnimation(.easeInOut(duration: 0.18)) { isSidebarHoverOpen = inside }
+            }
+        }
+        .onChange(of: appState.sidebarMode) { isSidebarHoverOpen = false }
+    }
+
+    /// Divider between the main content and the Dev Tools panel.
     @ViewBuilder
     private var devToolsDivider: some View {
         if isTerminalCollapsed {
@@ -158,12 +184,6 @@ struct MainView: View {
                             }
                         }
                         .gesture(
-                            // `.global` coordinate space - see
-                            // `DataGridColumnResizeHandle`'s doc comment in
-                            // DataGridView.swift for why the default
-                            // `.local` space causes jitter on a divider
-                            // whose own position moves with the width it's
-                            // dragging.
                             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                                 .onChanged { value in
                                     let base = terminalDragStartWidth ?? terminalExpandedWidth
@@ -179,24 +199,42 @@ struct MainView: View {
         }
     }
 
-    /// The header shows which screen this is - the screen's own title, or
-    /// the service's catalog name for screens that don't declare one.
+    /// The header shows which screen this is.
     private var windowTitle: String {
         if let screenTitle, !screenTitle.isEmpty { return screenTitle }
         if appState.selectedService == dashboardServiceID { return "Dashboard" }
         return appState.serviceCatalog.first { $0.id == appState.selectedService }?.name ?? "AWS Manager"
     }
 
+    /// Every open tab stays alive (its lists, selections, searches).
+    private var tabPages: some View {
+        ZStack {
+            ForEach(appState.tabs) { tab in
+                let isActive = tab.id == appState.activeTabID
+                detailView(for: tab.serviceID)
+                    .id(tab.serviceID)
+                    .environment(\.workspaceTabID, tab.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .opacity(isActive ? 1 : 0)
+                    .allowsHitTesting(isActive)
+                    .disabled(!isActive)
+                    .accessibilityHidden(!isActive)
+                    .zIndex(isActive ? 1 : 0)
+                    .transformPreference(ScreenTitleKey.self) { if !isActive { $0 = nil } }
+            }
+        }
+    }
+
     @ViewBuilder
-    private var detailView: some View {
-        if appState.selectedService == dashboardServiceID {
+    private func detailView(for serviceID: String) -> some View {
+        if serviceID == dashboardServiceID {
             DashboardView()
-        } else if let entry = appState.serviceCatalog.first(where: { $0.id == appState.selectedService }), entry.needsPackageInstall {
+        } else if let entry = appState.serviceCatalog.first(where: { $0.id == serviceID }), entry.needsPackageInstall {
             ServicePackageMissingView(entry: entry)
-        } else if let screen = ServiceScreen(rawValue: appState.selectedService) {
+        } else if let screen = ServiceScreen(rawValue: serviceID) {
             implementedView(for: screen)
         } else {
-            ServiceComingSoonView(entry: appState.serviceCatalog.first { $0.id == appState.selectedService })
+            ServiceComingSoonView(entry: appState.serviceCatalog.first { $0.id == serviceID })
         }
     }
 

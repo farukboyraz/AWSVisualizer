@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Every service's spend color - the same one in the chart, its tooltip,
-/// spend by service and all detail windows, whatever its rank in the period.
-/// The common services have a color of their own (no two alike); any other
-/// gets one from its name, so it never changes either. Grey is kept for "Other".
+/// Every service's spend color.
 enum DashboardServiceColor {
     static let other = Color(hex: "#94A3B8")
 
@@ -36,7 +33,6 @@ enum DashboardServiceColor {
     static func color(for name: String) -> Color {
         let key = key(name)
         if let index = known.firstIndex(of: key) { return palette[index] }
-        // FNV-1a: `hashValue` differs on every launch.
         var hash: UInt64 = 0xcbf29ce484222325
         for byte in key.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
         return palette[Int(hash % UInt64(palette.count))]
@@ -44,8 +40,7 @@ enum DashboardServiceColor {
 }
 
 extension View {
-    /// A list row's hover, like the service tiles': tinted fill, tinted
-    /// border, soft glow and a slight lift. Takes no extra room.
+    /// A list row's hover, like the service tiles': tinted fill, tinted border, soft glow and a slight lift.
     func dashboardRowHover(tint: Color) -> some View {
         modifier(DashboardRowHover(tint: tint))
     }

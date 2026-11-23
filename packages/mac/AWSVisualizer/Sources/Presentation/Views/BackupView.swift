@@ -7,8 +7,7 @@ private enum BackupItem: Hashable {
     case resource(String)
 }
 
-/// AWS Backup: the list panel groups backup plans, vaults and protected
-/// resources (plus a Jobs entry) the way the console's left menu does.
+/// AWS Backup: the list panel groups backup plans, vaults and protected resources.
 struct BackupView: View {
     /// Filters the list; a dashboard card's search lands here (ScreenFilterField).
     @State private var filter = ""
