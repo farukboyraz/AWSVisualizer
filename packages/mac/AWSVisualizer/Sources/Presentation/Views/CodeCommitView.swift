@@ -29,7 +29,33 @@ struct CodeCommitView: View {
                 }
             }, backTitle: "Repositories", detailTitle: isSearching ? appState.language.ccSearchTitle : selectedRepo?.repositoryName) {
                 repoListPanel
+                    .tourAnchor("cc.list")
             } detail: {
+                detailPanel
+                    .tourAnchor("cc.detail")
+            }
+            .task(id: "\(appState.currentProfile)-\(appState.currentRegion)") {
+                searchModel.reset()
+                await loadRepos()
+                await loadWorkspaceNames()
+            }
+        }
+        .onChange(of: guardsLeaving, initial: true) { _, on in updateLeaveGuard(on) }
+        .onDisappear { updateLeaveGuard(false) }
+        .task {
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if !Task.isCancelled, tabID == appState.activeTabID { appState.offerScreenTour(for: "codecommit") }
+        }
+        .sheet(isPresented: $showNewRepository) {
+            NewRepositorySheet {
+                showNewRepository = false
+                Task { await loadRepos() }
+            }
+        }
+    }
+
+    /// The right side: the search, the selected repository, or a prompt.
+    @ViewBuilder private var detailPanel: some View {
                 if isSearching {
                     CodeCommitSearchView(model: searchModel, repositories: repositoryNames, onOpen: open)
                 } else if let selectedRepo {
@@ -46,21 +72,6 @@ struct CodeCommitView: View {
                 } else {
                     EmptyStateView(message: "Select a repository")
                 }
-            }
-            .task(id: "\(appState.currentProfile)-\(appState.currentRegion)") {
-                searchModel.reset()
-                await loadRepos()
-                await loadWorkspaceNames()
-            }
-        }
-        .onChange(of: guardsLeaving, initial: true) { _, on in updateLeaveGuard(on) }
-        .onDisappear { updateLeaveGuard(false) }
-        .sheet(isPresented: $showNewRepository) {
-            NewRepositorySheet {
-                showNewRepository = false
-                Task { await loadRepos() }
-            }
-        }
     }
 
     private var repoListPanel: some View {
@@ -121,6 +132,7 @@ struct CodeCommitView: View {
         .padding(.leading, -5)
         .padding(.trailing, 12)
         .padding(.top, 4)
+        .tourAnchor("cc.search")
     }
 
     private var repositoryNames: [String] {

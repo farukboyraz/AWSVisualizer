@@ -92,11 +92,14 @@ struct DashboardView: View {
     var body: some View {
         AuthGuardedView {
             GeometryReader { geometry in
-                ScrollView {
-                    content(width: geometry.size.width - 56)
-                        .padding(28)
-                        .frame(maxWidth: 1500, alignment: .leading)
-                        .frame(maxWidth: .infinity)
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        content(width: geometry.size.width - 56)
+                            .padding(28)
+                            .frame(maxWidth: 1500, alignment: .leading)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .onChange(of: appState.activeTour) { _, run in scrollToTourStep(run, with: scroller) }
                 }
             }
             .task(id: loadKey) { await run() }
@@ -164,6 +167,13 @@ struct DashboardView: View {
                 )
             }
         }
+    }
+
+    /// Brings the dashboard part the tour highlights into view.
+    private func scrollToTourStep(_ run: TourRun?, with scroller: ScrollViewProxy) {
+        guard let anchor = run?.step?.anchors.first, anchor.hasPrefix("dash.") else { return }
+        let id = anchor == "dash.arrange" ? "tour.dash.header" : "tour.\(anchor)"
+        withAnimation(.easeInOut(duration: 0.3)) { scroller.scrollTo(id, anchor: .center) }
     }
 
     /// Once per launch: sections switched on whose packages are missing -> Yes installs them.

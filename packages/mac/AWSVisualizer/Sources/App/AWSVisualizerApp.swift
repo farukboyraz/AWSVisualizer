@@ -29,6 +29,16 @@ struct AWSVisualizerApp: App {
                 Toggle("Word Wrap", isOn: Binding(get: { appState.wordWrap }, set: { appState.wordWrap = $0 }))
                     .keyboardShortcut("z", modifiers: .option)
             }
+            CommandGroup(replacing: .help) {
+                Button(appState.language.tourStartGeneral) { appState.startTour(TourCatalog.generalID) }
+                    .disabled(!appState.isAuthenticated)
+                Menu(appState.language.tourTours) {
+                    ForEach(TourCatalog.all) { tour in
+                        Button(appState.language.tourTitle(tour)) { appState.startTour(tour.id) }
+                    }
+                }
+                .disabled(!appState.isAuthenticated)
+            }
         }
     }
 }

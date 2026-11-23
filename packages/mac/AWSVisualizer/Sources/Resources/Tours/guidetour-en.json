@@ -1,0 +1,104 @@
+{
+  "language": "en",
+  "ui": {
+    "tours": "Tours",
+    "toursHint": "Play a tour again.",
+    "start": "Start",
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "startGeneral": "Start the App Tour",
+    "toolbarHint": "Top right",
+    "stepCounter": "{index} / {total}"
+  },
+  "tours": {
+    "general": {
+      "title": "App tour",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to AWS Visualizer",
+          "text": "Browse your AWS accounts in one window, look into resources and keep an eye on costs. This short tour shows where everything is - about a minute."
+        },
+        "profile": {
+          "title": "Profile and region",
+          "text": "The picker at the top right switches the AWS profile - each profile is an account. Switching closes the open tabs and reloads the dashboard for that account. When a sign-in expires, a banner tells you."
+        },
+        "account": {
+          "title": "Account menu",
+          "text": "The profile picture opens the account details, region, language, appearance and Settings. Its Tours section (?) plays these tours again whenever you like."
+        },
+        "sidebar": {
+          "title": "Services",
+          "text": "The left menu lists the AWS services you picked. Search them at the top; right-click one to add it to favorites, open it in a new tab or add a dashboard card. Settings › Display can make the menu open on hover."
+        },
+        "tabs": {
+          "title": "Tabs",
+          "text": "Each service opens in a tab, and every tab keeps its place while you switch. Close one with its ✕ or a middle click."
+        },
+        "dashboard": {
+          "title": "Dashboard",
+          "text": "A summary of the account in use: profile, region, account and last update. The buttons on the right arrange the sections, open the settings and refresh the data."
+        },
+        "arrange": {
+          "title": "Arrange the dashboard",
+          "text": "This button switches to arranging: drag sections around, pick Small / Medium / Large, hide the ones you don't need."
+        },
+        "kpis": {
+          "title": "Summary cards",
+          "text": "Resources in total, services in use, this period's spend and services that need attention. Click a card for the details."
+        },
+        "spend": {
+          "title": "Spend",
+          "text": "Monthly or daily spend. The gear picks the period, chart type and colors; click a bar for that period's services."
+        },
+        "cards": {
+          "title": "My cards",
+          "text": "Cards of your own: an S3 folder's size, a DynamoDB query, a code search in CodeCommit, opening a pull request… + adds one."
+        },
+        "devtools": {
+          "title": "Dev Tools",
+          "text": "The right-hand panel has a terminal and Kiro CLI, so AWS commands run without leaving the app. Settings › Developer turns it on or off."
+        },
+        "done": {
+          "title": "You're all set",
+          "text": "The first time you open a service screen, a short tour of that screen comes up. Every tour is under profile picture › Tours and in the Help menu."
+        }
+      }
+    },
+    "codecommit": {
+      "title": "CodeCommit tour",
+      "steps": {
+        "repos": {
+          "title": "Repositories",
+          "text": "The account's repositories. The box at the top filters the list; the green check marks repositories with a local workspace."
+        },
+        "search": {
+          "title": "Search everywhere",
+          "text": "Searches every repository, branch, folder and file name - and file contents if you like. While it runs you can go elsewhere and come back with this button."
+        },
+        "detail": {
+          "title": "Repository",
+          "text": "A selected repository opens here: Files, Commits, Branches and Pull requests. Hover its name for the repository details."
+        }
+      }
+    },
+    "s3": {
+      "title": "S3 tour",
+      "steps": {
+        "path": {
+          "title": "Location",
+          "text": "Where you are: the bucket and its folders. Click a part to go back to it; with a bucket open, the search on the right finds files and folders."
+        },
+        "list": {
+          "title": "Buckets and files",
+          "text": "Buckets, folders and files. Click a folder to open it, a file to preview it - zip archives open like folders."
+        },
+        "preview": {
+          "title": "Preview",
+          "text": "The selected file: code is highlighted, images are shown. The buttons above open it full screen or download it."
+        }
+      }
+    }
+  }
+}

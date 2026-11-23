@@ -54,6 +54,7 @@ private enum SelectedFile: Equatable {
 struct S3View: View {
     @Environment(AppState.self) private var appState
     @Environment(\.apiService) private var api
+    @Environment(\.workspaceTabID) private var tabID
 
     @State private var bucketsState: LoadState<[S3Bucket]> = .loading
     @State private var selectedBucket: S3Bucket?
@@ -98,6 +99,7 @@ struct S3View: View {
             VStack(spacing: 0) {
                 ScreenTitle("S3")
                 locationBar
+                    .tourAnchor("s3.path")
                 Divider()
                 MasterDetailView(
                     initialWidth: 380, minWidth: 260, maxWidth: 640,
@@ -107,12 +109,18 @@ struct S3View: View {
                     showsBackBar: false
                 ) {
                     browserList
+                        .tourAnchor("s3.list")
                 } detail: {
                     previewPanel
+                        .tourAnchor("s3.preview")
                 }
             }
             .task(id: "\(appState.currentProfile)-\(appState.currentRegion)") {
                 await loadBuckets()
+            }
+            .task {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                if !Task.isCancelled, tabID == appState.activeTabID { appState.offerScreenTour(for: "s3") }
             }
             .sheet(isPresented: $showFullscreenPreview) {
                 fullscreenSheet

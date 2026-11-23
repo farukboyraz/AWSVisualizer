@@ -35,7 +35,7 @@ router.post('/profiles', async (req, res) => {
   }
 });
 
-// POST /api/profiles/delete { name } - removes the profile from
+// POST /api/profiles/delete { name } - Removes the profile from ~/.aws/config (and ~/.aws/credentials).
 router.post('/profiles/delete', async (req, res) => {
   try {
     const name = typeof req.body?.name === 'string' ? req.body.name : '';

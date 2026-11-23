@@ -682,6 +682,8 @@ struct BootView: View {
             appState.dashboardPrefs = loadedConfig.dashboard ?? .defaults
             appState.buttonColors = loadedConfig.buttonColors
             appState.defaultIDEBundleIdentifier = loadedConfig.defaultIdeBundleIdentifier
+            appState.seenTours = Set(loadedConfig.seenTours ?? [])
+            appState.hasLoadedSeenTours = true
         }
 
         pendingEntry = PendingEntry(profiles: profiles, active: activeProfile, identity: firstValid.identity)

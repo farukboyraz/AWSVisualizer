@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, SIDEBAR_MODES, saveButtonColors, saveDefaultIde, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
+import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, SIDEBAR_MODES, saveButtonColors, saveDefaultIde, saveSeenTours, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
 import { layoutProblems, readSizes, sizeProblems } from '../../config/dashboard-layout.js';
 
 import { findTemplate, validateParams } from '../../infrastructure/dashboard-cards/registry.js';
@@ -19,7 +19,7 @@ router.get('/config', async (_req, res) => {
   }
 });
 
-// PUT /api/config/dynamodb-auto-column-width - persist whether DynamoDB's
+// PUT /api/config/dynamodb-auto-column-width - Persist whether DynamoDB's grid auto-sizes columns to fit content vs. splitting width evenly.
 router.put('/config/dynamodb-auto-column-width', async (req, res) => {
   try {
     const { enabled } = req.body || {};
@@ -37,7 +37,7 @@ router.put('/config/dynamodb-auto-column-width', async (req, res) => {
   }
 });
 
-// PUT /api/config/dynamodb-item-view - persist the default view of
+// PUT /api/config/dynamodb-item-view - Persist the default view of DynamoDB's item popup ("json" | "dynamodb-json" | "form").
 router.put('/config/dynamodb-item-view', async (req, res) => {
   try {
     const { view } = req.body || {};
@@ -70,7 +70,7 @@ router.put('/config/code-theme', async (req, res) => {
   }
 });
 
-// PUT /api/config/view-preferences - layout mode (side by side / single
+// PUT /api/config/view-preferences - Layout mode (side by side / single page) and the default word wrap of text viewers.
 router.put('/config/view-preferences', async (req, res) => {
   try {
     const { layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode } = req.body || {};
@@ -101,7 +101,7 @@ router.put('/config/view-preferences', async (req, res) => {
   }
 });
 
-// PUT /api/config/dashboard - Settings › Display › Dashboard. The whole
+// PUT /api/config/dashboard - Settings › Display › Dashboard.
 router.put('/config/dashboard', async (req, res) => {
   try {
     const body = req.body || {};
@@ -156,7 +156,7 @@ router.put('/config/dashboard', async (req, res) => {
   }
 });
 
-// PUT /api/config/button-colors - persist Settings' per-kind AppButton
+// PUT /api/config/button-colors - Persist Settings' per-kind AppButton background colors.
 router.put('/config/button-colors', async (req, res) => {
   try {
     saveButtonColors(req.body || {});
@@ -169,7 +169,7 @@ router.put('/config/button-colors', async (req, res) => {
   }
 });
 
-// GET /api/config/raw - the literal ~/.awsvisualizer file contents, for the
+// GET /api/config/raw - The literal ~/.awsvisualizer file contents, for the Settings "view raw config" popup.
 router.get('/config/raw', async (_req, res) => {
   try {
     res.json({ text: readConfigFileRaw() });
@@ -265,7 +265,22 @@ router.put('/config/kiro-cli-panel', async (req, res) => {
   }
 });
 
-// PUT /api/config/default-ide - persist which IDE the "Open in <IDE>"
+// PUT /api/config/seen-tours - the guided tours already shown
+router.put('/config/seen-tours', async (req, res) => {
+  try {
+    const { tours } = req.body || {};
+    if (!Array.isArray(tours)) {
+      res.status(400).json({ error: 'tours must be an array of tour ids' });
+      return;
+    }
+    saveSeenTours(tours);
+    res.json(loadConfig());
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to update config', message: err.message });
+  }
+});
+
+// PUT /api/config/default-ide - Persist which IDE the "Open in <IDE>" control (OpenInIDEControl on the Swift side) preselects.
 router.put('/config/default-ide', async (req, res) => {
   try {
     const { bundleIdentifier } = req.body || {};

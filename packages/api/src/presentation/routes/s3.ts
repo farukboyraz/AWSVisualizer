@@ -70,7 +70,7 @@ router.get('/s3/search', async (req, res) => {
   }
 });
 
-// GET /api/s3/search-folder - delimiter-scoped search across every page of
+// GET /api/s3/search-folder - Delimiter-scoped search across every page of one folder (not just the first 1000-key page `listObjects` loads).
 router.get('/s3/search-folder', async (req, res) => {
   try {
     const profile = (req.query.profile as string) || '';

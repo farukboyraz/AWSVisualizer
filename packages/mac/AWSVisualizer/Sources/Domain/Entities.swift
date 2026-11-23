@@ -2063,6 +2063,8 @@ struct AppConfig: Codable {
     let dashboard: DashboardPrefs?
     let buttonColors: ButtonColorConfig
     let defaultIdeBundleIdentifier: String
+    /// Optional: older sidecars don't send it.
+    let seenTours: [String]?
 }
 
 struct AppConfigApp: Codable {

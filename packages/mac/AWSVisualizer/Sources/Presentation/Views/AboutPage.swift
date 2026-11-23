@@ -7,6 +7,7 @@ struct AboutPage: View {
     var onShowRawConfig: () -> Void
 
     @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
 
     private var language: AppLanguage { appState.language }
 
@@ -38,6 +39,15 @@ struct AboutPage: View {
                 Text("AWS Visualizer").font(.title2.bold())
                 Text("v\(AppVersion.display)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 Text(language.aboutTagline).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                OpenButton(language.tourStartGeneral, systemImage: "questionmark.circle") {
+                    dismiss()
+                    Task {
+                        try? await Task.sleep(nanoseconds: 400_000_000)
+                        appState.startTour(TourCatalog.generalID)
+                    }
+                }
+                .fixedSize()
+                .padding(.top, 4)
             }
         }
     }

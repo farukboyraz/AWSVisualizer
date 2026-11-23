@@ -30,6 +30,7 @@ struct MainView: View {
                 Color.clear.frame(width: collapsedSidebarWidth)
             } else {
                 SidebarView(isCollapsed: $isSidebarCollapsed, collapsedWidth: collapsedSidebarWidth, expandedWidth: sidebarWidth)
+                    .tourAnchor("sidebar")
             }
             Divider()
             VStack(spacing: 0) {
@@ -39,6 +40,7 @@ struct MainView: View {
                 }
                 if appState.maxTabs > 1 || appState.tabs.count > 1 {
                     TabBarView()
+                        .tourAnchor("tabbar")
                     Divider()
                 }
                 tabPages
@@ -55,10 +57,34 @@ struct MainView: View {
                     expandedWidth: terminalExpandedWidth,
                     tools: devTools
                 )
+                .tourAnchor("devtools")
             }
         }
         .overlay(alignment: .leading) {
-            if appState.sidebarMode == .hover { hoverSidebar }
+            if appState.sidebarMode == .hover { hoverSidebar.tourAnchor("sidebar") }
+        }
+        .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            if let run = appState.activeTour {
+                GeometryReader { proxy in
+                    TourOverlay(
+                        run: run,
+                        anchors: anchors,
+                        proxy: proxy,
+                        language: appState.language,
+                        onNext: { appState.nextTourStep() },
+                        onBack: { appState.previousTourStep() },
+                        onSkip: { appState.finishTour() }
+                    )
+                }
+            }
+        }
+        .task(id: "\(appState.hasLoadedSeenTours)|\(appState.needsServiceSelection)|\(showSettings)") {
+            guard !showSettings else { return }
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            if !Task.isCancelled { appState.offerGeneralTour() }
+        }
+        .onChange(of: appState.seenTours) { _, seen in
+            Task { try? await api.updateSeenTours(Array(seen).sorted()) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await appState.refreshProfiles(using: api) }
@@ -221,6 +247,7 @@ struct MainView: View {
                     .accessibilityHidden(!isActive)
                     .zIndex(isActive ? 1 : 0)
                     .transformPreference(ScreenTitleKey.self) { if !isActive { $0 = nil } }
+                    .transformPreference(TourAnchorKey.self) { if !isActive { $0 = [:] } }
             }
         }
     }

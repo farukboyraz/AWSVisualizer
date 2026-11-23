@@ -104,6 +104,31 @@ enum DashboardSnapshot {
                 .background(Color(nsColor: .windowBackgroundColor))
                 write(browser, name: "card-s3-browser", dir: dir)
             }
+            for (name, index) in [("tour-welcome", 0), ("tour-sidebar", 3), ("tour-kpis", 7)] {
+                let run = TourRun(tourID: TourCatalog.generalID, index: index)
+                let window = HStack(spacing: 0) {
+                    Color.secondary.opacity(0.15).frame(width: 220).tourAnchor("sidebar")
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("Dashboard").font(.largeTitle.bold()).frame(maxWidth: .infinity, alignment: .leading).tourAnchor("dash.header")
+                        HStack(spacing: 12) {
+                            ForEach(["dash.resourcesKpi", "dash.activeKpi", "dash.costKpi", "dash.attentionKpi"], id: \.self) { id in
+                                RoundedRectangle(cornerRadius: 10).fill(Color.blue.opacity(0.2)).frame(height: 110).tourAnchor(id)
+                            }
+                        }
+                        RoundedRectangle(cornerRadius: 10).fill(Color.green.opacity(0.2)).frame(height: 260).tourAnchor("dash.costTrend")
+                        Spacer()
+                    }
+                    .padding(24)
+                }
+                .frame(width: 1100, height: 680)
+                .background(Color(nsColor: .windowBackgroundColor))
+                .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+                    GeometryReader { proxy in
+                        TourOverlay(run: run, anchors: anchors, proxy: proxy, language: .tr, onNext: {}, onBack: {}, onSkip: {})
+                    }
+                }
+                write(window, name: name, dir: dir)
+            }
         }
         for (scheme, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSAppearance.current = NSAppearance(named: appearance)

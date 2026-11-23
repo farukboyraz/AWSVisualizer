@@ -1,0 +1,104 @@
+{
+  "language": "tr",
+  "ui": {
+    "tours": "Turlar",
+    "toursHint": "Bir turu tekrar izle.",
+    "start": "Başla",
+    "skip": "Turu atla",
+    "back": "Geri",
+    "next": "İleri",
+    "done": "Bitir",
+    "startGeneral": "Uygulama Turunu Başlat",
+    "toolbarHint": "Sağ üstte",
+    "stepCounter": "{index} / {total}"
+  },
+  "tours": {
+    "general": {
+      "title": "Uygulama turu",
+      "steps": {
+        "welcome": {
+          "title": "AWS Visualizer'a hoş geldin",
+          "text": "AWS hesaplarını tek pencereden gez, kaynakları incele, maliyetleri takip et. Bu kısa tur sana nerede ne olduğunu gösterecek - yaklaşık 1 dakika."
+        },
+        "profile": {
+          "title": "Profil ve bölge",
+          "text": "Sağ üstteki seçiciden AWS profilini değiştirirsin; her profil ayrı bir hesaptır. Profil değişince açık sekmeler kapanır ve dashboard o hesapla yeniden yüklenir. Oturumun süresi dolarsa üstte bir uyarı çıkar."
+        },
+        "account": {
+          "title": "Hesap menüsü",
+          "text": "Profil fotoğrafına tıklayınca hesap bilgisi, bölge, dil, görünüm ve Settings açılır. Buradaki Turlar (?) bölümünden bu turlara istediğin zaman tekrar bakabilirsin."
+        },
+        "sidebar": {
+          "title": "Servisler",
+          "text": "Sol menüde seçtiğin AWS servisleri var. Üstteki kutudan ara; bir servise sağ tıklayıp favorilere ekle, yeni sekmede aç ya da dashboard'a kart ekle. Settings › Display'den menüyü \"üzerine gelince açılır\" yapabilirsin."
+        },
+        "tabs": {
+          "title": "Sekmeler",
+          "text": "Her servis kendi sekmesinde açılır; sekmeler arasında geçince her biri kaldığı yerden devam eder. Sekmeyi ✕ ile ya da orta tıkla kapatırsın."
+        },
+        "dashboard": {
+          "title": "Dashboard",
+          "text": "Seçili hesabın özeti: profil, bölge, hesap ve son güncelleme. Sağdaki düğmelerle bölümleri düzenler, ayarları açar ve verileri yenilersin."
+        },
+        "arrange": {
+          "title": "Düzeni değiştir",
+          "text": "Bu düğmeyle düzenleme moduna geçersin: bölümleri sürükleyip bırak, Küçük / Orta / Büyük boyut seç, istemediğini gizle."
+        },
+        "kpis": {
+          "title": "Özet kartları",
+          "text": "Toplam kaynak, kullanılan servisler, bu dönemin harcaması ve dikkat isteyen servisler. Bir karta tıklayınca ayrıntılar açılır."
+        },
+        "spend": {
+          "title": "Harcama",
+          "text": "Aylık ya da günlük harcama grafiği. Dişli simgesinden dönemi, grafik türünü ve renkleri seçersin; bir çubuğa tıklayınca o dönemin servis dökümü açılır."
+        },
+        "cards": {
+          "title": "Kartlarım",
+          "text": "Kendi kartlarını ekle: bir S3 klasörünün boyutu, DynamoDB sorgusu, CodeCommit'te kod arama, pull request açma gibi. + ile yeni kart eklersin."
+        },
+        "devtools": {
+          "title": "Dev Tools",
+          "text": "Sağdaki panelde terminal ve Kiro CLI var; AWS komutlarını uygulamadan çıkmadan çalıştırırsın. Panel Settings › Developer'dan açılıp kapanır."
+        },
+        "done": {
+          "title": "Hazırsın",
+          "text": "Bir servis ekranını ilk kez açtığında o ekrana özel kısa bir tur çıkar. Turların hepsine profil fotoğrafı › Turlar'dan ve Help menüsünden ulaşabilirsin."
+        }
+      }
+    },
+    "codecommit": {
+      "title": "CodeCommit turu",
+      "steps": {
+        "repos": {
+          "title": "Repolar",
+          "text": "Hesaptaki repolar. Üstteki kutu listeyi filtreler; yeşil işaret yerelde çalışma alanı olan repoları gösterir."
+        },
+        "search": {
+          "title": "Detaylı arama",
+          "text": "Tüm repolarda, branch'lerde, klasörlerde, dosya adlarında ve istersen dosya içeriklerinde arar. Arama sürerken başka yere geçip bu düğmeyle geri dönebilirsin."
+        },
+        "detail": {
+          "title": "Repo ayrıntısı",
+          "text": "Bir repo seçince burada açılır: Dosyalar, Commit'ler, Branch'ler ve Pull request'ler. Repo adının üzerine gelince repo bilgileri görünür."
+        }
+      }
+    },
+    "s3": {
+      "title": "S3 turu",
+      "steps": {
+        "path": {
+          "title": "Konum",
+          "text": "Bulunduğun yer: bucket ve klasörler. Bir parçaya tıklayıp oraya dönersin; bucket açıkken sağdaki aramayla dosya ve klasör bulursun."
+        },
+        "list": {
+          "title": "Bucket ve dosyalar",
+          "text": "Bucket'lar, klasörler ve dosyalar. Klasöre tıklayınca içine girersin, dosyaya tıklayınca önizleme açılır; zip arşivlerinin içine de girebilirsin."
+        },
+        "preview": {
+          "title": "Önizleme",
+          "text": "Seçili dosyanın içeriği: kod renklendirilir, resimler gösterilir. Üstteki düğmelerle tam ekran açar ya da indirirsin."
+        }
+      }
+    }
+  }
+}

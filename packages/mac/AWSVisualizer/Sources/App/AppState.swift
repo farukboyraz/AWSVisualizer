@@ -419,6 +419,13 @@ final class AppState {
     /// Set while an answered leave runs, so it doesn't ask again.
     var isLeaveApproved = false
 
+    /// The guided tour on screen.
+    var activeTour: TourRun?
+    /// Tours already shown (persisted in ~/.awsvisualizer).
+    var seenTours: Set<String> = []
+    /// Whether the persisted list of seen tours has been read.
+    var hasLoadedSeenTours = false
+
     /// Opens a service, and in it one resource / tab when the screen supports it.
     func open(_ target: CardLinkTarget) {
         let hasLink = target.resource != nil || target.query != nil || target.prefix != nil || target.key != nil || target.codeSearch != nil

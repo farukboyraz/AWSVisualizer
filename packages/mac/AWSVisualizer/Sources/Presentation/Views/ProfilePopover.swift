@@ -30,6 +30,16 @@ struct ProfilePopover: View {
 
                 Divider()
 
+                TourListSection(language: appState.language) { id in
+                    dismiss()
+                    Task {
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        appState.startTour(id)
+                    }
+                }
+
+                Divider()
+
                 Button {
                     onOpenSettings()
                 } label: {

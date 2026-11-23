@@ -1427,6 +1427,10 @@ final class APIService: APIServiceProtocol {
         return try await put("/api/config/view-preferences", body: body)
     }
 
+    func updateSeenTours(_ tours: [String]) async throws -> AppConfig {
+        try await put("/api/config/seen-tours", body: ["tours": tours])
+    }
+
     func updateDynamoDbItemView(_ view: DynamoItemViewMode) async throws -> AppConfig {
         try await put("/api/config/dynamodb-item-view", body: ["view": view.rawValue])
     }

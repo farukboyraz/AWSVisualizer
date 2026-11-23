@@ -61,6 +61,8 @@ struct DashboardContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             header
+                .tourAnchor("dash.header")
+                .id("tour.dash.header")
             if !DashboardPrefs.Widget.allCases.contains(where: on) {
                 EmptyStateView(message: language.dashSectionsOff).frame(minHeight: 300)
             }
@@ -74,6 +76,8 @@ struct DashboardContent: View {
             } else {
                 DashboardRowsView(layout: prefs.layout, isOn: on, width: width, spacing: ctx.spacing) { widget, size in
                     section(widget, size: size)
+                        .tourAnchor("dash.\(widget.rawValue)")
+                        .id("tour.dash.\(widget.rawValue)")
                 }
             }
         }
@@ -122,6 +126,7 @@ struct DashboardContent: View {
                     EditButton(systemImage: "rectangle.3.group", compactSize: 30, help: language.dashArrange) {
                         withAnimation(.easeInOut(duration: 0.2)) { isArranging.toggle() }
                     }
+                    .tourAnchor("dash.arrange")
                 }
                 OpenButton(language.dsCustomize, systemImage: "slider.horizontal.3", compactSize: 30, action: onCustomize)
                 RefreshButton(compactSize: 30, isLoading: isRefreshing, help: language.dashRefresh, action: onRefresh)

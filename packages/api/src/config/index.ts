@@ -231,6 +231,8 @@ export interface AppConfig {
   buttonColors: ButtonColorConfig;
   /** Bundle identifier (e.g. `com.microsoft.VSCode`) of the IDE the "Open in <IDE>" control. */
   defaultIdeBundleIdentifier: string;
+  /** Guided tours already shown (ids). */
+  seenTours: string[];
   /** Services the user picked on first sign-in. */
   userDefaultServices: string[];
   /** Node / npm the sidecar last ran on (written on every start). */
@@ -356,6 +358,7 @@ const DEFAULT_CONFIG: AppConfig = {
   profileSessions: {},
   buttonColors: DEFAULT_BUTTON_COLORS,
   defaultIdeBundleIdentifier: '',
+  seenTours: [],
   userDefaultServices: [],
   runtime: {},
   packages: { sdkVersion: '', modulesDir: '', installed: {}, failures: {} },
@@ -492,6 +495,7 @@ export function loadConfig(): AppConfig {
       profileSessions: readProfileSessions(parsed.profileSessions),
       buttonColors: { ...DEFAULT_BUTTON_COLORS, ...parsed.buttonColors },
       defaultIdeBundleIdentifier: typeof parsed.defaultIdeBundleIdentifier === 'string' ? parsed.defaultIdeBundleIdentifier : DEFAULT_CONFIG.defaultIdeBundleIdentifier,
+      seenTours: readSeenTours(parsed.seenTours),
       userDefaultServices: Array.isArray(parsed.userDefaultServices) ? parsed.userDefaultServices.filter((x: unknown) => typeof x === 'string') : [],
       runtime: parsed.runtime && typeof parsed.runtime === 'object' ? parsed.runtime : {},
       packages: readPackageRecords(parsed.packages),
@@ -649,6 +653,22 @@ export function saveDynamoDbItemView(view: DynamoDbItemView): void {
 export function saveButtonColors(update: Partial<ButtonColorConfig>): void {
   const config = loadConfig();
   config.buttonColors = { ...config.buttonColors, ...update };
+  writeConfig(config);
+  cachedConfig = config;
+}
+
+export const MAX_TOUR_ID_LENGTH = 64;
+
+/** Tour ids: short names only, no repeats, at most 50. */
+export function readSeenTours(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter((x): x is string => typeof x === 'string' && /^[a-z0-9._-]+$/i.test(x) && x.length <= MAX_TOUR_ID_LENGTH);
+  return [...new Set(ids)].slice(0, 50);
+}
+
+export function saveSeenTours(tours: string[]): void {
+  const config = loadConfig();
+  config.seenTours = readSeenTours(tours);
   writeConfig(config);
   cachedConfig = config;
 }
