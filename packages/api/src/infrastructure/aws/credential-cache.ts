@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { fromIni } from '@aws-sdk/credential-providers';
 import { parseAwsConfig } from './config-parser.js';
+import { toolEnv } from '../tool-path.js';
 
 type Provider = ReturnType<typeof fromIni>;
 type Credentials = Awaited<ReturnType<Provider>>;
@@ -81,7 +82,7 @@ function resolveCredentials(profile: string): Promise<Credentials> {
 
 function exportCliCredentials(profile: string): Promise<Credentials> {
   return new Promise((resolve, reject) => {
-    execFile('aws', ['configure', 'export-credentials', '--profile', profile, '--format', 'process'], { timeout: 30000 }, (error, stdout, stderr) => {
+    execFile('aws', ['configure', 'export-credentials', '--profile', profile, '--format', 'process'], { env: toolEnv(), timeout: 30000 }, (error, stdout, stderr) => {
       if (error) {
         const message = (stderr || error.message).trim();
         reject(Object.assign(new Error(message || 'Could not get credentials from aws login'), { name: 'CredentialsProviderError' }));

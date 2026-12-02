@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { getWorkspacePath, saveWorkspacePath, removeWorkspacePath, listWorkspaces } from '../config/index.js';
 import { buildFileDiff } from './diff-utils.js';
+import { toolEnv } from './tool-path.js';
 import type { CodeCommitFileDiff } from '../domain/entities/index.js';
 
 const execFileAsync = promisify(execFile);
@@ -60,14 +61,22 @@ interface RawGitResult {
   exitCode: number;
 }
 
+const MISSING_CODECOMMIT_HELPER =
+  'This clone\'s remote uses codecommit://, which needs git-remote-codecommit. Install it with "pipx install git-remote-codecommit" (or pip3 install --user git-remote-codecommit) and try again.';
+
+/** Swaps git's "remote helper not found" output for an explanation of what to install. */
+function explainStderr(stderr: string): string {
+  return stderr.includes("'remote-codecommit' is not a git command") ? MISSING_CODECOMMIT_HELPER : stderr;
+}
+
 async function runGit(args: string[], cwd: string, timeoutMs = 180_000): Promise<RawGitResult> {
   try {
-    const { stdout, stderr } = await execFileAsync('git', args, { cwd, timeout: timeoutMs, maxBuffer: 1024 * 1024 * 20 });
+    const { stdout, stderr } = await execFileAsync('git', args, { cwd, env: toolEnv(), timeout: timeoutMs, maxBuffer: 1024 * 1024 * 20 });
     return { stdout, stderr, exitCode: 0 };
   } catch (err: any) {
     return {
       stdout: err.stdout ?? '',
-      stderr: err.stderr || err.message || 'git command failed',
+      stderr: explainStderr(err.stderr || err.message || 'git command failed'),
       exitCode: typeof err.code === 'number' ? err.code : 1,
     };
   }

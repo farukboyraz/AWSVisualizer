@@ -4,6 +4,7 @@ import { enableConfigPersistence, getPlatforms, isConfigPersisted, removePlatfor
 import { ensureSsoSession, normalizeStartUrl, parseAwsConfig, suggestSessionName } from '../../infrastructure/aws/config-parser.js';
 import { validTokenExpiries } from '../../infrastructure/aws/sso.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
+import { toolEnv } from '../../infrastructure/tool-path.js';
 
 /** First-run setup and access-portal ("platform") management. */
 const router = Router();
@@ -12,7 +13,7 @@ const SSO_REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;
 
 function awsCliAvailable(): Promise<boolean> {
   return new Promise((resolve) => {
-    execFile('aws', ['--version'], { timeout: 10000 }, (error) => resolve(!error));
+    execFile('aws', ['--version'], { env: toolEnv(), timeout: 10000 }, (error) => resolve(!error));
   });
 }
 

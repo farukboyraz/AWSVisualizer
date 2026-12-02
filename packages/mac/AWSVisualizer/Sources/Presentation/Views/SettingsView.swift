@@ -30,6 +30,9 @@ struct SettingsView: View {
     @State private var draftFileIconTheme: FileIconTheme = .colorful
     @State private var draftSidebarMode: SidebarMode = .push
     @State private var draftHistoryLayout: LayoutMode = .singlePage
+    @State private var draftDiffMode: DiffViewMode = .unified
+    @State private var draftDiffFullWidth = false
+    @State private var draftDiffFileListMode: SidebarMode = .push
     @State private var draftButtonColors = ButtonColorConfig.defaults
     @State private var draftDefaultIDEBundleIdentifier = ""
     @State private var draftSelectedServices: Set<String> = []
@@ -58,6 +61,9 @@ struct SettingsView: View {
             || draftFileIconTheme != appState.fileIconTheme
             || draftSidebarMode != appState.sidebarMode
             || draftHistoryLayout != appState.historyLayout
+            || draftDiffMode != appState.diffMode
+            || draftDiffFullWidth != appState.diffFullWidth
+            || draftDiffFileListMode != appState.diffFileListMode
             || draftButtonColors != appState.buttonColors
             || draftDefaultIDEBundleIdentifier != appState.defaultIDEBundleIdentifier
             || draftSelectedServices != Set(appState.selectedServiceIDs)
@@ -80,7 +86,7 @@ struct SettingsView: View {
             || draftFileIconTheme != appState.fileIconTheme
             || draftSidebarMode != appState.sidebarMode
             || draftCodeTheme != appState.codeTheme { pages.insert(.display) }
-        if draftHistoryLayout != appState.historyLayout { pages.insert(.displayCodeCommit) }
+        if draftHistoryLayout != appState.historyLayout || draftDiffMode != appState.diffMode || draftDiffFullWidth != appState.diffFullWidth || draftDiffFileListMode != appState.diffFileListMode { pages.insert(.displayCodeCommit) }
         if draftDashboard.normalized != appState.dashboardPrefs.normalized { pages.insert(.dashboard) }
         if draftDefaultServices != Set(appState.userDefaultServiceIDs) { pages.insert(.defaultServices) }
         if draftButtonColors != appState.buttonColors { pages.insert(.buttons) }
@@ -241,6 +247,31 @@ struct SettingsView: View {
                 )
             }
             Text("CodeCommit → Files → History: Single page opens it over the file (Content switches back); Side by side splits the pane - code left, history right, drag the divider to resize.")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+            Divider().padding(.vertical, 4)
+            Text("Pull requests and comparisons")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Text("Open diffs in")
+                Spacer()
+                MultiSwitchBox(
+                    selection: $draftDiffMode,
+                    options: DiffViewMode.allCases.map { ($0, $0.rawValue) },
+                    segmentWidth: 70
+                )
+            }
+            LabeledSwitchBox(title: "Full width and height (fill the window)", isOn: $draftDiffFullWidth)
+            HStack {
+                Text("File list")
+                Spacer()
+                MultiSwitchBox(
+                    selection: $draftDiffFileListMode,
+                    options: SidebarMode.allCases.map { ($0, appState.language.sidebarModeLabel($0)) }
+                )
+            }
+            Text("Pull requests, commit changes, branch comparisons, history and Compare Workspace open in this view. Unified: changes in one column · Split: old and new side by side · File: the whole old and new file side by side. Full width and height opens these popups filling the app window; the ↙↗ button next to Close switches back to the normal size. File list works like the left menu: beside the diff (narrows it), or a strip that opens over the diff while the mouse is on it.")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
@@ -455,6 +486,9 @@ struct SettingsView: View {
             draftFileIconTheme = appState.fileIconTheme
             draftSidebarMode = appState.sidebarMode
             draftHistoryLayout = appState.historyLayout
+            draftDiffMode = appState.diffMode
+            draftDiffFullWidth = appState.diffFullWidth
+            draftDiffFileListMode = appState.diffFileListMode
             draftDashboard = appState.dashboardPrefs
             draftDefaultServices = Set(appState.userDefaultServiceIDs)
             draftButtonColors = appState.buttonColors
@@ -500,8 +534,12 @@ struct SettingsView: View {
                 _ = try await api.updateCodeTheme(draftCodeTheme)
                 appState.codeTheme = draftCodeTheme
             }
-            if draftLayoutMode != appState.layoutMode || draftWordWrap != appState.wordWrapDefault || draftFileIconTheme != appState.fileIconTheme || draftHistoryLayout != appState.historyLayout || draftSidebarMode != appState.sidebarMode {
-                _ = try await api.updateViewPreferences(layoutMode: draftLayoutMode, wordWrap: draftWordWrap, fileIconTheme: draftFileIconTheme, historyLayout: draftHistoryLayout, sidebarMode: draftSidebarMode)
+            if draftLayoutMode != appState.layoutMode || draftWordWrap != appState.wordWrapDefault || draftFileIconTheme != appState.fileIconTheme || draftHistoryLayout != appState.historyLayout || draftSidebarMode != appState.sidebarMode
+                || draftDiffMode != appState.diffMode || draftDiffFullWidth != appState.diffFullWidth || draftDiffFileListMode != appState.diffFileListMode {
+                _ = try await api.updateViewPreferences(layoutMode: draftLayoutMode, wordWrap: draftWordWrap, fileIconTheme: draftFileIconTheme, historyLayout: draftHistoryLayout, sidebarMode: draftSidebarMode, diffMode: draftDiffMode, diffFullWidth: draftDiffFullWidth, diffFileListMode: draftDiffFileListMode)
+                appState.diffFileListMode = draftDiffFileListMode
+                appState.diffMode = draftDiffMode
+                appState.diffFullWidth = draftDiffFullWidth
                 appState.sidebarMode = draftSidebarMode
                 appState.historyLayout = draftHistoryLayout
                 appState.fileIconTheme = draftFileIconTheme

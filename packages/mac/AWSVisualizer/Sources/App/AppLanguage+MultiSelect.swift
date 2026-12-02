@@ -12,4 +12,5 @@ extension AppLanguage {
     var msSearchOrAdd: String { m("Search, or type and press Return to add", "Ara ya da yazıp Return ile ekle") }
     func msAddHint(_ value: String) -> String { m("Return adds \"\(value)\"", "Return \"\(value)\" ekler") }
     var msNoMatch: String { m("No match", "Eşleşen yok") }
+    var msMiddleClickHint: String { m("Middle-click to remove", "Kaldırmak için orta tuşla tıklayın") }
 }

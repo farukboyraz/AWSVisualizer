@@ -80,7 +80,7 @@ struct MultiSelectComboBox: View {
 
     private static let font = NSFont.systemFont(ofSize: 10)
     /// A token's padding, ✕ and the gap to the next one.
-    private static let tokenChrome: CGFloat = 6 + 3 + 3 + 11 + 3
+    private static let tokenChrome: CGFloat = 6 + 3 + 3 + 12 + 3
 
     private static func textWidth(_ text: String) -> CGFloat {
         ceil((text as NSString).size(withAttributes: [.font: font]).width) + 1
@@ -127,24 +127,18 @@ struct MultiSelectComboBox: View {
         }
     }
 
+    /// A chosen value: ✕ (or a middle click) removes it.
     private func token(_ title: String, weight: Font.Weight = .regular, help: String? = nil, remove: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 3) {
             Text(title).font(.caption.weight(weight)).lineLimit(1)
-            Button(action: action) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 7, weight: .bold))
-                    .foregroundStyle(Color.red.opacity(0.6))
-                    .frame(width: 11, height: 11)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(remove)
+            TabCloseButton(size: 12, cornerRadius: 6, iconSize: 6, help: remove, action: action)
         }
         .padding(.leading, 6)
         .padding(.trailing, 3)
         .frame(height: 18)
         .background(Color.secondary.opacity(0.16), in: Capsule())
-        .modifier(OptionalHelp(text: help))
+        .modifier(OptionalHelp(text: help.map { "\($0)\n\(language.msMiddleClickHint)" } ?? language.msMiddleClickHint))
+        .background { MiddleClickMonitor(action: action) }
     }
 }
 

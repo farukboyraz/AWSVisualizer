@@ -400,6 +400,12 @@ final class AppState {
     var sidebarMode: SidebarMode = .push
     /// CodeCommit file History over the file or next to it (Settings, persisted).
     var historyLayout: LayoutMode = .singlePage
+    /// How pull request and compare diffs open (Settings › Display › CodeCommit, persisted).
+    var diffMode: DiffViewMode = .unified
+    /// Whether CodeCommit's diff and history popups open filling the window (Settings › Display › CodeCommit, persisted).
+    var diffFullWidth = false
+    /// The diff popups' file list beside the diff or over it on hover (Settings › Display › CodeCommit, persisted).
+    var diffFileListMode: SidebarMode = .push
     /// Settings › Display › Dashboard.
     var dashboardPrefs = DashboardPrefs.defaults
     /// The dashboard asked this session whether to install the packages its sections need (asked at most once per launch).

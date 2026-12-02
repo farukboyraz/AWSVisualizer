@@ -15,6 +15,16 @@ struct LocalWorkspaceDiffView: View {
     @State private var diffMode: DiffViewMode = .unified
     @State private var fileListHidden = false
 
+    /// Opens in the diff view chosen in Settings › Display › CodeCommit.
+    private func applyDiffPreferences() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            diffMode = appState.diffMode
+            fileListHidden = appState.diffMode != .unified
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -26,6 +36,7 @@ struct LocalWorkspaceDiffView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                SheetMaximizeButton(startsMaximized: appState.diffFullWidth)
                 SecondaryButton("Close") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -33,13 +44,16 @@ struct LocalWorkspaceDiffView: View {
 
             Divider()
 
-            ResizableSplitView(initialWidth: 320, minWidth: 240, maxWidth: 520, leftHidden: fileListHidden) {
+            DiffFileListContainer(mode: appState.diffFileListMode, fileListHidden: fileListHidden, fileCount: filesState.loadedValue?.count,
+                                  initialWidth: 320, minWidth: 240, maxWidth: 520) {
                 fileListPanel
-            } right: {
+            } diff: {
                 fileDiffPanel
             }
         }
-        .frame(minWidth: 1100, idealWidth: 1400, maxWidth: .infinity, minHeight: 720, idealHeight: 860, maxHeight: .infinity)
+        .largeSheetFrame(width: 1300, height: 790)
+        .resizableSheet(minWidth: 900, minHeight: 560)
+        .onAppear(perform: applyDiffPreferences)
         .task {
             await loadFiles()
         }
@@ -116,7 +130,7 @@ struct LocalWorkspaceDiffView: View {
                 } else if fileDiff.hunks.isEmpty {
                     EmptyStateView(message: "No textual changes")
                 } else {
-                    FileDiffContentView(fileDiff: fileDiff, mode: $diffMode, fileListHidden: $fileListHidden, loadFullFile: {
+                    FileDiffContentView(fileDiff: fileDiff, mode: $diffMode, fileListHidden: appState.diffFileListMode == .hover ? nil : $fileListHidden, loadFullFile: {
                         try await api.getLocalWorkspaceFileDiff(profile: appState.currentProfile, region: appState.currentRegion, name: repositoryName, branch: branch, path: fileDiff.path, fullFile: true)
                     })
                 }

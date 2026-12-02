@@ -29,7 +29,10 @@ struct SelectableTextView: NSViewRepresentable {
         scrollView.borderType = .noBorder
 
         scrollView.autohidesScrollers = true
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
         textView.textStorage?.setAttributedString(attributedString)
+        FindRouter.register(scrollView)
         let wrap = context.environment.wordWrap
         DispatchQueue.main.async { scrollView.applyWordWrap(wrap) }
         context.coordinator.lastWrap = wrap

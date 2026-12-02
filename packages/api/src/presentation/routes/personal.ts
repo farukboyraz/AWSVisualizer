@@ -10,6 +10,7 @@ import {
 import { invalidateCredentials } from '../../infrastructure/aws/credential-cache.js';
 import { getCallerIdentity } from '../../infrastructure/aws/sts.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
+import { toolEnv } from '../../infrastructure/tool-path.js';
 
 /** Personal AWS accounts: accounts the user signs in to directly (root or IAM user), outside IAM Identity Center. */
 const router = Router();
@@ -18,7 +19,7 @@ const REGION = /^[a-z]{2}(-[a-z]+)+-\d$/;
 
 function cliVersion(): Promise<string | undefined> {
   return new Promise((resolve) => {
-    execFile('aws', ['--version'], { timeout: 10000 }, (error, stdout, stderr) => {
+    execFile('aws', ['--version'], { env: toolEnv(), timeout: 10000 }, (error, stdout, stderr) => {
       if (error) return resolve(undefined);
       const match = `${stdout} ${stderr}`.match(/aws-cli\/(\d+\.\d+\.\d+)/);
       resolve(match?.[1]);
@@ -72,7 +73,7 @@ router.post('/personal-accounts/login', async (req, res) => {
     }
     ensureProfileSection(profile, region);
     await new Promise<void>((resolve, reject) => {
-      execFile('aws', ['login', '--profile', profile, '--region', region], { timeout: 300000 }, (error, _stdout, stderr) => {
+      execFile('aws', ['login', '--profile', profile, '--region', region], { env: toolEnv(), timeout: 300000 }, (error, _stdout, stderr) => {
         if (error) reject(new Error((stderr || error.message).trim()));
         else resolve();
       });

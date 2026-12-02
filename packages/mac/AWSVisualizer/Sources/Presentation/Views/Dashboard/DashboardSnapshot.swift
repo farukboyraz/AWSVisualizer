@@ -129,6 +129,33 @@ enum DashboardSnapshot {
                 }
                 write(window, name: name, dir: dir)
             }
+            var lines: [[String: String]] = []
+            for i in 0..<120 {
+                let type = (20..<26).contains(i) ? "del" : (60..<64).contains(i) || (90..<92).contains(i) ? "add" : (40..<43).contains(i) ? (i % 2 == 0 ? "del" : "add") : "context"
+                lines.append(["type": type, "text": "line \(i)"])
+            }
+            let diffJSON = try? JSONSerialization.data(withJSONObject: ["path": "src/app.ts", "changeType": "M", "binary": false, "additions": 8, "deletions": 8, "hunks": [["header": "@@ -1,112 +1,112 @@", "lines": lines]]])
+            if let diffJSON, let diff = try? JSONDecoder().decode(CodeCommitFileDiff.self, from: diffJSON) {
+                let documents = DiffDocumentBuilder.build(diff, theme: CodeThemeID.vscode.theme)
+                for (name, marks) in [("unified", documents.unifiedMarks), ("split", documents.splitMarks)] {
+                    let scroller = DiffMarkScroller(frame: NSRect(x: 0, y: 0, width: 18, height: 420))
+                    scroller.knobProportion = 0.2
+                    scroller.doubleValue = 0.3
+                    scroller.isEnabled = true
+                    scroller.marks = marks
+                    if let rep = scroller.bitmapImageRepForCachingDisplay(in: scroller.bounds) {
+                        scroller.cacheDisplay(in: scroller.bounds, to: rep)
+                        try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("diff-scroller-\(name).png"))
+                        print("wrote diff-scroller-\(name).png")
+                    }
+                }
+                let strip = DiffMarkStrip(marks: documents.splitMarks).frame(height: 420).background(Color.gray.opacity(0.15))
+                write(strip, name: "diff-wrapped-strip", dir: dir)
+            }
+            let combo = MultiSelectComboBox(options: ["payment-api", "web", "infra"].map { MultiSelectOption($0) }, selection: .constant(["payment-api", "web"]), summary: .tokens(abbreviateTo: 6), emptyTitle: "Repo", width: 260)
+                .padding(12)
+                .background(Color(nsColor: .windowBackgroundColor))
+            write(combo, name: "multiselect-tokens", dir: dir)
         }
         for (scheme, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSAppearance.current = NSAppearance(named: appearance)

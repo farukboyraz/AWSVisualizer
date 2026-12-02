@@ -1417,8 +1417,11 @@ final class APIService: APIServiceProtocol {
         try await put("/api/config/code-theme", body: ["theme": theme.rawValue])
     }
 
-    func updateViewPreferences(layoutMode: LayoutMode? = nil, wordWrap: Bool? = nil, fileIconTheme: FileIconTheme? = nil, historyLayout: LayoutMode? = nil, sidebarMode: SidebarMode? = nil) async throws -> AppConfig {
+    func updateViewPreferences(layoutMode: LayoutMode? = nil, wordWrap: Bool? = nil, fileIconTheme: FileIconTheme? = nil, historyLayout: LayoutMode? = nil, sidebarMode: SidebarMode? = nil, diffMode: DiffViewMode? = nil, diffFullWidth: Bool? = nil, diffFileListMode: SidebarMode? = nil) async throws -> AppConfig {
         var body: [String: Any] = [:]
+        if let diffFileListMode { body["diffFileListMode"] = diffFileListMode.rawValue }
+        if let diffMode { body["diffMode"] = diffMode.storageKey }
+        if let diffFullWidth { body["diffFullWidth"] = diffFullWidth }
         if let sidebarMode { body["sidebarMode"] = sidebarMode.rawValue }
         if let historyLayout { body["historyLayout"] = historyLayout.rawValue }
         if let fileIconTheme { body["fileIconTheme"] = fileIconTheme.rawValue }
@@ -1943,8 +1946,17 @@ enum APIError: LocalizedError {
             return AppLanguage.current.validationMessage(ValidationFailure.from(body: body)!)
         case .httpError(_, let body) where CardInputFailure.from(body: body) != nil:
             return CardInputFailure.from(body: body)!.text(AppLanguage.current)
-        case .httpError(let code, let body): return "HTTP \(code): \(body)"
+        case .httpError(let code, let body): return Self.serverMessage(in: body) ?? "HTTP \(code): \(body)"
         }
+    }
+
+    /// The `error` text of a sidecar error body (`{"error": "..."}`), trimmed.
+    private static func serverMessage(in body: String) -> String? {
+        guard let data = body.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let message = (object["error"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !message.isEmpty else { return nil }
+        return message
     }
 
     /// The session itself was rejected (expired / invalid credentials).

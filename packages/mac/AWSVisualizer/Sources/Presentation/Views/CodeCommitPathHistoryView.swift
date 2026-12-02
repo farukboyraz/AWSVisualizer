@@ -27,7 +27,7 @@ struct CodeCommitPathHistoryView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                SheetMaximizeButton()
+                SheetMaximizeButton(startsMaximized: appState.diffFullWidth)
                 SecondaryButton("Close") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -58,7 +58,7 @@ struct CodeCommitPathHistoryView: View {
                 }
             }
         }
-        .frame(minWidth: 620, idealWidth: 900, maxWidth: .infinity, minHeight: 420, idealHeight: 680, maxHeight: .infinity)
+        .largeSheetFrame(width: 820, height: 470)
         .resizableSheet(minWidth: 620, minHeight: 420)
         .task {
             await load()

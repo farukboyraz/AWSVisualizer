@@ -40,19 +40,12 @@ struct ProfilePopover: View {
 
                 Divider()
 
-                Button {
-                    onOpenSettings()
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
+                VStack(spacing: 2) {
+                    ProfileMenuRow(title: "Settings", icon: "gearshape", action: onOpenSettings)
+                    ProfileMenuRow(title: "Logout", icon: "rectangle.portrait.and.arrow.right", isDestructive: true) {
+                        showLogoutConfirmation = true
+                    }
                 }
-                .buttonStyle(.borderless)
-
-                Button(role: .destructive) {
-                    showLogoutConfirmation = true
-                } label: {
-                    Label("Logout", systemImage: "rectangle.portrait.and.arrow.right")
-                }
-                .buttonStyle(.borderless)
                 .confirmationDialog("Are you sure you want to logout?", isPresented: $showLogoutConfirmation) {
                     Button("Logout", role: .destructive) {
                         Task { await performLogout() }
@@ -83,5 +76,38 @@ struct ProfilePopover: View {
         if let environments = try? await api.getAccessibleEnvironments() {
             appState.accessibleEnvironments = environments
         }
+    }
+}
+
+/// A full-width row of the account menu, highlighted under the mouse like the Tours rows and the sidebar.
+private struct ProfileMenuRow: View {
+    let title: String
+    let icon: String
+    var isDestructive = false
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    private var tint: Color { isDestructive ? .red : .accentColor }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .foregroundStyle(isDestructive ? Color.red : Color.secondary)
+                    .frame(width: 18)
+                Text(title)
+                    .foregroundStyle(isDestructive ? Color.red : Color.primary)
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 26)
+            .background(tint.opacity(isHovering ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovering)
     }
 }

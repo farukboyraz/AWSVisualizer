@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, SIDEBAR_MODES, saveButtonColors, saveDefaultIde, saveSeenTours, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
+import { loadConfig, updateDefaultRegion, saveMaxTabs, saveTerminalPanelEnabled, saveKiroCliPanelEnabled, saveDynamoDbAutoColumnWidth, saveDynamoDbItemView, DYNAMODB_ITEM_VIEWS, saveCodeTheme, CODE_THEMES, saveViewPreferences, LAYOUT_MODES, FILE_ICON_THEMES, HISTORY_LAYOUTS, DIFF_MODES, SIDEBAR_MODES, saveButtonColors, saveDefaultIde, saveSeenTours, readConfigFileRaw, saveDevTools, readDashboardPrefs, saveDashboardPrefs, DASHBOARD_WIDGETS, COST_VIEWS, COST_MONTH_RANGES, DASHBOARD_COLOR_STYLES, DASHBOARD_SERVICE_LAYOUTS, REFRESH_MINUTES_MAX, MAX_CARDS, readDashboardCard } from '../../config/index.js';
 import { layoutProblems, readSizes, sizeProblems } from '../../config/dashboard-layout.js';
 
 import { findTemplate, validateParams } from '../../infrastructure/dashboard-cards/registry.js';
@@ -70,10 +70,22 @@ router.put('/config/code-theme', async (req, res) => {
   }
 });
 
-// PUT /api/config/view-preferences - Layout mode (side by side / single page) and the default word wrap of text viewers.
+// PUT /api/config/view-preferences - Layout mode, word wrap, icons, sidebar, file history and how diffs open.
 router.put('/config/view-preferences', async (req, res) => {
   try {
-    const { layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode } = req.body || {};
+    const { layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode, diffMode, diffFullWidth, diffFileListMode } = req.body || {};
+    if (diffFileListMode !== undefined && !SIDEBAR_MODES.includes(diffFileListMode)) {
+      res.status(400).json({ error: `diffFileListMode must be one of ${SIDEBAR_MODES.join(', ')}` });
+      return;
+    }
+    if (diffMode !== undefined && !DIFF_MODES.includes(diffMode)) {
+      res.status(400).json({ error: `diffMode must be one of ${DIFF_MODES.join(', ')}` });
+      return;
+    }
+    if (diffFullWidth !== undefined && typeof diffFullWidth !== 'boolean') {
+      res.status(400).json({ error: 'diffFullWidth must be a boolean' });
+      return;
+    }
     if (sidebarMode !== undefined && !SIDEBAR_MODES.includes(sidebarMode)) {
       res.status(400).json({ error: `sidebarMode must be one of ${SIDEBAR_MODES.join(', ')}` });
       return;
@@ -94,7 +106,7 @@ router.put('/config/view-preferences', async (req, res) => {
       res.status(400).json({ error: 'wordWrap must be a boolean' });
       return;
     }
-    saveViewPreferences({ layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode });
+    saveViewPreferences({ layoutMode, wordWrap, fileIconTheme, historyLayout, sidebarMode, diffMode, diffFullWidth, diffFileListMode });
     res.json(loadConfig());
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to update config', message: err.message });

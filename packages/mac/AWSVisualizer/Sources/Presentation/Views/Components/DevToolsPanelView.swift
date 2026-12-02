@@ -119,6 +119,7 @@ struct DevToolsPanelView: View {
     @State private var installed: [String: String]?
     @State private var renamingTabID: UUID?
     @State private var renameText = ""
+    @State private var showCloseAllConfirmation = false
 
     init(isCollapsed: Binding<Bool>, collapsedWidth: CGFloat, expandedWidth: CGFloat, tools: [DevTool]) {
         self._isCollapsed = isCollapsed
@@ -181,6 +182,12 @@ struct DevToolsPanelView: View {
                 renamingTabID = nil
             }
             Button("Cancel", role: .cancel) { renamingTabID = nil }
+        }
+        .confirmationDialog("Close all sessions?", isPresented: $showCloseAllConfirmation, titleVisibility: .visible) {
+            Button("Close All Sessions", role: .destructive) { closeAllTabs() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Programs still running in them stop.")
         }
     }
 
@@ -282,42 +289,45 @@ struct DevToolsPanelView: View {
         .help("New session")
     }
 
+    /// A session tab, like the main tab bar's: ✕ or a middle click closes it.
     private func tabChip(_ tab: DevToolsTabItem) -> some View {
         let isActive = tab.id == activeTabID
-        return HStack(spacing: 5) {
+        return HStack(spacing: 6) {
             Image(systemName: tab.tool.icon)
+                .font(.caption)
             Text(tab.title)
+                .font(.caption)
                 .lineLimit(1)
-            Button {
+            TabCloseButton(help: "Close session (or middle-click the tab)") {
                 closeTab(tab)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .frame(width: 14, height: 14)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .opacity(isActive ? 0.7 : 0.35)
         }
-        .font(.system(size: 12, weight: .medium))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .frame(minHeight: 18)
         .foregroundStyle(isActive ? Color.primary : Color.secondary)
-        .background(
-            isActive ? Color.secondary.opacity(0.18) : .clear,
-            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-        )
+        .padding(.leading, 10)
+        .padding(.trailing, 5)
+        .padding(.vertical, 4)
+        .background(isActive ? Color.accentColor.opacity(0.15) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
         .onTapGesture {
             activeTabID = tab.id
+        }
+        .background {
+            MiddleClickMonitor { closeTab(tab) }
         }
         .contextMenu {
             Button("Rename") {
                 renameText = tab.title
                 renamingTabID = tab.id
             }
-            Button("Close", role: .destructive) { closeTab(tab) }
+            Divider()
+            Button("Close Session") { closeTab(tab) }
+            Button("Close Other Sessions") { closeOtherTabs(keeping: tab) }
+                .disabled(tabs.count <= 1)
+            Button("Close All Sessions") { showCloseAllConfirmation = true }
         }
+        .animation(.easeInOut(duration: 0.15), value: isActive)
     }
 
     private var collapsedStrip: some View {
@@ -374,6 +384,16 @@ struct DevToolsPanelView: View {
         tab.launch = makeLaunch(tool)
         tabs.append(tab)
         activeTabID = tab.id
+    }
+
+    private func closeOtherTabs(keeping tab: DevToolsTabItem) {
+        tabs.removeAll { $0.id != tab.id }
+        activeTabID = tab.id
+    }
+
+    private func closeAllTabs() {
+        tabs.removeAll()
+        activeTabID = nil
     }
 
     private func closeTab(_ tab: DevToolsTabItem) {

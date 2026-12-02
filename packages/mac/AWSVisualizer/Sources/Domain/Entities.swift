@@ -2060,6 +2060,12 @@ struct AppConfig: Codable {
     let sidebarMode: String?
     let historyLayout: String?
     /// Optional: older sidecars don't send it.
+    let diffMode: String?
+    /// Optional: older sidecars don't send it.
+    let diffFullWidth: Bool?
+    /// Optional: older sidecars don't send it.
+    let diffFileListMode: String?
+    /// Optional: older sidecars don't send it.
     let dashboard: DashboardPrefs?
     let buttonColors: ButtonColorConfig
     let defaultIdeBundleIdentifier: String

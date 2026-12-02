@@ -491,11 +491,3 @@ struct CodeCommitTriggersSection: View {
         }
     }
 }
-
-private extension LoadState {
-    /// Read-only convenience for a screen that treats `.loaded`/`.empty` the same way.
-    var loadedValue: Value? {
-        if case .loaded(let value) = self { return value }
-        return nil
-    }
-}

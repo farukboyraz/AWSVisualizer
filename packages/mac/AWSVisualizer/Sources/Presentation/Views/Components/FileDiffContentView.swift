@@ -8,6 +8,16 @@ enum DiffViewMode: String, CaseIterable {
     case file = "File"
 }
 
+extension DiffViewMode {
+    /// The value saved in ~/.awsvisualizer (`unified`, `split`, `file`).
+    var storageKey: String { rawValue.lowercased() }
+
+    init?(storageKey: String) {
+        guard let mode = Self.allCases.first(where: { $0.storageKey == storageKey }) else { return nil }
+        self = mode
+    }
+}
+
 /// A / M / D in a small circle, with Added / Modified / Deleted on hover.
 struct ChangeTypeBadge: View {
     let changeType: String
@@ -70,7 +80,7 @@ struct FileDiffContentView: View {
                         if wordWrap {
                             WrappedDiffView(left: documents.unified, right: nil, theme: theme, splitFraction: $splitFraction, commentedLines: commentedLines, onLineTap: onLineTap)
                         } else {
-                            DiffTextView(document: documents.unified, theme: theme, commentedLines: commentedLines, onLineTap: onLineTap)
+                            DiffTextView(document: documents.unified, theme: theme, marks: documents.unifiedMarks, commentedLines: commentedLines, onLineTap: onLineTap)
                         }
                     case .split, .file:
                         splitBody(documents)
@@ -173,7 +183,7 @@ struct FileDiffContentView: View {
             let total = max(geo.size.width, 1)
             let leftWidth = min(max(total * splitFraction, 160), max(total - 160, 160))
             HStack(spacing: 0) {
-                DiffTextView(document: documents.left, theme: theme, sync: scrollSync, commentedLines: commentedLines, onLineTap: onLineTap)
+                DiffTextView(document: documents.left, theme: theme, marks: documents.splitMarks, sync: scrollSync, commentedLines: commentedLines, onLineTap: onLineTap)
                     .frame(width: leftWidth)
                 Divider()
                     .overlay(
@@ -194,7 +204,7 @@ struct FileDiffContentView: View {
                                     .onEnded { _ in dragStartFraction = nil }
                             )
                     )
-                DiffTextView(document: documents.right, theme: theme, sync: scrollSync, commentedLines: commentedLines, onLineTap: onLineTap)
+                DiffTextView(document: documents.right, theme: theme, marks: documents.splitMarks, sync: scrollSync, commentedLines: commentedLines, onLineTap: onLineTap)
             }
         }
     }
@@ -244,6 +254,42 @@ struct DiffDocuments: @unchecked Sendable {
     let unified: DiffDocument
     let left: DiffDocument
     let right: DiffDocument
+
+    /// Changed rows of the Unified column.
+    var unifiedMarks: DiffScrollMarks { DiffScrollMarks(rows: unified.kinds, other: nil) }
+
+    /// Changed rows of both Split / File columns (their rows line up): deletions from the left, additions from the right.
+    var splitMarks: DiffScrollMarks { DiffScrollMarks(rows: left.kinds, other: right.kinds) }
+}
+
+/// Where a diff's added and removed rows are, as runs over all its rows (for the scroll bar).
+struct DiffScrollMarks: Equatable, Sendable {
+    let rowCount: Int
+    let added: [Range<Int>]
+    let removed: [Range<Int>]
+
+    init(rows: [DiffLineKind], other: [DiffLineKind]?) {
+        rowCount = rows.count
+        removed = Self.runs(rows) { $0 == .del }
+        added = Self.runs(other ?? rows) { $0 == .add }
+    }
+
+    var isEmpty: Bool { added.isEmpty && removed.isEmpty }
+
+    private static func runs(_ kinds: [DiffLineKind], where match: (DiffLineKind) -> Bool) -> [Range<Int>] {
+        var result: [Range<Int>] = []
+        var start: Int?
+        for (index, kind) in kinds.enumerated() {
+            if match(kind) {
+                if start == nil { start = index }
+            } else if let first = start {
+                result.append(first..<index)
+                start = nil
+            }
+        }
+        if let first = start { result.append(first..<kinds.count) }
+        return result
+    }
 }
 
 extension NSAttributedString.Key {
@@ -404,6 +450,9 @@ struct WrappedDiffView: View {
             .overlay(alignment: .topLeading) {
                 if right != nil { dragHandle(total: total).offset(x: leftWidth - 4) }
             }
+            .overlay(alignment: .trailing) {
+                DiffMarkStrip(marks: DiffScrollMarks(rows: left.kinds, other: right?.kinds))
+            }
         }
     }
 
@@ -491,6 +540,7 @@ final class DiffScrollSync: NSObject {
 struct DiffTextView: NSViewRepresentable {
     let document: DiffDocument
     let theme: CodeTheme
+    var marks: DiffScrollMarks? = nil
     var sync: DiffScrollSync?
     var commentedLines: Set<DiffLineRef> = []
     var onLineTap: ((DiffLineRef) -> Void)? = nil
@@ -514,10 +564,15 @@ struct DiffTextView: NSViewRepresentable {
 
         let scrollView = DiffScrollView()
         scrollView.borderType = .noBorder
+        scrollView.scrollerStyle = .legacy
+        scrollView.verticalScroller = DiffMarkScroller()
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.documentView = textView
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
+        FindRouter.register(scrollView)
 
         let ruler = DiffGutterRulerView(textView: textView)
         scrollView.verticalRulerView = ruler
@@ -527,6 +582,7 @@ struct DiffTextView: NSViewRepresentable {
         load(document, into: scrollView)
         applyTheme(to: scrollView)
         applyComments(to: scrollView)
+        (scrollView.verticalScroller as? DiffMarkScroller)?.marks = marks
         context.coordinator.lastID = document.id
         context.coordinator.lastThemeID = theme.id
         sync?.register(scrollView)
@@ -543,6 +599,7 @@ struct DiffTextView: NSViewRepresentable {
             applyTheme(to: scrollView)
         }
         applyComments(to: scrollView)
+        if let scroller = scrollView.verticalScroller as? DiffMarkScroller, scroller.marks != marks { scroller.marks = marks }
     }
 
     /// Cheap: the ruler only redraws when the marked lines or commentability change.
@@ -800,5 +857,64 @@ private final class DiffGutterRulerView: NSRulerView {
             }
             line += 1
         }
+    }
+}
+
+// MARK: - Change marks on the scroll bar
+
+/// Draws a diff's change marks in a lane: removed rows red on the left half, added rows green on the right half.
+enum DiffMarkPainter {
+    static let removed = NSColor.systemRed.withAlphaComponent(0.85)
+    static let added = NSColor.systemGreen.withAlphaComponent(0.85)
+
+    static func rects(_ marks: DiffScrollMarks, in lane: NSRect, flipped: Bool) -> [(NSRect, NSColor)] {
+        guard marks.rowCount > 0, lane.height > 0 else { return [] }
+        let half = floor(lane.width / 2)
+        func rect(_ run: Range<Int>, x: CGFloat) -> NSRect {
+            let top = lane.height * CGFloat(run.lowerBound) / CGFloat(marks.rowCount)
+            let height = max(2, lane.height * CGFloat(run.count) / CGFloat(marks.rowCount))
+            let y = flipped ? lane.minY + top : lane.maxY - top - height
+            return NSRect(x: x, y: y, width: half, height: height)
+        }
+        return marks.removed.map { (rect($0, x: lane.minX), removed) } + marks.added.map { (rect($0, x: lane.minX + half), added) }
+    }
+}
+
+/// A wider vertical scroll bar that shows where the diff's additions (green) and deletions (red) are.
+final class DiffMarkScroller: NSScroller {
+    var marks: DiffScrollMarks? { didSet { needsDisplay = true } }
+
+    override class var isCompatibleWithOverlayScrollers: Bool { false }
+
+    override class func scrollerWidth(for controlSize: NSControl.ControlSize, scrollerStyle: NSScroller.Style) -> CGFloat { 18 }
+
+    override func draw(_ dirtyRect: NSRect) {
+        drawKnobSlot(in: rect(for: .knobSlot), highlight: false)
+        if let marks, !marks.isEmpty {
+            let lane = rect(for: .knobSlot).insetBy(dx: 3, dy: 2)
+            for (rect, color) in DiffMarkPainter.rects(marks, in: lane, flipped: isFlipped) {
+                color.setFill()
+                rect.fill()
+            }
+        }
+        drawKnob()
+    }
+}
+
+/// The same marks as a thin strip on the right edge of the word-wrapped diff.
+struct DiffMarkStrip: View {
+    let marks: DiffScrollMarks
+
+    var body: some View {
+        Canvas { context, size in
+            let lane = NSRect(x: 0, y: 2, width: size.width, height: size.height - 4)
+            for (rect, color) in DiffMarkPainter.rects(marks, in: lane, flipped: true) {
+                context.fill(Path(rect), with: .color(Color(nsColor: color)))
+            }
+        }
+        .frame(width: 8)
+        .padding(.trailing, 2)
+        .allowsHitTesting(false)
+        .opacity(marks.isEmpty ? 0 : 1)
     }
 }

@@ -24,8 +24,11 @@ struct CodeTextView: NSViewRepresentable {
         textView.isRichText = true
         textView.drawsBackground = false
         textView.textContainerInset = NSSize(width: 6, height: 8)
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
         textView.textStorage?.setAttributedString(attributedText)
         applyTheme(to: scrollView)
+        FindRouter.register(scrollView)
 
         if showLineNumbers {
             let ruler = LineNumberRulerView(textView: textView)

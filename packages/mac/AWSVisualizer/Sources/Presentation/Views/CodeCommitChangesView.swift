@@ -9,6 +9,7 @@ struct CodeCommitChangesView: View {
     let subtitle: String?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -23,7 +24,7 @@ struct CodeCommitChangesView: View {
                     }
                 }
                 Spacer()
-                SheetMaximizeButton()
+                SheetMaximizeButton(startsMaximized: appState.diffFullWidth)
                 SecondaryButton("Close") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -33,7 +34,7 @@ struct CodeCommitChangesView: View {
 
             CodeCommitDiffPane(repositoryName: repositoryName, before: before, after: after)
         }
-        .frame(minWidth: 760, idealWidth: 1400, maxWidth: .infinity, minHeight: 480, idealHeight: 860, maxHeight: .infinity)
+        .largeSheetFrame(width: 1000, height: 540)
         .resizableSheet(minWidth: 760, minHeight: 480)
     }
 }
@@ -61,12 +62,24 @@ struct CodeCommitDiffPane: View {
     @State private var commentFocus: DiffLineRef?
     @State private var commentFocusToken = 0
 
+    /// Opens in the diff view chosen in Settings › Display › CodeCommit.
+    private func applyDiffPreferences() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            diffMode = appState.diffMode
+            fileListHidden = appState.diffMode != .unified
+        }
+    }
+
     var body: some View {
-        ResizableSplitView(initialWidth: 300, minWidth: 220, maxWidth: 520, leftHidden: fileListHidden) {
+        DiffFileListContainer(mode: appState.diffFileListMode, fileListHidden: fileListHidden, fileCount: entriesState.loadedValue?.count,
+                              initialWidth: 300, minWidth: 220, maxWidth: 520) {
             fileListPanel
-        } right: {
+        } diff: {
             fileDiffPanel
         }
+        .onAppear(perform: applyDiffPreferences)
         .task(id: "\(before ?? "")-\(after)") {
             await loadEntries()
         }
@@ -212,7 +225,7 @@ struct CodeCommitDiffPane: View {
                     FileDiffContentView(
                         fileDiff: fileDiff,
                         mode: $diffMode,
-                        fileListHidden: $fileListHidden,
+                        fileListHidden: appState.diffFileListMode == .hover ? nil : $fileListHidden,
                         loadFullFile: {
                             try await api.getCodeCommitFileDiff(profile: appState.currentProfile, region: appState.currentRegion, name: repositoryName, path: fileDiff.path, before: before, after: after, fullFile: true)
                         },

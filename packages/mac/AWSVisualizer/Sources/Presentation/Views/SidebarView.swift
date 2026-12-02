@@ -108,10 +108,6 @@ struct SidebarView: View {
         return groups
     }
 
-    private var entries: [AWSServiceCatalogEntry] {
-        [dashboardEntry] + sortedServiceEntries
-    }
-
     private func groupExpandedBinding(_ group: SidebarGroup) -> Binding<Bool> {
         Binding(
             get: {
@@ -383,25 +379,19 @@ struct SidebarView: View {
     }
 
     private var collapsedList: some View {
-        ScrollView {
+        let favorites = sortedServiceEntries.filter { appState.favoriteServiceIDs.contains($0.id) }
+        let others = sortedServiceEntries.filter { !appState.favoriteServiceIDs.contains($0.id) }
+        return ScrollView {
             VStack(spacing: 4) {
-                ForEach(entries) { entry in
-                    let isActive = entry.id == appState.selectedService
-                    Button {
-                        appState.openInNewTab(entry.id)
-                    } label: {
-                        ServiceIcon(entry: entry, size: 15)
-                            .frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(.plain)
-                    .background(
-                        isActive ? Color.accentColor.opacity(0.18) : .clear,
-                        in: RoundedRectangle(cornerRadius: 8)
-                    )
-                    .sidebarHover(cornerRadius: 8, inset: 0)
-                    .help(entry.name)
-                    .contextMenu { serviceMenu(entry) }
+                collapsedIcon(dashboardEntry)
+                ForEach(favorites) { collapsedIcon($0) }
+                if !favorites.isEmpty && !others.isEmpty {
+                    Capsule()
+                        .fill(Color.secondary.opacity(0.35))
+                        .frame(width: 18, height: 1.5)
+                        .padding(.vertical, 3)
                 }
+                ForEach(others) { collapsedIcon($0) }
             }
             .padding(.vertical, 6)
             .padding(.trailing, extraGutter)
@@ -421,6 +411,24 @@ struct SidebarView: View {
             collapsedContainerHeight = newValue
             updateScrollable()
         }
+    }
+
+    /// One service icon of the collapsed menu.
+    private func collapsedIcon(_ entry: AWSServiceCatalogEntry) -> some View {
+        Button {
+            appState.openInNewTab(entry.id)
+        } label: {
+            ServiceIcon(entry: entry, size: 15)
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.plain)
+        .background(
+            entry.id == appState.selectedService ? Color.accentColor.opacity(0.18) : .clear,
+            in: RoundedRectangle(cornerRadius: 8)
+        )
+        .sidebarHover(cornerRadius: 8, inset: 0)
+        .help(entry.name)
+        .contextMenu { serviceMenu(entry) }
     }
 
     private func updateScrollable() {

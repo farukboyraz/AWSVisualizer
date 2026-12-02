@@ -31,7 +31,7 @@ struct CodeCommitPullRequestDetailView: View {
                 content(pr)
             }
         }
-        .frame(minWidth: 860, idealWidth: 1400, maxWidth: .infinity, minHeight: 560, idealHeight: 900, maxHeight: .infinity)
+        .largeSheetFrame(width: 1120, height: 620)
         .resizableSheet(minWidth: 860, minHeight: 560)
         .task {
             await loadPullRequest()
@@ -90,7 +90,7 @@ struct CodeCommitPullRequestDetailView: View {
                 }
                 Spacer()
                 StatusBadge(pr.isMerged == true ? "MERGED" : pr.status, color: pr.isMerged == true ? .purple : nil)
-                SheetMaximizeButton()
+                SheetMaximizeButton(startsMaximized: appState.diffFullWidth)
                 SecondaryButton("Close") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }

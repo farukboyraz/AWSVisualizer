@@ -8,6 +8,12 @@ enum LoadState<Value> {
 }
 
 extension LoadState {
+    /// The loaded value, or nil while loading, empty or failed.
+    var loadedValue: Value? {
+        if case .loaded(let value) = self { return value }
+        return nil
+    }
+
     /// Finished loading - with data or with an empty result.
     var isSettled: Bool {
         switch self {

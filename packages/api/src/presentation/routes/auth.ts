@@ -4,6 +4,7 @@ import { loadConfig } from '../../config/index.js';
 import { parseAwsConfig } from '../../infrastructure/aws/config-parser.js';
 import { getCallerIdentity, checkAllProfiles } from '../../infrastructure/aws/sts.js';
 import { handleApiError } from '../../infrastructure/aws/credentials.js';
+import { toolEnv } from '../../infrastructure/tool-path.js';
 
 const router = Router();
 
@@ -44,7 +45,7 @@ router.post('/sso-login', async (req, res) => {
     }
 
     await new Promise<string>((resolve, reject) => {
-      execFile('aws', ['sso', 'login', ...args], { timeout: 300000 }, (error, stdout, stderr) => {
+      execFile('aws', ['sso', 'login', ...args], { env: toolEnv(), timeout: 300000 }, (error, stdout, stderr) => {
         if (error) {
           reject(new Error(stderr || error.message));
         } else {
@@ -67,7 +68,7 @@ router.post('/sso-login', async (req, res) => {
 router.post('/sso-logout', async (_req, res) => {
   try {
     await new Promise<string>((resolve, reject) => {
-      exec('aws sso logout', (error, stdout, stderr) => {
+      exec('aws sso logout', { env: toolEnv() }, (error, stdout, stderr) => {
         if (error) {
           reject(new Error(stderr || error.message));
         } else {

@@ -21,6 +21,8 @@ export const FILE_ICON_THEMES = ['colorful', 'monochrome', 'minimal'] as const;
 export type FileIconTheme = (typeof FILE_ICON_THEMES)[number];
 export const HISTORY_LAYOUTS = ['singlePage', 'sideBySide'] as const;
 export type HistoryLayout = (typeof HISTORY_LAYOUTS)[number];
+export const DIFF_MODES = ['unified', 'split', 'file'] as const;
+export type DiffMode = (typeof DIFF_MODES)[number];
 /** Collapsed left menu: `push` opens it beside the screen (narrowing it). */
 export const SIDEBAR_MODES = ['push', 'hover'] as const;
 export type SidebarMode = (typeof SIDEBAR_MODES)[number];
@@ -221,6 +223,12 @@ export interface AppConfig {
   sidebarMode: SidebarMode;
   /** CodeCommit file History: over the file (single page, default) or next to it. */
   historyLayout: HistoryLayout;
+  /** How pull request and compare diffs open: one column, side by side, or the whole files. */
+  diffMode: DiffMode;
+  /** Whether CodeCommit's diff and history popups open filling the app window (full width and height). */
+  diffFullWidth: boolean;
+  /** The diff popups' file list: beside the diff (`push`) or over it while the mouse is on it (`hover`), like the left menu. */
+  diffFileListMode: SidebarMode;
   /** Dashboard layout, colors and which data it may request. */
   dashboard: DashboardPrefs;
   /** Last dashboard data per profile / region / view / card, so opening the dashboard needs no AWS call. */
@@ -353,6 +361,9 @@ const DEFAULT_CONFIG: AppConfig = {
   fileIconTheme: 'colorful',
   sidebarMode: 'push',
   historyLayout: 'singlePage',
+  diffMode: 'unified',
+  diffFullWidth: false,
+  diffFileListMode: 'push',
   dashboard: DEFAULT_DASHBOARD,
   dashboardCache: {},
   profileSessions: {},
@@ -386,8 +397,8 @@ export function isConfigPersisted(): boolean {
 
 /** What goes into ~/.awsvisualizer. */
 function toFile(config: AppConfig): Record<string, unknown> {
-  const { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode, historyLayout, dashboard, ...rest } = config;
-  return { ...rest, display: { general: { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode }, codeCommit: { historyLayout }, dashboard } };
+  const { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode, historyLayout, diffMode, diffFullWidth, diffFileListMode, dashboard, ...rest } = config;
+  return { ...rest, display: { general: { layoutMode, wordWrap, fileIconTheme, codeTheme, sidebarMode }, codeCommit: { historyLayout, diffMode, diffFullWidth, diffFileListMode }, dashboard } };
 }
 
 const LEGACY_DISPLAY_KEYS = ['layoutMode', 'wordWrap', 'fileIconTheme', 'codeTheme', 'historyLayout'];
@@ -490,6 +501,9 @@ export function loadConfig(): AppConfig {
       fileIconTheme: FILE_ICON_THEMES.includes(general.fileIconTheme) ? general.fileIconTheme : DEFAULT_CONFIG.fileIconTheme,
       sidebarMode: SIDEBAR_MODES.includes(general.sidebarMode) ? general.sidebarMode : DEFAULT_CONFIG.sidebarMode,
       historyLayout: HISTORY_LAYOUTS.includes(codeCommitDisplay.historyLayout) ? codeCommitDisplay.historyLayout : DEFAULT_CONFIG.historyLayout,
+      diffMode: DIFF_MODES.includes(codeCommitDisplay.diffMode) ? codeCommitDisplay.diffMode : DEFAULT_CONFIG.diffMode,
+      diffFullWidth: typeof codeCommitDisplay.diffFullWidth === 'boolean' ? codeCommitDisplay.diffFullWidth : DEFAULT_CONFIG.diffFullWidth,
+      diffFileListMode: SIDEBAR_MODES.includes(codeCommitDisplay.diffFileListMode) ? codeCommitDisplay.diffFileListMode : DEFAULT_CONFIG.diffFileListMode,
       dashboard: readDashboardPrefs(parsed.display?.dashboard),
       dashboardCache: parsed.dashboardCache && typeof parsed.dashboardCache === 'object' && !Array.isArray(parsed.dashboardCache) ? parsed.dashboardCache : {},
       profileSessions: readProfileSessions(parsed.profileSessions),
@@ -632,8 +646,11 @@ export function saveCodeTheme(theme: CodeTheme): void {
   cachedConfig = config;
 }
 
-export function saveViewPreferences(update: { layoutMode?: LayoutMode; wordWrap?: boolean; fileIconTheme?: FileIconTheme; historyLayout?: HistoryLayout; sidebarMode?: SidebarMode }): void {
+export function saveViewPreferences(update: { layoutMode?: LayoutMode; wordWrap?: boolean; fileIconTheme?: FileIconTheme; historyLayout?: HistoryLayout; sidebarMode?: SidebarMode; diffMode?: DiffMode; diffFullWidth?: boolean; diffFileListMode?: SidebarMode }): void {
   const config = loadConfig();
+  if (update.diffFileListMode !== undefined) config.diffFileListMode = update.diffFileListMode;
+  if (update.diffMode !== undefined) config.diffMode = update.diffMode;
+  if (update.diffFullWidth !== undefined) config.diffFullWidth = update.diffFullWidth;
   if (update.sidebarMode !== undefined) config.sidebarMode = update.sidebarMode;
   if (update.historyLayout !== undefined) config.historyLayout = update.historyLayout;
   if (update.layoutMode !== undefined) config.layoutMode = update.layoutMode;

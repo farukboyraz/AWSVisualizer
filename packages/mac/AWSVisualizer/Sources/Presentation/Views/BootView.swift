@@ -679,6 +679,9 @@ struct BootView: View {
             appState.fileIconTheme = loadedConfig.fileIconTheme.flatMap(FileIconTheme.init(rawValue:)) ?? .colorful
             appState.sidebarMode = loadedConfig.sidebarMode.flatMap(SidebarMode.init(rawValue:)) ?? .push
             appState.historyLayout = loadedConfig.historyLayout.flatMap(LayoutMode.init(rawValue:)) ?? .singlePage
+            appState.diffMode = loadedConfig.diffMode.flatMap(DiffViewMode.init(storageKey:)) ?? .unified
+            appState.diffFullWidth = loadedConfig.diffFullWidth ?? false
+            appState.diffFileListMode = loadedConfig.diffFileListMode.flatMap(SidebarMode.init(rawValue:)) ?? .push
             appState.dashboardPrefs = loadedConfig.dashboard ?? .defaults
             appState.buttonColors = loadedConfig.buttonColors
             appState.defaultIDEBundleIdentifier = loadedConfig.defaultIdeBundleIdentifier
